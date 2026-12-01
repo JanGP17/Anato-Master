@@ -2,16 +2,19 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.11.0-rc.1 (candidata)
+# Anato Master · 0.11.0
+
+## Aprendizajes de tercera producción
+Consultar `references/produccion-real-v011.md` antes de planificar recursos y transiciones. Aplicar las recomendaciones según pertinencia, con evidencia y sin promover reglas automáticas no probadas. Conservar máster separado de la entrega optimizada.
 
 ## Generación asistida y aprendizaje operativo
 Leer `references/generacion-ia-v011.md` cuando falten recursos o la animación aporte claridad. Aplicar AM-IA-01 dentro del alcance autorizado, respetar restricciones particulares y elegir herramientas disponibles. Auditar cada imagen y animación antes de integrarla. Registrar intentos y evidencia en inventario privado; ejecutar `scripts/ia_ledger.py`. No confundir aprendizaje del proceso con entrenamiento del modelo.
 
 ## Controles de segunda producción real
-Leer `references/produccion-real-v010.md`. Ejecutar el control de textos visibles antes de composición y repetir antes de entregar. Aplicar el criterio selectivo de simbología y el respaldo privado posterior a aprobación. El control textual no reemplaza la auditoría visual. La base textual superó CI conjunto; la nueva candidata requiere su propia ejecución.
+Leer `references/produccion-real-v010.md`. Ejecutar el control de textos visibles antes de composición y repetir antes de entregar. Aplicar el criterio selectivo de simbología y el respaldo privado posterior a aprobación. El control textual no reemplaza la auditoría visual. La base textual y el registro IA superaron CI conjunto en la candidata de 0.11.0; la promoción es documental.
 
 ## Consolidación de producción real
-Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios aprobados de escenificación clínica, título protagonista y limpieza de indicadores desde la primera versión. Para revisiones parciales que deban conservar paquetes ejecutar `scripts/revision_guard.py` con intervalos reales; conservar evidencias y revisar uniones. Versión de software validada por 39 pruebas; no declarar cierre de un episodio ni automatización integral sin completar los controles de producción correspondientes.
+Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios aprobados de escenificación clínica, título protagonista y limpieza de indicadores desde la primera versión. Para revisiones parciales que deban conservar paquetes ejecutar `scripts/revision_guard.py` con intervalos reales; conservar evidencias y revisar uniones. El guard de revisiones y la suite de la candidata 0.11.0 pasaron CI; no declarar cierre de un episodio ni automatización integral sin completar los controles de producción correspondientes.
 
 ## Gestión multicliente
 Antes de iniciar un proyecto gestionado, leer `references/portfolio-v05.md`. Recuperar el perfil vigente del espacio privado con `portfolio.py`; crear una carpeta exclusiva por cliente y versión, conservando el hash de identidad. Para retomar otro chat, verificar el ZIP mediante `restore`, revisar los archivos y la constancia de estado; nunca subir proyectos o bancos privados al repositorio público. Los bancos son independientes y la reutilización requiere inventario y derechos comprobados. No alterar un proyecto cerrado; una nueva revisión requiere autorización y un nuevo ID. Cerrar únicamente con auditoría satisfactoria y constancia real de aprobación del candidato exacto. Los comandos CLI rechazan proyectos marcados como cerrados.

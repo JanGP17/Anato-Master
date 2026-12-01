@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.11.0 — 2026-12-01
+- CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
+- Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
+- AM-IA-01 aplicado a recursos programados; generación neuronal, certificación fonética y derechos pendientes. Sin afirmar validación automática de anatomía.
+
+
 ## 0.11.0-rc.1
 - AM-IA-01: selección híbrida de recursos, plantillas iniciales de imágenes y animaciones, auditoría de anatomía y continuidad, banco privado y aprendizaje por intento.
 - Registro independiente de intentos y métricas, ocho regresiones nuevas. No invoca servicios generativos ni certifica recursos. CI de la candidata pendiente.
