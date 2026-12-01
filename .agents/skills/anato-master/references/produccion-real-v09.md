@@ -1,4 +1,4 @@
-# Consolidación de producción real — candidata v0.9.0-rc
+# Consolidación de producción real — v0.9.0
 ## Reglas aprobadas
 - **AM-CLIN-01:** iniciar cada caso clínico con una situación visual referencial reconocible (persona, actividad o contexto), localizar la región y mostrar las manifestaciones narradas; transitar a la imagen anatómica/diagnóstica principal antes de explicar el mecanismo. Usar el mismo personaje si basta, recursos variados según el caso y transiciones orientadoras. No inventar síntomas, diagnósticos, estudios ni desenlaces. No presentar una persona referencial como paciente diagnosticado. Verificar el orden visual y su correspondencia con la voz.
 - **AM-TITLE-01:** título específico protagonista al inicio, en mayúsculas, grande, de alto contraste y con entrada animada; adaptar a la identidad vigente, sin ocultar anatomía. No fijar 140 px como tamaño universal.
@@ -10,5 +10,10 @@
 Conservar originales y candidatos. Para correcciones parciales, cortar en límites seguros de fotogramas clave, mantener FPS/resolución/tiempos, comprobar PTS y DTS, comparar paquetes por PTS (no por orden de codificación), conservar audio y decodificar el candidato. Usar `scripts/revision_guard.py anterior.mp4 candidato.mp4 --intervals '[[1500,2000]]'` con intervalos reales [inicio, fin) de presentación. La comparación es estricta; un rechazo obliga a investigar o reconstruir desde una fuente de calidad, no a desactivar el control. Comprobar visualmente las uniones; igualdad de paquetes no garantiza equivalencia de píxeles en límites de GOP abiertos. Para una recodificación completa, comparar regiones no modificadas y conservar máster; el peso no certifica calidad.
 ## Auditoría
 Inspeccionar inicio, desarrollo y fin de cada escena y movimiento, registrar hallazgos, verificar fuentes/anclas y sincronización por escucha o marcas revisadas. Las pausas no prueban coincidencia fonética. No cerrar sin evidencia y aprobación. No subir materiales privados al repositorio.
-## Estado de la candidata
-Base v0.8: 23 pruebas aprobadas en GitHub Actions (run 46582677746). El nuevo guard cuenta con 16 pruebas locales superadas y aplicación sobre una revisión real. Pendiente ejecutar toda la suite combinada en CI; no se declara v0.9 estable ni se certifica un episodio anatómico por estos resultados.
+## v0.9.0 — validación conjunta (1 de diciembre de 2026)
+
+- Base v0.8: 23/23 pruebas en [GitHub Actions](https://github.com/JanGP17/Anato-Master/actions/runs/46582677746).
+- Candidata `622981c8d0cc250fcb88543f86e9b28dd3ed6814`: [39/39 pruebas aprobadas en GitHub Actions](https://github.com/JanGP17/Anato-Master/actions/runs/46612563475), 55.364 s, sin fallos. Incluye 23 regresiones previas y 16 pruebas unitarias del guard de revisiones.
+- Se conserva el código probado; la promoción a 0.9.0 cambia documentación, no motores ni tests.
+- La producción piloto recibió conformidad visual general del usuario sobre R12. Se reportó FHD/24, 4513 fotogramas, decodificación íntegra y audio conservado. No equivale a cierre QA integral: quedan pendientes la certificación fonética exacta, comprobación completa de anclas y derechos de reutilización. El piloto empleó intervención editorial y material aplanado; no demuestra producción completamente autónoma ni acabado garantizado al primer intento.
+- Los recursos, identidad nominal y archivos del piloto permanecen privados. La aprobación estética no sustituye los controles científicos o legales ni autoriza publicarlos.

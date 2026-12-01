@@ -14,3 +14,6 @@ Cambio de versión y código de Studio invalida cachés antiguas por diseño. Co
 
 ## Validación
 Cuatro pruebas nuevas: igualdad exacta RGB estático/dinámico con ruta de referencia, invalidez por cambios de fondo, equivalencia de hashes de frames codificados y prueba de integración FFmpeg de fondo dinámico y caché de clip. Tres regresiones de pipeline/Studio pasaron. Las restantes 16 de v0.7 no se repitieron debido a la limitación de acceso local al repositorio completo; la suite de 23 y CI remotos siguen pendientes. Ver PRUEBAS.md. No afirmar equivalencia universal ni velocidad de exportación integral sin probar material real.
+
+## Verificación posterior
+La suite íntegra de 23 pruebas pasó en CI para v0.8 (run 46582677746); las 39 pruebas conjuntas de v0.9 pasaron para 622981c (run 46612563475). No cambia el alcance del benchmark.

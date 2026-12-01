@@ -2,10 +2,10 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.9.0-rc.1 (candidata)
+# Anato Master · 0.9.0
 
 ## Consolidación de producción real
-Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios aprobados de escenificación clínica, título protagonista y limpieza de indicadores desde la primera versión. Para revisiones parciales que deban conservar paquetes ejecutar `scripts/revision_guard.py` con intervalos reales; conservar evidencias y revisar uniones. No declarar estabilidad de la candidata ni cierre del episodio hasta completar los controles correspondientes.
+Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios aprobados de escenificación clínica, título protagonista y limpieza de indicadores desde la primera versión. Para revisiones parciales que deban conservar paquetes ejecutar `scripts/revision_guard.py` con intervalos reales; conservar evidencias y revisar uniones. Versión de software validada por 39 pruebas; no declarar cierre de un episodio ni automatización integral sin completar los controles de producción correspondientes.
 
 ## Gestión multicliente
 Antes de iniciar un proyecto gestionado, leer `references/portfolio-v05.md`. Recuperar el perfil vigente del espacio privado con `portfolio.py`; crear una carpeta exclusiva por cliente y versión, conservando el hash de identidad. Para retomar otro chat, verificar el ZIP mediante `restore`, revisar los archivos y la constancia de estado; nunca subir proyectos o bancos privados al repositorio público. Los bancos son independientes y la reutilización requiere inventario y derechos comprobados. No alterar un proyecto cerrado; una nueva revisión requiere autorización y un nuevo ID. Cerrar únicamente con auditoría satisfactoria y constancia real de aprobación del candidato exacto. Los comandos CLI rechazan proyectos marcados como cerrados.

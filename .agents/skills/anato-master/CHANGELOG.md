@@ -1,9 +1,16 @@
 # Cambios
 
+## 0.9.0 — 2026-12-01
+- Protocolo de escenificación clínica progresiva, título protagonista y limpieza de indicadores internos, con conservación de citas y firma.
+- Guard independiente de revisiones H.264: comparación por PTS, límites de fotograma clave, duración, DTS, parámetros, audio y decodificación. No se modifica el orquestador ni el compositor de v0.8.
+- 39/39 pruebas conjuntas aprobadas en CI para 622981c; promoción documental sin cambios de código. La conformidad general del piloto no certifica sincronización fonética, anclas, permisos ni automatización completa.
+- Técnicas biomecánicas y focales recomendadas según pertinencia, no módulos autónomos de generación anatómica.
+
+
 ## 0.8.0
 - Caché acotada a un fotograma consecutivo de composición, con estado exacto de todas las capas e igualdad de bytes del fondo dinámico. Conserva la salida RGB y todos los fotogramas; evita copia adicional de un fondo dinámico recién decodificado.
 - Métricas por bloque (fotogramas calculados/reutilizados, caché de clip y duración de etapa), liberación explícita de tuberías FFmpeg, benchmark reproducible de compositor.
-- Comparación RGB y hashes de fotogramas decodificados sin diferencias en fixtures; 4 pruebas nuevas y 3 regresiones relevantes aprobadas localmente. La suite completa de 23 pruebas y CI remoto no se han ejecutado íntegramente en esta versión; otros motores conservan su código.
+- Comparación RGB y hashes de fotogramas decodificados sin diferencias en fixtures; 4 pruebas nuevas y 3 regresiones relevantes aprobadas localmente. En el momento de implementación solo se había probado un subconjunto local; posteriormente la suite completa de 23 pruebas pasó en CI (run 46582677746). Otros motores conservan su código.
 - Mediana de tres mediciones sintéticas de 240 frames: fondo estático 2.4319→0.1841 s (92.43% menos tiempo, 224 frames reutilizados); fondo cambiante 2.9438→2.3389 s (20.55% menos). Solo generación RGB, no rendimiento de un episodio real o tiempo total de exportación. Cambio de versión/hash de Studio invalida caché previa por seguridad.
 
 

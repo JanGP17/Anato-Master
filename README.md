@@ -1,4 +1,4 @@
-# Anato Master · v0.8.0
+# Anato Master · v0.9.0
 
 Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
@@ -146,4 +146,16 @@ make benchmark
 python tests/benchmark_frames.py --frames 240 --repeats 3
 ```
 
-La caché de un fotograma no reduce resolución, FPS ni parámetros de codificación. Solo reutiliza el resultado cuando el fondo y el estado de las capas coinciden. En output/composiciones.json se registran las métricas de cada bloque. En las pruebas sintéticas de generación RGB, la reducción de tiempo fue de 92.43% para fondo estático y 20.55% para fondo cambiante; no se mide la exportación completa. Cuatro pruebas nuevas y tres regresiones relevantes pasaron; la suite completa de 23 pruebas y CI remoto siguen pendientes de reejecución. El cambio de código de Studio invalida su caché previa por seguridad. No actualizar proyectos cerrados o reemplazar candidatos revisados. Ver [rendimiento](.agents/skills/anato-master/references/performance-v08.md) y [resultados](.agents/skills/anato-master/PRUEBAS.md).
+La caché de un fotograma no reduce resolución, FPS ni parámetros de codificación. Solo reutiliza el resultado cuando el fondo y el estado de las capas coinciden. En output/composiciones.json se registran las métricas de cada bloque. En las pruebas sintéticas de generación RGB, la reducción de tiempo fue de 92.43% para fondo estático y 20.55% para fondo cambiante; no se mide la exportación completa. Las 23 pruebas de v0.8 fueron verificadas posteriormente en GitHub Actions (run 46582677746). El cambio de código de Studio invalida su caché previa por seguridad. No actualizar proyectos cerrados o reemplazar candidatos revisados. Ver [rendimiento](.agents/skills/anato-master/references/performance-v08.md) y [resultados](.agents/skills/anato-master/PRUEBAS.md).
+
+## Producción real y revisiones v0.9
+
+Aplicar [el protocolo de producción real](.agents/skills/anato-master/references/produccion-real-v09.md): escenificación clínica progresiva, título protagonista y eliminación de marcas internas. Las demostraciones funcionales y la revelación focal se adaptan al guion. Para verificar una revisión parcial, usar `python .agents/skills/anato-master/scripts/revision_guard.py anterior.mp4 candidato.mp4 --intervals '[[1500,2000]]'` con intervalos de ejemplo sustituidos por cortes reales seguros. La herramienta comprueba la conservación de paquetes y audio, no la exactitud semántica ni la equivalencia visual en todas las uniones.
+
+## v0.9.0 — validación conjunta (1 de diciembre de 2026)
+
+- Base v0.8: 23/23 pruebas en [GitHub Actions](https://github.com/JanGP17/Anato-Master/actions/runs/46582677746).
+- Candidata `622981c8d0cc250fcb88543f86e9b28dd3ed6814`: [39/39 pruebas aprobadas en GitHub Actions](https://github.com/JanGP17/Anato-Master/actions/runs/46612563475), 55.364 s, sin fallos. Incluye 23 regresiones previas y 16 pruebas unitarias del guard de revisiones.
+- Se conserva el código probado; la promoción a 0.9.0 cambia documentación, no motores ni tests.
+- La producción piloto recibió conformidad visual general del usuario sobre R12. Se reportó FHD/24, 4513 fotogramas, decodificación íntegra y audio conservado. No equivale a cierre QA integral: quedan pendientes la certificación fonética exacta, comprobación completa de anclas y derechos de reutilización. El piloto empleó intervención editorial y material aplanado; no demuestra producción completamente autónoma ni acabado garantizado al primer intento.
+- Los recursos, identidad nominal y archivos del piloto permanecen privados. La aprobación estética no sustituye los controles científicos o legales ni autoriza publicarlos.

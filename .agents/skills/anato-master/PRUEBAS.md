@@ -1,4 +1,4 @@
-# Anato Master 0.2.0 — pruebas reproducibles
+# Anato Master — historial de pruebas reproducibles
 
 Ejecutar `python -m unittest discover -s tests -v` desde la raíz. Requiere FFmpeg/FFprobe con libx264, Python y dependencias de Studio; la prueba de composición usa una fuente local de prueba, no distribuida. Los archivos temporales son sintéticos y no se comparten con otros clientes.
 
@@ -198,3 +198,11 @@ Benchmark local (Python 3.13.5, Pillow 12.3.0, mediana de tres corridas, 240 fra
 | Cambia cada frame | 2.9438 | 2.3389 | 20.55% | 0/240 |
 
 Se mide solo generación RGB (excluye preparación de bytes de fondo, lectura, tubería, codificación, auditoría y demás etapas). La equivalencia y el rendimiento corresponden a fixtures sintéticos, no a todos los posibles proyectos. Las 7 pruebas ejecutadas son un subconjunto de las 23 definidas. Las 19 pruebas de v0.7.0 habían pasado previamente en esa versión. Pendiente ejecutar las 23 con el repositorio íntegro y comprobar CI remoto; no afirmar que se validó un episodio real o una reducción general de tiempo de exportación.
+
+## v0.9.0 — validación conjunta (1 de diciembre de 2026)
+
+- Base v0.8: 23/23 pruebas en [GitHub Actions](https://github.com/JanGP17/Anato-Master/actions/runs/46582677746).
+- Candidata `622981c8d0cc250fcb88543f86e9b28dd3ed6814`: [39/39 pruebas aprobadas en GitHub Actions](https://github.com/JanGP17/Anato-Master/actions/runs/46612563475), 55.364 s, sin fallos. Incluye 23 regresiones previas y 16 pruebas unitarias del guard de revisiones.
+- Se conserva el código probado; la promoción a 0.9.0 cambia documentación, no motores ni tests.
+- La producción piloto recibió conformidad visual general del usuario sobre R12. Se reportó FHD/24, 4513 fotogramas, decodificación íntegra y audio conservado. No equivale a cierre QA integral: quedan pendientes la certificación fonética exacta, comprobación completa de anclas y derechos de reutilización. El piloto empleó intervención editorial y material aplanado; no demuestra producción completamente autónoma ni acabado garantizado al primer intento.
+- Los recursos, identidad nominal y archivos del piloto permanecen privados. La aprobación estética no sustituye los controles científicos o legales ni autoriza publicarlos.

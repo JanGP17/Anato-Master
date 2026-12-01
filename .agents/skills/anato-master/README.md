@@ -1,4 +1,4 @@
-# Anato Master 0.2.0 — inicio rápido
+# Anato Master 0.9.0 — inicio rápido
 
 Actualización incremental sobre 0.1.0 (incluida la orquestación anterior). Incorpora compositor declarativo, validación de conectores, detección asistida de defectos de máscara, propuestas de tiempos desde timestamps externos y compresión a dos pasadas. Ver [guía de Studio](references/studio-v02.md). No incluye motor de reconocimiento de voz ni reconstrucción anatómica autónoma. Requiere FFmpeg/FFprobe, Python 3.10+ y dependencias de `requirements.txt` para Studio. No instala automáticamente la habilidad.
 
@@ -43,3 +43,7 @@ Comprueba archivos, aislamiento de recursos declarado, catálogo de SFX, timelin
 
 ## Versionado
 El usuario aprueba cambios de identidad y cierres. Actualizar referencias y perfil a partir de decisiones explícitas. No guardar atlas ni bancos de terceros en la habilidad. Antes de modificar un proyecto existente, archivar el máster, logs y QA de la versión anterior en otra carpeta; no modificar una entrega cerrada. El candidato de trabajo `output/candidato.mp4` se reemplaza al renderizar; el caché conserva clips. Las correcciones transversales deben agregarse a `references/regresiones.md` y, si son medibles, al motor y pruebas.
+
+## Actualización 0.9.0
+
+Leer `SKILL.md` y `references/produccion-real-v09.md`. Consultar el README raíz para orquestación, preproducción, sincronización y rendimiento; los comandos de Studio anteriores siguen siendo válidos. La suite de 39 pruebas pasó en CI; la habilidad requiere inspección y edición real, no certifica automáticamente la anatomía ni reconoce fonemas. No se instala nativamente por abrir el repositorio.
