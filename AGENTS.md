@@ -9,3 +9,5 @@ Para toda tarea anatómica o biomecánica en este repositorio, cargar primero `.
 - Cambios de software: ejecutar las pruebas desde la carpeta de la skill; registrar cambios en CHANGELOG.md y añadir regresiones. No modificar un video cerrado sin autorización.
 
 Para v0.3, leer también references/planner-v03.md. Usar planificación con anclas verificadas y `quality.py masks`; examinar todas las propuestas y resolver bloqueos. Registrar correcciones mediante `quality.py record` sin inferir aprobaciones. No convertir un aprendizaje en regla universal sin revisión de alcance, prueba de regresión y aprobación.
+
+Para v0.4, leer references/preproduccion-v04.md. En proyectos nuevos, generar y revisar la propuesta de preproducción con el guion narrado definitivo y audio real. Aplicar solo sobre un timeline y cues vacíos. No inventar timestamps, recursos, términos ni aprobaciones; revisar el catálogo, anclas y tiempos mediante fuentes y escucha. Completar los manifiestos antes del preflight. Mantener las entregas cerradas intactas.

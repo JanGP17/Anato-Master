@@ -57,3 +57,27 @@ OK
 ```
 
 Resultado: composición FHD de 24 fotogramas con imagen animada, lupa, conector y tarjeta; máscara de prueba, caché, ensamblaje, compresión con verificación de audio y SSIM, propuesta de sincronización ambigua, invalidación de caché al cambiar el texto y rechazo de conectores cruzados. La prueba utiliza una figura geométrica sintética, fondo estático y tono de 1 s, no narración humana. No valida un episodio real de tres minutos ni un fondo animado. La corrida conjunta `python -m unittest discover -s tests -v` registró seis OK antes del límite de ejecución; el éxito remoto de CI no está verificado. Para entornos limitados, ejecutar las pruebas por módulos o en un proceso con tiempo suficiente.
+
+## 0.4.0 — preproducción y regresión
+
+Ejecuciones locales independientes desde el directorio de la skill:
+
+```bash
+python -m unittest discover -s tests -p test_preproduce.py -v
+python -m unittest discover -s tests -p test_planner.py -v
+python -m unittest discover -s tests -p test_quality.py -v
+python -m unittest discover -s tests -p test_pipeline.py -v
+python -m unittest discover -s tests -p test_studio.py -v
+```
+
+| Módulo | Resultado |
+|---|---|
+| preproduce | 3/3 OK (0.425 s) |
+| planner | 2/2 OK |
+| quality | 2/2 OK |
+| pipeline | 1/1 OK (18.298 s) |
+| studio | 2/2 OK (17.654 s) |
+
+Total: 10/10 en ejecuciones por módulos. El primer intento de las nuevas pruebas detectó una colisión de nombre de función y una expectativa de índice de palabra errónea; se corrigieron y se repitió el módulo. Se verificaron por Git los hashes del código y la prueba nuevos contra los bytes locales. Los motores previos se mantienen sin cambios. No es una ejecución única de toda la suite ni confirmación de CI remoto.
+
+Caso real adicional, local y no versionado: se utilizó una copia temporal del guion V01 y su narración de 203.4 segundos de un proyecto cerrado, sin modificarlo. El módulo conservó las 506 palabras y el texto normalizado, cubrió 4882 fotogramas consecutivos en 17 bloques, identificó 19 candidatos léxicos sumados por escena y no inventó cues sin catálogo. No había timestamps de palabras; el método es PROPORCIONAL_ESTIMADO. No es una prueba de sincronía de voz ni de montaje audiovisual de tres minutos. No se publica el material privado.

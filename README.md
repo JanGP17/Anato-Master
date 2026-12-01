@@ -1,6 +1,6 @@
-# Anato Master · v0.3.0
+# Anato Master · v0.4.0
 
-Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añade planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones.
+Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatiza las propuestas de preproducción a partir del guion y la narración.
 
 La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
 
@@ -28,7 +28,7 @@ Para usarla en otro proyecto, copiar la carpeta completa `.agents/skills/anato-m
 python .agents/skills/anato-master/scripts/anato.py init proyectos/Joemi_V01 --cliente joemi --tema "Tracto iliotibial"
 ```
 
-Completar proyecto.json, recursos.json, escenas.json y cues.json con archivos reales. Opcionalmente definir planes.json con anclas anatómicas revisadas; consultar [Planificador v0.3](.agents/skills/anato-master/references/planner-v03.md). Preparar una mezcla separada cuando existan efectos. Declarar capas por escena. No inventar permisos, aprobaciones ni anclas. Ver [CLI](.agents/skills/anato-master/references/uso-cli.md) y [Studio](.agents/skills/anato-master/references/studio-v02.md).
+Completar proyecto.json con las rutas de guion y narración reales. Ejecutar el nuevo módulo de preproducción si aún no existe timeline; revisar su propuesta, aplicar explícitamente a un proyecto vacío y completar recursos.json, escenas.json y cues.json con datos reales. Opcionalmente definir planes.json con anclas anatómicas revisadas; consultar [Planificador v0.3](.agents/skills/anato-master/references/planner-v03.md). Preparar una mezcla separada cuando existan efectos. Declarar capas por escena. No inventar permisos, aprobaciones ni anclas. Ver [CLI](.agents/skills/anato-master/references/uso-cli.md) y [Studio](.agents/skills/anato-master/references/studio-v02.md).
 
 ```bash
 python .agents/skills/anato-master/scripts/anato.py preflight proyectos/Joemi_V01
@@ -58,7 +58,7 @@ cd .agents/skills/anato-master
 python -m unittest discover -s tests -v
 ```
 
-Las siete pruebas pasaron localmente entre dos ejecuciones; la regresión audiovisual de Studio pasó por separado en 16.667 s. La ejecución conjunta alcanzó el límite del entorno; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
+La v0.4 pasó 10/10 pruebas en ejecuciones por módulos; la regresión de Studio pasó (17.654 s para dos pruebas), y la preproducción se probó además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
 
 La auditoría exige evidencia; no certifica automáticamente precisión anatómica, permisos, estética o sincronización fonética. El compositor no genera anatomía ni reconoce voz desde cero. No se aprueba ni cierra un episodio sin autorización explícita y comprobaciones reales.
 
@@ -75,3 +75,20 @@ Ejecutar `git pull --ff-only` para actualizar una copia local. Documentar cambio
 ## Planificación y aprendizaje v0.3
 
 `make plan` genera propuestas sin modificar escenas; `make plan-apply` aplica planes válidos sin sobrescribir composición manual. `make build` ejecuta el planificador si existe planes.json. `make masks-detail` produce diagnóstico multiescala. `make record FICHA=originales/correccion.json` guarda una corrección con sus evidencias. Estas operaciones no aprueban anatomía, estilo, fuentes ni sincronización.
+
+## Preproducción v0.4
+
+Desde la raíz del repositorio, tras inicializar y rellenar las rutas de guion/narración en proyecto.json:
+
+```bash
+make prepare
+# Revisar output/preproduccion.json, escenas.propuestas.json y cues.propuestos.json.
+# Opcional: proporcionar catálogo y palabras temporizadas, rutas relativas al proyecto.
+make prepare CATALOGO=originales/catalogo.json PALABRAS=originales/palabras.json
+# Solo después de revisar, y con los mismos parámetros:
+make prepare-apply CATALOGO=originales/catalogo.json PALABRAS=originales/palabras.json
+```
+
+Parámetros: PROJECT, SEGUNDOS (objetivo flexible, 12 por defecto), CATALOGO y PALABRAS (opcionales). Completar los recursos y anclas reales, revisar cues por escucha y seguir el planificador de v0.3 y Studio. El build no aplica automáticamente una nueva timeline sobre una edición existente.
+
+[Esquemas y límites del motor](.agents/skills/anato-master/references/preproduccion-v04.md). El guion y la narración son insumos, no se transcriben ni generan mediante este módulo. Los tiempos sin marcas son proporcionales y no están aprobados. Los recursos necesarios y las intenciones son propuestas heurísticas; no se descargan materiales de terceros ni se certifican anclas.

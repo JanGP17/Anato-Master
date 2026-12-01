@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.4.0
+- Motor de preproducción reproducible a partir de guion definitivo y duración real de narración; timeline continuo a 24 FPS, preferencia por cortes de frase y protección de términos compuestos del catálogo.
+- Propuestas heurísticas de intención, recursos y animación por bloque, candidatos léxicos anatómicos y ocurrencias de términos revisados. Importación estricta de palabras temporizadas, sin afirmar alineación auditiva; tiempos proporcionales si no existen marcas.
+- Selección de candidatos del banco únicamente del mismo cliente, autorizados y etiquetados; no asigna ni descarga recursos automáticamente. Genera fichas, escenas y cues propuestos sin sobrescribir ediciones. Aplicación explícita solo sobre timeline y cues vacíos.
+- Tres pruebas nuevas y siete regresiones aprobadas por módulos. Prueba adicional de preproducción con copia local de un guion y audio reales de 203.4 s: 17 bloques y 4882 fotogramas, 506 palabras conservadas, tiempos estimados. Sin reabrir el video cerrado.
+- Los motores audiovisuales conservan su versión 0.3.0 para mantener compatibilidad y evitar invalidar cachés sin necesidad. Pendiente CI remoto y uso de extremo a extremo en una producción nueva con revisión anatómica.
+
+
 ## 0.3.0
 - Planificador determinista optativo: una o dos vistas, rótulos con jerarquía y ajuste de texto, contraste relleno/contorno, rutas sin cruces ni obstáculos simultáneos, bloqueo por saturación y visibilidad estable; anclas verificadas por el agente, no inferidas.
 - Propuestas separadas; aplicación explícita sin reemplazar composiciones manuales. Hash de plan, motor y recursos para detectar obsolescencia; integración con Studio.
