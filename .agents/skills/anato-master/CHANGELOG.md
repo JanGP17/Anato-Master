@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.8.0
+- Caché acotada a un fotograma consecutivo de composición, con estado exacto de todas las capas e igualdad de bytes del fondo dinámico. Conserva la salida RGB y todos los fotogramas; evita copia adicional de un fondo dinámico recién decodificado.
+- Métricas por bloque (fotogramas calculados/reutilizados, caché de clip y duración de etapa), liberación explícita de tuberías FFmpeg, benchmark reproducible de compositor.
+- Comparación RGB y hashes de fotogramas decodificados sin diferencias en fixtures; 4 pruebas nuevas y 3 regresiones relevantes aprobadas localmente. La suite completa de 23 pruebas y CI remoto no se han ejecutado íntegramente en esta versión; otros motores conservan su código.
+- Mediana de tres mediciones sintéticas de 240 frames: fondo estático 2.4319→0.1841 s (92.43% menos tiempo, 224 frames reutilizados); fondo cambiante 2.9438→2.3389 s (20.55% menos). Solo generación RGB, no rendimiento de un episodio real o tiempo total de exportación. Cambio de versión/hash de Studio invalida caché previa por seguridad.
+
+
 ## 0.7.0
 - Motor de sincronización sobre marcas de palabras externas verificadas contra el texto narrado, ocurrencias explícitas para frases repetidas, desfases en ms y fotogramas, entradas coordinadas y persistencia de rótulos/conectores desde primera mención hasta fin de escena.
 - Ajuste explícito de capas manuales y cues en proyectos sin candidato ni QA, con comprobación geométrica y del intervalo estable del objetivo; no altera salidas generadas por Planner.

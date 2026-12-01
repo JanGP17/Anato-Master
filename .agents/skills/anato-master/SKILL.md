@@ -2,7 +2,7 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.7.0
+# Anato Master · 0.8.0
 
 ## Gestión multicliente
 Antes de iniciar un proyecto gestionado, leer `references/portfolio-v05.md`. Recuperar el perfil vigente del espacio privado con `portfolio.py`; crear una carpeta exclusiva por cliente y versión, conservando el hash de identidad. Para retomar otro chat, verificar el ZIP mediante `restore`, revisar los archivos y la constancia de estado; nunca subir proyectos o bancos privados al repositorio público. Los bancos son independientes y la reutilización requiere inventario y derechos comprobados. No alterar un proyecto cerrado; una nueva revisión requiere autorización y un nuevo ID. Cerrar únicamente con auditoría satisfactoria y constancia real de aprobación del candidato exacto. Los comandos CLI rechazan proyectos marcados como cerrados.
@@ -12,6 +12,9 @@ Para una producción local completa, ejecutar `python <skill>/scripts/orchestrat
 
 ## Sincronización audiovisual v0.7
 Leer `references/syncav-v07.md`. Cuando existan marcas temporales externas compatibles con el guion, declarar `sincronizacion.json` y vincular cada cue narrado a su rótulo, conector y objetivo verificado. Ejecutar `syncav.py PROYECTO check`; revisar los desfases. En una edición sin candidato/QA, `apply` ajusta tiempos de capas manuales y cues; para composiciones planificadas, modificar planes.json y regenerar el plan. Mantener términos desde su primera mención hasta cambio de escena; no convertir narración completa en subtítulos. Verificar escucha, entradas, trazado, permanencia y anclas; no afirmar alineación fonética a partir de marcas externas. Si hay efectos declarados, usar `mix` con el catálogo aprobado y comprobar balance y escucha. El render/audit y orquestador verifican la sincronización cuando existe su especificación; no omitir deliberadamente el archivo para eludir controles. Sin marcas temporales, conservar método estimado hasta verificación auditiva real.
+
+## Rendimiento v0.8
+Leer `references/performance-v08.md`. Studio reutiliza fotogramas consecutivos únicamente cuando coinciden exactamente el estado de todas las capas y el fondo; conserva 1920×1080, 24 FPS, animaciones, parámetros de codificación y verificaciones. Consultar `output/composiciones.json` para métricas por bloque. No reducir calidad ni omitir fotogramas para acelerar. La actualización de Studio invalida una vez su caché previa; no actualizar un proyecto cerrado ni sustituir un candidato en revisión. Ejecutar las pruebas completas en un entorno con acceso al repositorio antes de considerar estable la versión. `make benchmark` mide exclusivamente generación RGB con datos sintéticos, no exportación completa.
 
 ## Contrato de ejecución
 Un solo punto de entrada. No requiere invocar módulos por separado. Trabaja desde el primer montaje con acabado final; no sustituye una edición real por una maqueta, una lista o una promesa. No declara aprobado, ejecutado o cerrado lo que no puede verificar. Respeta la solicitud actual (si solo pide planificación, no renderices). Nunca reabre un tema cerrado sin autorización.

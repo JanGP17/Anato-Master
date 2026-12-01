@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Motor de composición y controles asistidos. No determina exactitud anatómica."""
-import argparse, json, math, re, subprocess, sys, unicodedata, shutil
+import argparse, json, math, re, subprocess, sys, unicodedata, shutil, time
 from pathlib import Path
 import anato as a
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.3.0'
+VERSION='0.8.0'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -68,8 +68,9 @@ def inspect_layout(layout,n):
 
 def layout_data(root,s):
     p=a.load(root/'proyecto.json'); rel=s['composicion']; l=a.load(a.path(root,rel)); n=s['fin']-s['inicio']; errors,warnings=inspect_layout(l,n)
-    from planner import verify
-    verify(root,s,l)
+    if s['composicion'].startswith('originales/planificados/'):
+        from planner import verify
+        verify(root,s,l)
     deps={rel,p['fondo']} | set(l.get('plan_origen',{}).get('fuentes',{})); byid={r['id']:r for r in a.load(root/'recursos.json')}
     for x in l['capas']:
         for k in ('archivo','fuente'):
@@ -129,8 +130,8 @@ def draw_connector(im,l,k):
     if len(pp)<2: return
     d=ImageDraw.Draw(im); g=l.get('grosor',6); c=l.get('color','#F7F8FC'); d.line(pp,fill=l.get('color_contorno','#20242B'),width=g+4,joint='curve'); d.line(pp,fill=c,width=g,joint='curve'); x,y=pp[-1]; r=g+2; d.ellipse((x-r,y-r,x+r,y+r),fill=c,outline=l.get('color_contorno','#20242B'),width=2)
 
-def frame(bg,layers,n,f):
-    im=bg.copy()
+def frame(bg,layers,n,f,copy_background=True):
+    im=bg.copy() if copy_background else bg
     for l,tile in layers:
         s,e,d=interval(l,n)
         if not s<=f<e: continue
@@ -144,13 +145,45 @@ def frame(bg,layers,n,f):
         im.alpha_composite(part,(x,y))
     return im.convert('RGB')
 
+class FrameReuse:
+    """One-frame cache; reuse only equal layer state and exact background bytes.
+
+    Prepared layers and static background must remain immutable within a scene.
+    Dynamic RGB is owned by the caller and converted only on cache miss.
+    No changes to timeline, animation, encoder or visual quality.
+    """
+    def __init__(self,layers,n,background=None):
+        self.layers=layers; self.n=n; self.background=background
+        self.intervals=[interval(l,n) for l,_ in layers]
+        self.previous_key=None; self.previous_raw=None; self.previous_rgb=None
+        self.calculated=0; self.reused=0
+        if background is not None and (background.mode!='RGBA' or background.size!=(W,H)):
+            raise ValueError('fondo estático no RGBA FHD')
+
+    def render(self,f,raw=None):
+        if type(f)!=int or not 0<=f<self.n: raise ValueError('frame fuera de escena')
+        if self.background is None:
+            if not isinstance(raw,bytes) or len(raw)!=W*H*3: raise ValueError('fondo dinámico incompleto')
+        elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
+        # -1 inactive, 0 settled; positive integer is exact entry progress.
+        key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
+        if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
+            self.reused+=1; return self.previous_rgb
+        if self.background is None:
+            bg=Image.frombytes('RGB',(W,H),raw).convert('RGBA')
+            rgb=frame(bg,self.layers,self.n,f,copy_background=False).tobytes()
+        else:
+            rgb=frame(self.background,self.layers,self.n,f).tobytes()
+        self.previous_key=key; self.previous_raw=raw; self.previous_rgb=rgb
+        self.calculated+=1; return rgb
+
 def compose(root):
     scenes=a.load(root/'escenas.json'); logs=root/'output/composiciones.json'; results=a.load(logs) if logs.exists() else {}; count=0
     for s in scenes:
         if not s.get('composicion'): continue
         p,l,n,deps,key,warnings=layout_data(root,s); dest=(root/s['clip']).resolve()
         if not dest.is_relative_to((root/'clips').resolve()) or not dest.parent.is_dir() or dest.suffix!='.mp4' or dest in {a.path(root,x) for x in deps}: raise ValueError('ruta de clip inválida')
-        hit=False
+        hit=False; started=time.perf_counter()
         if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True); hit=True
         if not hit:
             layers=[(x,prep(root,x)) for x in l['capas']]; bp=a.path(root,p['fondo']); bgproc=None
@@ -161,14 +194,12 @@ def compose(root):
                 meta=a.stream(a.probe(bp),'video');
                 if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=FPS: raise ValueError('fondo dinámico no FHD/24')
                 bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/FPS),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            renderer=FrameReuse(layers,n,None if bgproc else bg)
             tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
             try:
                 for f in range(n):
-                    if bgproc:
-                        raw=bgproc.stdout.read(W*H*3)
-                        if len(raw)!=W*H*3: raise ValueError('fondo dinámico incompleto')
-                        bg=Image.frombytes('RGB',(W,H),raw).convert('RGBA')
-                    proc.stdin.write(frame(bg,layers,n,f).tobytes())
+                    raw=bgproc.stdout.read(W*H*3) if bgproc else None
+                    proc.stdin.write(renderer.render(f,raw))
                 proc.stdin.close()
                 if proc.wait(): raise ValueError('error codificador de composición')
                 if bgproc and bgproc.wait(): raise ValueError('error decodificador de fondo')
@@ -176,9 +207,13 @@ def compose(root):
             finally:
                 for pr in (proc,bgproc):
                     if pr and pr.poll() is None: pr.kill(); pr.wait()
+                for stream in (proc.stdin,bgproc.stdout if bgproc else None):
+                    if stream is not None and not stream.closed:
+                        try: stream.close()
+                        except OSError: pass
                 if tmp.exists(): tmp.unlink()
         s['dependencias']=sorted(set(s.get('dependencias',[]))|deps)
-        results[s['id']]={'key':key,'clip_sha256':a.sha(dest),'cache':hit,'advertencias':warnings,'frames':n}; count+=1
+        results[s['id']]={'key':key,'clip_sha256':a.sha(dest),'cache':hit,'advertencias':warnings,'frames':n,'rendimiento':{'modo':'clip_cache' if hit else 'frame_cache','frames_calculados':0 if hit else renderer.calculated,'frames_reutilizados':0 if hit else renderer.reused,'segundos_etapa':round(time.perf_counter()-started,4)}}; count+=1
         a.dump(logs,results); a.dump(root/'escenas.json',scenes)
     if not count: raise ValueError('ninguna escena con composicion')
     print(json.dumps(results,ensure_ascii=False,indent=2)); return 0

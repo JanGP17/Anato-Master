@@ -168,3 +168,33 @@ Se confirmó que el commit `30904cad967f9bf1914cf828b6e1daf80f5a8e25` está en `
 | orchestrator_plan | 1/1 OK (20.541 s) |
 
 Resultado: 19/19 pruebas satisfactorias por módulos. El bloqueo de planificación sin autorización durante la última prueba es esperado. No hay evidencia de daño por la interrupción ni de regresión en los casos probados. La sincronización usa marcas externas y una señal sonora sintética en la prueba nueva; aún no se ha validado su precisión fonética con una narración anatómica real. CI remoto no confirmado. Esta revalidación no modifica los motores.
+
+## 0.8.0 — rendimiento y equivalencia visual
+
+Se recuperaron Studio y anato.py desde el paquete v0.2 y las modificaciones publicadas, verificando que los hashes Git iniciales coincidieran con v0.7.0. No fue posible clonar todo el repositorio en el entorno local por falta de resolución DNS. No se contabilizan como repetidas las restantes 16 regresiones de v0.7.0.
+
+Desde la carpeta de la habilidad:
+
+```bash
+python -W error::ResourceWarning -m unittest discover -s tests -p test_performance.py -v
+python -m unittest discover -s tests -p test_pipeline.py -v
+python -m unittest discover -s tests -p test_studio.py -v
+python tests/benchmark_frames.py --frames 240 --repeats 3
+```
+
+| Módulo | Resultado local |
+|---|---|
+| performance | 4/4 OK (8.989 s, versión final) |
+| pipeline | 1/1 OK (17.258 s, antes del cierre explícito de tuberías de Studio) |
+| studio | 2/2 OK (15.733 s, versión final) |
+
+La prueba compara los 48 frames RGB de una escena estática y los 48 de una dinámica con el algoritmo de composición anterior (se conservó la misma ruta por defecto de frame()). Se prueban fade, scale, slide, none, alfa, conectores, desaparición de capas e invalidación por cambio de un píxel. La prueba de codificación verifica igualdad de hashes de los 48 fotogramas decodificados con libx264 y PTS. La integración FFmpeg de fondo dinámico genera 24 frames, verifica diversidad de imágenes, integridad y reutilización de clip. Una advertencia ResourceWarning por una tubería de lectura no cerrada se corrigió; las cuatro pruebas nuevas volvieron a pasar con ResourceWarning elevado a error. Los tres archivos de implementación, pruebas y benchmark coinciden por hash Git con las copias locales. Sin cambios a los demás motores.
+
+Benchmark local (Python 3.13.5, Pillow 12.3.0, mediana de tres corridas, 240 frames FHD por escenario):
+
+| Fondo | Anterior (s) | Optimizado (s) | Reducción de tiempo | Reutilizados |
+|---|---:|---:|---:|---:|
+| Estático | 2.4319 | 0.1841 | 92.43% | 224/240 |
+| Cambia cada frame | 2.9438 | 2.3389 | 20.55% | 0/240 |
+
+Se mide solo generación RGB (excluye preparación de bytes de fondo, lectura, tubería, codificación, auditoría y demás etapas). La equivalencia y el rendimiento corresponden a fixtures sintéticos, no a todos los posibles proyectos. Las 7 pruebas ejecutadas son un subconjunto de las 23 definidas. Las 19 pruebas de v0.7.0 habían pasado previamente en esa versión. Pendiente ejecutar las 23 con el repositorio íntegro y comprobar CI remoto; no afirmar que se validó un episodio real o una reducción general de tiempo de exportación.

@@ -1,4 +1,4 @@
-# Anato Master · v0.7.0
+# Anato Master · v0.8.0
 
 Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
@@ -137,3 +137,13 @@ make run
 ```
 
 Los planes generados deben ajustarse en planes.json y regenerarse; no editar su salida. La mezcla crea output/mezcla_sync.wav y actualiza la ruta de mezcla; conserva la narración original. El control declarado es obligatorio para render/audit y orquestación. No inventar marcas de palabra ni afirmar reconocimiento o alineación fonética. La coherencia con marcas no es una validación de audio, anatomía o estética.
+
+## Rendimiento v0.8
+
+```bash
+make benchmark
+# o desde el directorio de la habilidad:
+python tests/benchmark_frames.py --frames 240 --repeats 3
+```
+
+La caché de un fotograma no reduce resolución, FPS ni parámetros de codificación. Solo reutiliza el resultado cuando el fondo y el estado de las capas coinciden. En output/composiciones.json se registran las métricas de cada bloque. En las pruebas sintéticas de generación RGB, la reducción de tiempo fue de 92.43% para fondo estático y 20.55% para fondo cambiante; no se mide la exportación completa. Cuatro pruebas nuevas y tres regresiones relevantes pasaron; la suite completa de 23 pruebas y CI remoto siguen pendientes de reejecución. El cambio de código de Studio invalida su caché previa por seguridad. No actualizar proyectos cerrados o reemplazar candidatos revisados. Ver [rendimiento](.agents/skills/anato-master/references/performance-v08.md) y [resultados](.agents/skills/anato-master/PRUEBAS.md).

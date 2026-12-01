@@ -21,9 +21,9 @@ PALABRAS ?=
 PREP_ARGS = --segundos "$(SEGUNDOS)" $(if $(CATALOGO),--catalogo "$(CATALOGO)") $(if $(PALABRAS),--palabras "$(PALABRAS)")
 FICHA ?= originales/correccion.json
 
-.PHONY: help install test portfolio run run-status sync-check sync-apply sync-mix init prepare prepare-apply preflight masks masks-detail plan plan-apply record compose render samples evidence build audit compress
+.PHONY: help install test benchmark portfolio run run-status sync-check sync-apply sync-mix init prepare prepare-apply preflight masks masks-detail plan plan-apply record compose render samples evidence build audit compress
 help:
-	@echo "make install | test | portfolio | run | run-status | sync-check | sync-apply | sync-mix | init | prepare | prepare-apply | preflight | masks | masks-detail | plan | plan-apply | record | compose | render | samples | evidence | build | audit | compress"
+	@echo "make install | test | benchmark | portfolio | run | run-status | sync-check | sync-apply | sync-mix | init | prepare | prepare-apply | preflight | masks | masks-detail | plan | plan-apply | record | compose | render | samples | evidence | build | audit | compress"
 	@echo "Configurar PROJECT, CLIENT, THEME, MB y PYTHON si corresponde."
 install:
 	$(PYTHON) -m pip install -r $(SKILL)/requirements.txt
@@ -83,3 +83,6 @@ sync-apply:
 	$(SYNCAV) "$(PROJECT)" apply
 sync-mix:
 	$(SYNCAV) "$(PROJECT)" mix
+
+benchmark:
+	cd $(SKILL) && $(PYTHON) tests/benchmark_frames.py --frames 240 --repeats 3
