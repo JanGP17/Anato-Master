@@ -1,55 +1,69 @@
-# Anato Master
+# Anato Master · v0.2.0
 
-Skill de producción audiovisual educativa en anatomía y biomecánica, con composición por capas, controles de calidad y renderizado reproducible.
+Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión.
 
-**Estado de esta publicación:** arranque del repositorio para v0.2.0. La documentación inicial se encuentra aquí; el paquete de motores y recursos todavía debe importarse mediante el procedimiento siguiente. No afirmar que el motor está instalado o que los tests remotos han pasado antes de completar esa carga.
+La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
 
-## Importar el paquete íntegro v0.2.0
-
-Descarga el archivo `Anato_Master_v0.2.0_GitHub.zip` facilitado en el chat de producción. Contiene el código, los perfiles, los recursos gráficos y sonoros autorizados, las referencias, los tests y CI. No incluye atlas ni bancos clínicos de terceros.
+## 1. Clonar e instalar dependencias
 
 ```bash
 git clone https://github.com/JanGP17/Anato-Master.git
 cd Anato-Master
-python import_release.py /ruta/Anato_Master_v0.2.0_GitHub.zip
-git add anato-master .github/workflows/anato-ci.yml
-git commit -m "Publicar Anato Master v0.2.0 completo"
-git push origin main
+python -m pip install -r .agents/skills/anato-master/requirements.txt
 ```
 
-El importador verifica SHA-256, estructura y conflictos antes de escribir. No sobreescribe archivos diferentes. SHA-256 del paquete: `80fcae1f695e44ba5aa0ede29abdceed96dfe91bf402129b1b78379c3a692c6a`.
+Requisitos: Python 3.10+, FFmpeg/FFprobe con libx264 y AAC disponibles en PATH. En Debian/Ubuntu: `sudo apt-get install ffmpeg fonts-dejavu-core` (la fuente se usa para pruebas locales; no se distribuyen archivos de fuentes). Windows/macOS: instalar FFmpeg con un método de confianza y comprobar `ffmpeg -version` y `ffprobe -version`. Se recomienda usar un entorno virtual. Elegir una fuente tipográfica local autorizada para cada proyecto.
 
-## Ejecutar después de importar
+## 2. Usar la Skill
 
-Requisitos: Python 3.10+, FFmpeg y FFprobe con libx264/AAC en PATH, una fuente local autorizada para las composiciones.
+Abrir una sesión de Codex en la raíz del repositorio clonado e invocar:
+
+> Ejecuta $anato-master para Joemí, V01, Tracto iliotibial. Lee las referencias obligatorias y aplica el perfil vigente. Trabaja con los archivos reales y realiza todos los controles antes de entregar el video íntegro.
+
+Para usarla en otro proyecto, copiar la carpeta completa `.agents/skills/anato-master` al directorio de habilidades de ese proyecto, o a `~/.agents/skills/` para el usuario. Reiniciar o recargar la sesión si es necesario. No copiar solo SKILL.md. La disponibilidad en ChatGPT ordinario depende de las habilidades y herramientas de su entorno; un enlace no instala la skill automáticamente. Referencia: https://developers.openai.com/api/reference/cli .
+
+## 3. Comandos reproducibles (desde la raíz)
 
 ```bash
-python -m pip install -r anato-master/requirements.txt
-cd anato-master
+python .agents/skills/anato-master/scripts/anato.py init proyectos/Joemi_V01 --cliente joemi --tema "Tracto iliotibial"
+```
+
+Completar proyecto.json, recursos.json, escenas.json y cues.json con archivos reales. Preparar una mezcla separada cuando existan efectos. Declarar capas por escena. No inventar permisos, aprobaciones ni anclas. Ver [CLI](.agents/skills/anato-master/references/uso-cli.md) y [Studio](.agents/skills/anato-master/references/studio-v02.md).
+
+```bash
+python .agents/skills/anato-master/scripts/anato.py preflight proyectos/Joemi_V01
+python .agents/skills/anato-master/scripts/studio.py masks proyectos/Joemi_V01
+# Si existen timestamps externos y términos:
+python .agents/skills/anato-master/scripts/studio.py sync proyectos/Joemi_V01 --palabras originales/palabras.json --terminos originales/terminos.json
+# Confirmar por escucha e incorporar los cues revisados.
+python .agents/skills/anato-master/scripts/studio.py compose proyectos/Joemi_V01
+python .agents/skills/anato-master/scripts/anato.py render proyectos/Joemi_V01
+python .agents/skills/anato-master/scripts/anato.py samples proyectos/Joemi_V01
+python .agents/skills/anato-master/scripts/anato.py evidence proyectos/Joemi_V01
+# Inspeccionar y corregir las evidencias; completar qa.json con resultados reales.
+python .agents/skills/anato-master/scripts/anato.py audit proyectos/Joemi_V01
+python .agents/skills/anato-master/scripts/studio.py compress proyectos/Joemi_V01 --mb 75
+```
+
+En sistemas con Make: `make test`, `make init`, `make build`, `make audit`, `make compress`. Ajustar `PROJECT`, `CLIENT`, `THEME`, `PYTHON` y `MB` cuando corresponda. `build` prepara un candidato y sus evidencias, no da por aprobada la auditoría.
+
+## 4. Pruebas y calidad
+
+```bash
+cd .agents/skills/anato-master
 python -m unittest discover -s tests -v
-python scripts/anato.py init ../proyectos/Joemi_V01 --cliente joemi --tema "Tracto iliotibial"
 ```
 
-Completar los manifiestos con recursos, identidad, guion y narración reales antes de continuar:
+Las tres pruebas sintéticas pasaron en el entorno de desarrollo; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
 
-```bash
-python scripts/anato.py preflight ../proyectos/Joemi_V01
-python scripts/studio.py masks ../proyectos/Joemi_V01
-python scripts/studio.py compose ../proyectos/Joemi_V01
-python scripts/anato.py render ../proyectos/Joemi_V01
-python scripts/anato.py samples ../proyectos/Joemi_V01
-python scripts/anato.py evidence ../proyectos/Joemi_V01
-# Completar QA después de revisar efectivamente las evidencias.
-python scripts/anato.py audit ../proyectos/Joemi_V01
-python scripts/studio.py compress ../proyectos/Joemi_V01 --mb 75
-```
+La auditoría exige evidencia; no certifica automáticamente precisión anatómica, permisos, estética o sincronización fonética. El compositor no genera anatomía ni reconoce voz desde cero. No se aprueba ni cierra un episodio sin autorización explícita y comprobaciones reales.
 
-El motor no reconoce fonemas desde cero, no reconstruye anatomía de forma autónoma y no certifica la precisión clínica ni la estética. El audit exige evidencias, pero no reemplaza su inspección. La identidad de cada cliente se mantiene separada. No se deben publicar archivos privados, materiales de terceros sin permisos, fuentes tipográficas, narraciones ni videos de clientes en este repositorio público.
+## 5. Estructura y mantenimiento
 
-## Uso como Skill
+- `AGENTS.md`: instrucciones persistentes para agentes que trabajen en este repositorio.
+- `.agents/skills/anato-master/`: skill, código, referencias, perfil, recursos y pruebas.
+- `.github/workflows/anato-ci.yml`: pruebas reproducibles.
+- `Makefile`: comandos abreviados.
+- `proyectos/`: trabajo local no versionado.
 
-Una vez importado el paquete, copiar la carpeta completa `anato-master/` a un directorio de habilidades reconocido por el entorno que utilices, o cargar el ZIP correspondiente donde exista soporte de instalación. Abrir el archivo `anato-master/SKILL.md` y seguir sus referencias. Invocar `$anato-master` con cliente, tema y archivos reales. Clonar el repositorio no instala la habilidad por sí solo.
-
-## Versionado
-
-Mantener una versión funcional por commit. Ejecutar pruebas antes de subir cambios y documentarlos en `anato-master/CHANGELOG.md`. Conservar las entregas cerradas fuera del repositorio.
+Ejecutar `git pull --ff-only` para actualizar una copia local. Documentar cambios en CHANGELOG.md, añadir pruebas de regresión y conservar entregas aprobadas fuera del repositorio. Mantener separados los perfiles de clientes. Este repositorio es público: no subir nombres completos, audios de narración, videos de clientes, datos clínicos, atlas, bancos de terceros, credenciales ni fuentes tipográficas. El nombre completo de una ficha histórica se generalizó para esta publicación.

@@ -1,0 +1,9 @@
+# Instrucciones de producción Anato Master
+
+Para toda tarea anatómica o biomecánica en este repositorio, cargar primero `.agents/skills/anato-master/SKILL.md` y leer completas las referencias obligatorias del flujo. Usar el perfil real del cliente; no inferir aprobaciones ni mezclar bancos. Los proyectos audiovisuales son locales y nunca se publican aquí.
+
+- Calidad desde primera iteración: corregir defectos previsibles antes de entregar. No presentar bocetos como videos editados.
+- Ejecutar preflight, composición por bloques, render, muestras, plantilla de evidencia y audit cuando corresponda. Comprobar los archivos, no inventar resultados ni aprobar automáticamente.
+- Revisar máscaras sin baches, anclas anatómicas, conectores sin cruces, jerarquía, animaciones y sincronización mediante evidencia visual y escucha. Si falla un control, corregir el bloque y repetirlo. Si falta recurso o herramienta, informar el bloqueo.
+- Conservar identidad y entregas aprobadas. No generar imágenes por IA sin autorización. No publicar recursos de terceros, pacientes, fuentes o audios privados.
+- Cambios de software: ejecutar las pruebas desde la carpeta de la skill; registrar cambios en CHANGELOG.md y añadir regresiones. No modificar un video cerrado sin autorización.

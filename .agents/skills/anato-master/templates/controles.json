@@ -1,0 +1,104 @@
+[
+  {
+    "id": "Q01",
+    "criterio": "Cobertura del guion y términos relevantes",
+    "scope": "global",
+    "na_permitido": false
+  },
+  {
+    "id": "Q02",
+    "criterio": "Banco exclusivo y procedencia verificable",
+    "scope": "global",
+    "na_permitido": false
+  },
+  {
+    "id": "Q03",
+    "criterio": "Identidad, firma y SFX aprobados",
+    "scope": "global",
+    "na_permitido": false
+  },
+  {
+    "id": "Q04",
+    "criterio": "Recortes sin baches, halos ni pérdida por extracción",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q05",
+    "criterio": "Fidelidad anatómica y anclas verificadas",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q06",
+    "criterio": "Anatomía grande, composición y legibilidad móvil",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q07",
+    "criterio": "Rótulos directos, jerarquía, sin subtítulos de narración",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q08",
+    "criterio": "Cero cruces en toda la animación",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q09",
+    "criterio": "Resalte focal no destructivo",
+    "scope": "scene",
+    "na_permitido": true
+  },
+  {
+    "id": "Q10",
+    "criterio": "Entradas de recursos, continuidad y transiciones",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q11",
+    "criterio": "Sincronización auditiva, términos, conectores y SFX",
+    "scope": "scene",
+    "na_permitido": false
+  },
+  {
+    "id": "Q12",
+    "criterio": "Lupa protagonista y orientación",
+    "scope": "scene",
+    "na_permitido": true
+  },
+  {
+    "id": "Q13",
+    "criterio": "TC/RM fiel, orientada y correlato comprobado",
+    "scope": "scene",
+    "na_permitido": true
+  },
+  {
+    "id": "Q14",
+    "criterio": "Caso clínico progresivo sin inventar hallazgos",
+    "scope": "scene",
+    "na_permitido": true
+  },
+  {
+    "id": "Q15",
+    "criterio": "Cortes, uniones, audio y render por bloques",
+    "scope": "global",
+    "na_permitido": false
+  },
+  {
+    "id": "Q16",
+    "criterio": "Exportación, inspección de calidad y decodificación",
+    "scope": "global",
+    "na_permitido": false
+  },
+  {
+    "id": "Q17",
+    "criterio": "Derechos, atribución y anonimización",
+    "scope": "global",
+    "na_permitido": false
+  }
+]

@@ -1,0 +1,20 @@
+name: Pruebas Anato Master
+on:
+  push:
+    paths: ['.agents/skills/anato-master/**', '.github/workflows/anato-ci.yml', 'Makefile']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install -r .agents/skills/anato-master/requirements.txt
+      - working-directory: .agents/skills/anato-master
+        run: python -m unittest discover -s tests -v

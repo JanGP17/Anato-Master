@@ -1,0 +1,42 @@
+PYTHON ?= python3
+SKILL := .agents/skills/anato-master
+PROJECT ?= proyectos/Joemi_V01
+CLIENT ?= joemi
+THEME ?= Tracto iliotibial
+MB ?= 75
+ANATO := $(PYTHON) $(SKILL)/scripts/anato.py
+STUDIO := $(PYTHON) $(SKILL)/scripts/studio.py
+
+.PHONY: help install test init preflight masks compose render samples evidence build audit compress
+help:
+	@echo "make install | test | init | preflight | masks | compose | render | samples | evidence | build | audit | compress"
+	@echo "Configurar PROJECT, CLIENT, THEME, MB y PYTHON si corresponde."
+install:
+	$(PYTHON) -m pip install -r $(SKILL)/requirements.txt
+test:
+	cd $(SKILL) && $(PYTHON) -m unittest discover -s tests -v
+init:
+	$(ANATO) init "$(PROJECT)" --cliente "$(CLIENT)" --tema "$(THEME)"
+preflight:
+	$(ANATO) preflight "$(PROJECT)"
+masks:
+	$(STUDIO) masks "$(PROJECT)"
+compose:
+	$(STUDIO) compose "$(PROJECT)"
+render:
+	$(ANATO) render "$(PROJECT)"
+samples:
+	$(ANATO) samples "$(PROJECT)"
+evidence:
+	$(ANATO) evidence "$(PROJECT)"
+build:
+	$(ANATO) preflight "$(PROJECT)"
+	$(STUDIO) masks "$(PROJECT)"
+	$(STUDIO) compose "$(PROJECT)"
+	$(ANATO) render "$(PROJECT)"
+	$(ANATO) samples "$(PROJECT)"
+	$(ANATO) evidence "$(PROJECT)"
+audit:
+	$(ANATO) audit "$(PROJECT)"
+compress:
+	$(STUDIO) compress "$(PROJECT)" --mb "$(MB)"

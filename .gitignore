@@ -1,0 +1,20 @@
+# Entornos y cachés
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.cache/
+# Proyectos y material privado (no versionar)
+proyectos/
+projects/
+output/
+originales/
+clips/
+evidencias/
+*.mp4
+*.mov
+*.pdf
+*.ttf
+*.otf
+*.zip

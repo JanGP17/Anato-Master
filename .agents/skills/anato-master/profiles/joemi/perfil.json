@@ -1,0 +1,31 @@
+{
+  "id": "joemi",
+  "nombre_visible": "Joemí",
+  "identidad_estado": "PROVISIONAL",
+  "fondo": null,
+  "firma": null,
+  "acento_provisional": "#007AFF",
+  "paleta_provisional": [
+    "#F7F8FC",
+    "#D8DFE8",
+    "#20242B",
+    "#007AFF",
+    "#D94F4F"
+  ],
+  "estilo": "minimalismo premium inspirado en Apple; sin marca ni sonidos oficiales; tarjetas solo cuando aporten",
+  "metodo_recursos": "no_generativo",
+  "sfx_aprobados": [
+    "01_Apertura.wav",
+    "02_Toque.wav",
+    "05_Trazado.wav",
+    "07_Clinica.wav"
+  ],
+  "sfx_descartados": [
+    "03",
+    "04",
+    "06"
+  ],
+  "kit_visual_estado": "PROPUESTA",
+  "videos_previstos": 5,
+  "nota": "Aprobación sonora explícita; fondo, firma completa, paleta y kit visual pendientes. No fingir aprobación. Mantener banco separado."
+}
