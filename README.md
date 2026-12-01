@@ -1,6 +1,6 @@
-# Anato Master · v0.6.0
+# Anato Master · v0.7.0
 
-Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordina las etapas mediante un orquestador local reanudable.
+Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
 La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
 
@@ -58,7 +58,7 @@ cd .agents/skills/anato-master
 python -m unittest discover -s tests -v
 ```
 
-La v0.6 pasó 16/16 pruebas por módulos, incluidas tres nuevas pruebas de orquestación y todas las regresiones audiovisuales; la v0.4 ya se había probado además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
+La v0.7 pasó 19/19 pruebas por módulos, incluidas tres nuevas pruebas de sincronización y todas las regresiones audiovisuales; la v0.4 ya se había probado además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
 
 La auditoría exige evidencia; no certifica automáticamente precisión anatómica, permisos, estética o sincronización fonética. El compositor no genera anatomía ni reconoce voz desde cero. No se aprueba ni cierra un episodio sin autorización explícita y comprobaciones reales.
 
@@ -121,3 +121,19 @@ make run PROJECT=proyectos/Joemi_V01 RUN_ARGS="--archive-stale --apply-plans --c
 ```
 
 El mismo comando permite reanudar después de corregir el bloqueo. Si la timeline está vacía, produce propuestas y se detiene; revisar y ejecutar prepare-apply por separado. No crea anatomía ni evidencia automática. Si el candidato es válido, conserva QA y video. Con `--compress` comprime únicamente tras auditoría satisfactoria; el objetivo es aproximado y requiere inspección. No cierra el proyecto automáticamente. Ver [flujo, estados y límites del orquestador](.agents/skills/anato-master/references/orchestrator-v06.md).
+
+## Sincronización v0.7
+
+Con guion, narración, escenas, cues, capas declaradas y marcas temporales externas, crear `sincronizacion.json` según [la referencia](.agents/skills/anato-master/references/syncav-v07.md). Usar los mismos comandos de edición y perfil del cliente.
+
+```bash
+make sync-check
+# Tras revisar las propuestas, solo en edición manual sin candidato/QA:
+make sync-apply
+# Revisar escucha y actualizar los cues de forma explícita; si hay SFX:
+make sync-mix
+make sync-check
+make run
+```
+
+Los planes generados deben ajustarse en planes.json y regenerarse; no editar su salida. La mezcla crea output/mezcla_sync.wav y actualiza la ruta de mezcla; conserva la narración original. El control declarado es obligatorio para render/audit y orquestación. No inventar marcas de palabra ni afirmar reconocimiento o alineación fonética. La coherencia con marcas no es una validación de audio, anatomía o estética.

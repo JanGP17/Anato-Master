@@ -125,3 +125,27 @@ done
 | studio | 2/2 OK (17.422 s) |
 
 Total 16/16 en ejecuciones separadas. El primer intento del módulo orquestador detectó rutas Path no serializables en la huella; se corrigió y se repitieron pruebas. Pruebas nuevas: propuesta sin sobrescribir timeline, reutilización de etapa, bloqueo simultáneo y de proyecto cerrado; render real de 24 frames FHD, reanudación con candidato y QA intactos, auditoría con evidencia artificial de fixture, compresión real a objetivo 0.4 MB, detección de evidencia alterada, bloqueo por insumo cambiado y archivo verificado del candidato; planificación declarativa autorizada, composición con fondo dinámico sintético, render y decodificación de 24 frames, reanudación y bloqueo de QA pendiente. La auditoría conforme del fixture no es aprobación anatómica ni de usuario. No se simuló interrupción por terminación forzada del proceso ni se probó concurrencia con otras CLI o Windows. Los tres archivos nuevos de código y pruebas coinciden por hash Git con los bytes ejecutados. Las CLI anteriores no se modificaron. CI remoto no confirmado; producción real de tres minutos y evaluación del rendimiento a escala pendientes.
+
+## 0.7.0 — sincronización y regresión
+
+Desde la carpeta de la habilidad (Bash):
+
+```bash
+for mod in syncav portfolio preproduce planner quality pipeline studio orchestrator orchestrator_plan; do
+  python -m unittest discover -s tests -p "test_${mod}.py" -v || exit 1
+done
+```
+
+| Módulo | Resultado observado |
+|---|---|
+| syncav | 3/3 OK (8.969 s) |
+| portfolio | 3/3 OK (3.727 s) |
+| preproduce | 3/3 OK (0.413 s) |
+| planner | 2/2 OK (0.165 s) |
+| quality | 2/2 OK (0.004 s) |
+| pipeline | 1/1 OK (16.657 s) |
+| studio | 2/2 OK (16.120 s) |
+| orchestrator | 2/2 OK (19.682 s) |
+| orchestrator_plan | 1/1 OK (21.322 s, separado) |
+
+19/19 por módulos; la ejecución conjunta de las dos últimas pruebas alcanzó el límite del entorno, por lo que la última se repitió de forma independiente. La primera integración nueva detectó que Studio añadía dependencias al manifiesto de escena y alteraba innecesariamente el hash de la mezcla; se corrigió con huella de ID/inicio/fin y se repitieron las tres pruebas. La prueba nueva verifica una frase repetida, corrección de los cues a frames 6 y 27, persistencia desde frame 6 hasta 48, restablecimiento de método ESTIMADA al ajustar tiempos, rechazo de ocurrencias ambiguas, SFX descartado y objetivo no persistente; protección de candidato; mezcla real de 96000 muestras de tono sintético a 48 kHz, comienzo del efecto en muestra 12000 y comparación PCM fuera del intervalo del efecto; composición/ensamblaje de 48 frames FHD con decodificación completa; bloqueo al cambiar marcas o ganancia del efecto. Las marcas son fixtures, no alineación fonética de habla real. Se verificaron los hashes Git de los cuatro archivos de código/pruebas nuevos o modificados contra los bytes probados localmente. CI remoto no confirmado.

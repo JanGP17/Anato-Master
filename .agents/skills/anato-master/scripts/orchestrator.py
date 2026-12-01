@@ -157,6 +157,10 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
             if valid: return w.block('planificacion','El candidato existente debe conservarse; iniciar revisión separada')
             if w.step('planificacion',inputs,'planner.py',[root,'--apply'],lambda:['output/planificacion.json','escenas.json']+[x['composicion'] for x in a.load(root/'escenas.json') if x.get('composicion','').startswith('originales/planificados/')]): return 2
             s=a.load(root/'escenas.json'); inputs=rels(root,p,r,s)
+    if (root/'sincronizacion.json').exists():
+        import syncav
+        try: syncav.verify(root)
+        except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as e: return w.block('sincronizacion',str(e))
     for name,script,outs in ([] if valid and (root/'qa.json').exists() else [('mascaras','studio.py','evidencias/mascaras/informe.json'),('mascaras_detalle','quality.py','evidencias/mascaras_avanzadas/informe.json')]):
         def outputs(rel=outs):
             file=root/rel

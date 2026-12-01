@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.7.0
+- Motor de sincronización sobre marcas de palabras externas verificadas contra el texto narrado, ocurrencias explícitas para frases repetidas, desfases en ms y fotogramas, entradas coordinadas y persistencia de rótulos/conectores desde primera mención hasta fin de escena.
+- Ajuste explícito de capas manuales y cues en proyectos sin candidato ni QA, con comprobación geométrica y del intervalo estable del objetivo; no altera salidas generadas por Planner.
+- Mezcla PCM de 48 kHz/24 bits con SFX autorizados a posiciones de muestra derivadas de fotogramas, ganancia conservadora, reducción solo de efectos por margen de pico, verificación de duración/PCM y hashes. No atenúa ni modifica el archivo original de voz.
+- Puerta de sincronía integrada en orquestador y render/audit cuando se declara sincronizacion.json; rechazo de entradas, mezcla y timings obsoletos. No sustituye la escucha ni reconoce fonemas.
+- 3 pruebas nuevas y 16 regresiones pasaron localmente por módulos; nueva prueba audiovisual de 48 frames. Pendiente alineación acústica con narración real y CI remoto.
+
+
 ## 0.6.0
 - Orquestador central local con registro persistente por etapas, huellas de entradas/salidas y logs; reanudación al volver a invocarlo, sin trabajo en segundo plano.
 - Conecta propuestas de preproducción, preflight, planificación autorizada, diagnóstico de máscaras, composición, render, muestras, QA, auditoría y compresión opcional. Usa verificadores y cachés existentes.

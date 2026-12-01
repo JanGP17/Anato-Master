@@ -140,6 +140,11 @@ def inspect(root,clips=False):
         if c.get('sfx') and c['sfx'] not in allowed: errors.append(f'SFX no autorizado: {c["sfx"]}')
     if not narrated: closing.append('sin cues narrados registrados')
     if scenes and any(not any(c.get('escena')==i for c in cues) for i in sid): closing.append('hay escenas sin cues registrados')
+    if clips and (root/'sincronizacion.json').exists():
+        try:
+            from syncav import verify
+            deps.update(verify(root))
+        except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as e: errors.append(f'sincronización: {e}')
     return p,resources,scenes,cues,errors,closing,deps
 
 def inputs_hash(root,deps): return digest({r:sha(path(root,r)) for r in sorted(deps)})
