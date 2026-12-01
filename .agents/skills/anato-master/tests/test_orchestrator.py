@@ -1,0 +1,38 @@
+import contextlib, io, shutil, tempfile, unittest, wave, sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+import orchestrator as o
+import anato as a
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'),'requiere ffmpeg')
+class Orchestrator(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.root=Path(self.tmp.name)/'project'
+        a.init(self.root,'joemi','Fixture'); r=self.root
+        (r/'originales/guion.txt').write_text('Prueba de motor.')
+        (r/'originales/evidencia.txt').write_text('Fixture, no evidencia real')
+        with wave.open(str(r/'originales/voz.wav'),'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(b'\x00\x00'*48000)
+        p=a.load(r/'proyecto.json'); p.update(guion='originales/guion.txt',narracion='originales/voz.wav',mezcla='originales/voz.wav',fondo='clips/b.mp4',firma='TEST',perfil_estado='APROBADO',aprobacion_identidad='originales/evidencia.txt',total_frames=24); a.dump(r/'proyecto.json',p)
+    def invoke(self,**kw):
+        with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()): return o.run(self.root,**kw)
+    def test_preparation_and_lock(self):
+        self.assertEqual(self.invoke(),2); r=self.root; self.assertEqual(a.load(r/'escenas.json'),[])
+        state=a.load(r/o.STATE); self.assertEqual(state['etapa'],'revision_preproduccion'); self.assertEqual(state['etapas']['preparacion']['estado'],'OK')
+        t=state['etapas']['preparacion']['fecha']; self.assertEqual(self.invoke(),2); self.assertEqual(a.load(r/o.STATE)['etapas']['preparacion']['fecha'],t)
+        with o.lock(r): self.assertRaises(ValueError,self.invoke)
+        a.dump(r/'.anato-cerrado.json',{}); self.assertRaises(ValueError,self.invoke)
+    def test_resume_real_render_and_archive(self):
+        r=self.root; a.run(['ffmpeg','-v','error','-f','lavfi','-i','color=c=navy:s=1920x1080:r=24','-frames:v','24','-an','-c:v','libx264','-threads','2','-pix_fmt','yuv420p',r/'clips/b.mp4'])
+        a.dump(r/'recursos.json',[dict(id='R',cliente='joemi',archivo='clips/b.mp4',fuente='fixture',localizador='fixture',licencia='propia',atribucion='fixture',derechos='AUTORIZADO')]); a.dump(r/'escenas.json',[dict(id='B',inicio=0,fin=24,clip='clips/b.mp4',recursos=['R'],dependencias=[])]); a.dump(r/'cues.json',[dict(escena='B',frame=0,fin=24,texto='Prueba',tipo='narrado',metodo='ESCUCHA',sfx=None)])
+        self.assertEqual(self.invoke(),2); state=a.load(r/o.STATE); self.assertEqual(state['etapa'],'auditoria'); self.assertEqual(state['etapas']['render']['estado'],'OK')
+        cand=r/'output/candidato.mp4'; first=a.sha(cand); qa=a.load(r/'qa.json'); qhash=a.sha(r/'qa.json'); render_time=state['etapas']['render']['fecha']
+        self.assertEqual(self.invoke(),2); self.assertEqual(a.sha(r/'qa.json'),qhash); self.assertEqual(a.load(r/o.STATE)['etapas']['render']['fecha'],render_time)
+        (r/'originales/evidencia_qa.txt').write_text('Fixture QA independiente')
+        for c in qa['checks']: c.update(estado='CONFORME',responsable='fixture',metodo='fixture',observacion='fixture',evidencia=['originales/evidencia_qa.txt'])
+        a.dump(r/'qa.json',qa); self.assertEqual(self.invoke(compress=True,mb=.4),0); self.assertTrue((r/'output/entrega_comprimida.mp4').exists()); self.assertEqual(a.sha(cand),first); self.assertEqual(a.load(r/o.STATE)['estado'],'LISTO_PARA_REVISION_USUARIO'); self.assertFalse((r/'.anato-cerrado.json').exists())
+        (r/'originales/evidencia_qa.txt').write_text('Alterada'); self.assertEqual(self.invoke(),2); self.assertEqual(a.load(r/o.STATE)['etapa'],'revision_evidencias'); self.assertEqual(a.sha(cand),first)
+        (r/'originales/evidencia.txt').write_text('Cambio de insumo'); self.assertEqual(self.invoke(),2); self.assertEqual(a.sha(cand),first); self.assertEqual(a.load(r/o.STATE)['etapa'],'revision_anterior')
+        (r/'originales/guion.txt').unlink(); self.assertEqual(self.invoke(archive_stale=True),2); self.assertFalse(cand.exists()); archived=list((r/'revisiones').glob('*/output/candidato.mp4')); self.assertEqual(len(archived),1); self.assertEqual(a.sha(archived[0]),first); self.assertFalse((r/'qa.json').exists())
+
+if __name__=='__main__': unittest.main()

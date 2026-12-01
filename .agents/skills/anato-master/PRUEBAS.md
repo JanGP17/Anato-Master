@@ -102,3 +102,26 @@ done
 | studio | 2/2 OK (16.761 s) |
 
 13/13 acumuladas por módulos, no ejecución única ni CI remoto confirmado. El nuevo módulo utiliza dos clientes ficticios y prueba versionado de perfil, duplicados por cliente, aislamiento de banco, ruta de proyecto inválida, transferencia íntegra y modificada, restauración sin sobrescribir, bloqueo de las cinco CLI y detección de alteraciones posteriores al cierre. La prueba del flujo de cierre simula el retorno de audit y la aprobación para probar la puerta de control, no una aprobación clínica ni un candidato audiovisual real. Las regresiones pipeline/studio sí ejecutan los motores audiovisuales con clips sintéticos. Se compararon los siete hashes Git de scripts y pruebas modificados con los archivos probados. Pendiente: validación de producción real, concurrencia, paquetes grandes y CI remoto.
+
+## 0.6.0 — orquestación y regresión
+
+Ejecuciones locales independientes desde la carpeta de la habilidad:
+
+```bash
+for mod in orchestrator orchestrator_plan portfolio preproduce planner quality pipeline studio; do
+  python -m unittest discover -s tests -p "test_${mod}.py" -v || exit 1
+done
+```
+
+| Módulo | Resultado observado |
+|---|---|
+| orchestrator | 2/2 OK (21.462 s) |
+| orchestrator_plan | 1/1 OK (22.255 s) |
+| portfolio | 3/3 OK (4.069 s) |
+| preproduce | 3/3 OK (0.417 s) |
+| planner | 2/2 OK (0.171 s) |
+| quality | 2/2 OK (0.004 s) |
+| pipeline | 1/1 OK (17.430 s) |
+| studio | 2/2 OK (17.422 s) |
+
+Total 16/16 en ejecuciones separadas. El primer intento del módulo orquestador detectó rutas Path no serializables en la huella; se corrigió y se repitieron pruebas. Pruebas nuevas: propuesta sin sobrescribir timeline, reutilización de etapa, bloqueo simultáneo y de proyecto cerrado; render real de 24 frames FHD, reanudación con candidato y QA intactos, auditoría con evidencia artificial de fixture, compresión real a objetivo 0.4 MB, detección de evidencia alterada, bloqueo por insumo cambiado y archivo verificado del candidato; planificación declarativa autorizada, composición con fondo dinámico sintético, render y decodificación de 24 frames, reanudación y bloqueo de QA pendiente. La auditoría conforme del fixture no es aprobación anatómica ni de usuario. No se simuló interrupción por terminación forzada del proceso ni se probó concurrencia con otras CLI o Windows. Los tres archivos nuevos de código y pruebas coinciden por hash Git con los bytes ejecutados. Las CLI anteriores no se modificaron. CI remoto no confirmado; producción real de tres minutos y evaluación del rendimiento a escala pendientes.

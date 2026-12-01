@@ -10,6 +10,8 @@ PLANNER := $(PYTHON) $(SKILL)/scripts/planner.py
 QUALITY := $(PYTHON) $(SKILL)/scripts/quality.py
 PREPRODUCE := $(PYTHON) $(SKILL)/scripts/preproduce.py
 PORTFOLIO := $(PYTHON) $(SKILL)/scripts/portfolio.py
+ORCHESTRATOR := $(PYTHON) $(SKILL)/scripts/orchestrator.py
+RUN_ARGS ?=
 WORKSPACE ?= proyectos/gestion
 ARGS ?= status
 SEGUNDOS ?= 12
@@ -18,9 +20,9 @@ PALABRAS ?=
 PREP_ARGS = --segundos "$(SEGUNDOS)" $(if $(CATALOGO),--catalogo "$(CATALOGO)") $(if $(PALABRAS),--palabras "$(PALABRAS)")
 FICHA ?= originales/correccion.json
 
-.PHONY: help install test portfolio init prepare prepare-apply preflight masks masks-detail plan plan-apply record compose render samples evidence build audit compress
+.PHONY: help install test portfolio run run-status init prepare prepare-apply preflight masks masks-detail plan plan-apply record compose render samples evidence build audit compress
 help:
-	@echo "make install | test | portfolio | init | prepare | prepare-apply | preflight | masks | masks-detail | plan | plan-apply | record | compose | render | samples | evidence | build | audit | compress"
+	@echo "make install | test | portfolio | run | run-status | init | prepare | prepare-apply | preflight | masks | masks-detail | plan | plan-apply | record | compose | render | samples | evidence | build | audit | compress"
 	@echo "Configurar PROJECT, CLIENT, THEME, MB y PYTHON si corresponde."
 install:
 	$(PYTHON) -m pip install -r $(SKILL)/requirements.txt
@@ -68,3 +70,8 @@ compress:
 
 portfolio:
 	$(PORTFOLIO) "$(WORKSPACE)" $(ARGS)
+
+run:
+	$(ORCHESTRATOR) "$(PROJECT)" $(RUN_ARGS)
+run-status:
+	$(ORCHESTRATOR) "$(PROJECT)" --status

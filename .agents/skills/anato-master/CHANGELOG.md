@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.6.0
+- Orquestador central local con registro persistente por etapas, huellas de entradas/salidas y logs; reanudación al volver a invocarlo, sin trabajo en segundo plano.
+- Conecta propuestas de preproducción, preflight, planificación autorizada, diagnóstico de máscaras, composición, render, muestras, QA, auditoría y compresión opcional. Usa verificadores y cachés existentes.
+- Conserva candidatos y QA válidos; bloquea candidatos obsoletos por defecto; archivo verificado de la revisión anterior con autorización explícita. No reconstruye automáticamente fuentes antiguas.
+- Rechaza QA de otra revisión y cambios de evidencia registrados tras auditoría sin actualización explícita de QA. No altera identidades ni declara aprobaciones semánticas. Bloqueo consultivo de ejecución simultánea del orquestador y protección de proyectos cerrados.
+- Tres pruebas nuevas y trece regresiones superadas por módulos, incluida integración planificador/Studio con fondo dinámico sintético y compresión. CI remoto y validación de episodio anatómico real pendientes.
+
+
 ## 0.5.0
 - Espacio de trabajo privado multicliente, perfiles JSON versionados por SHA-256, selección vigente y snapshot por proyecto. Los perfiles vigentes se registran explícitamente; no se infieren aprobaciones ni se migran identidades antiguas.
 - Banco por cliente con deduplicación exacta por contenido y registro de procedencia/derechos pendientes. Copia local al proyecto sin asignación automática a escenas.

@@ -1,6 +1,6 @@
-# Anato Master · v0.5.0
+# Anato Master · v0.6.0
 
-Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorpora gestión privada multicliente, perfiles versionados y transferencia verificable.
+Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordina las etapas mediante un orquestador local reanudable.
 
 La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
 
@@ -58,7 +58,7 @@ cd .agents/skills/anato-master
 python -m unittest discover -s tests -v
 ```
 
-La v0.5 pasó 13/13 pruebas por módulos, incluidas las regresiones audiovisuales; la v0.4 ya se había probado además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
+La v0.6 pasó 16/16 pruebas por módulos, incluidas tres nuevas pruebas de orquestación y todas las regresiones audiovisuales; la v0.4 ya se había probado además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
 
 La auditoría exige evidencia; no certifica automáticamente precisión anatómica, permisos, estética o sincronización fonética. El compositor no genera anatomía ni reconoce voz desde cero. No se aprueba ni cierra un episodio sin autorización explícita y comprobaciones reales.
 
@@ -106,3 +106,18 @@ make portfolio ARGS=status
 El proyecto nuevo queda en `proyectos/gestion/clientes/joemi/proyectos/v01-r01/`. No se registra automáticamente ninguna entrega anterior. Usar `PROJECT=proyectos/gestion/clientes/joemi/proyectos/v01-r01` con los comandos de edición, completar guion, voz, recursos, identidad y auditoría. La identidad gráfica de Joemí permanece provisional.
 
 `make portfolio ARGS='bank joemi ruta_archivo "procedencia real"'` registra recursos sin aprobar derechos; `use` copia por hash desde el banco propio. `export` y `restore` permiten transferir proyectos entre entornos con ZIP verificado, y `close` exige auditoría y aprobación explícita del candidato. Leer [gestión v0.5](.agents/skills/anato-master/references/portfolio-v05.md) para sintaxis, requisitos y límites. El ZIP puede incluir material privado; compartirlo solo con autorización. No hacer git add del espacio privado.
+
+## Orquestación v0.6
+
+Desde la raíz, sobre un proyecto inicializado con archivos reales:
+
+```bash
+make run PROJECT=proyectos/Joemi_V01
+make run-status PROJECT=proyectos/Joemi_V01
+# Solo después de revisar y autorizar los planes:
+make run PROJECT=proyectos/Joemi_V01 RUN_ARGS="--apply-plans --compress --mb 75"
+# Solo para una revisión obsoleta que se haya autorizado archivar:
+make run PROJECT=proyectos/Joemi_V01 RUN_ARGS="--archive-stale --apply-plans --compress"
+```
+
+El mismo comando permite reanudar después de corregir el bloqueo. Si la timeline está vacía, produce propuestas y se detiene; revisar y ejecutar prepare-apply por separado. No crea anatomía ni evidencia automática. Si el candidato es válido, conserva QA y video. Con `--compress` comprime únicamente tras auditoría satisfactoria; el objetivo es aproximado y requiere inspección. No cierra el proyecto automáticamente. Ver [flujo, estados y límites del orquestador](.agents/skills/anato-master/references/orchestrator-v06.md).
