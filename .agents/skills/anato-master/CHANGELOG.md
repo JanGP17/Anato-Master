@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.10.0-rc.1
+- Control de separadores visibles, con propuestas no destructivas y ocho pruebas unitarias nuevas.
+- Reglas de simbología selectiva y respaldo editable privado tras aprobación.
+- Segunda producción real: mejoras de proceso documentadas y limitaciones preservadas; CI conjunto pendiente.
+
+
 ## 0.9.0 — 2026-12-01
 - Protocolo de escenificación clínica progresiva, título protagonista y limpieza de indicadores internos, con conservación de citas y firma.
 - Guard independiente de revisiones H.264: comparación por PTS, límites de fotograma clave, duración, DTS, parámetros, audio y decodificación. No se modifica el orquestador ni el compositor de v0.8.

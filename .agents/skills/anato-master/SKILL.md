@@ -2,7 +2,10 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.9.0
+# Anato Master · 0.10.0-rc.1 (candidata)
+
+## Controles de segunda producción real
+Leer `references/produccion-real-v010.md`. Ejecutar el control de textos visibles antes de composición y repetir antes de entregar. Aplicar el criterio selectivo de simbología y el respaldo privado posterior a aprobación. El control textual no reemplaza la auditoría visual. La candidata requiere CI conjunto.
 
 ## Consolidación de producción real
 Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios aprobados de escenificación clínica, título protagonista y limpieza de indicadores desde la primera versión. Para revisiones parciales que deban conservar paquetes ejecutar `scripts/revision_guard.py` con intervalos reales; conservar evidencias y revisar uniones. Versión de software validada por 39 pruebas; no declarar cierre de un episodio ni automatización integral sin completar los controles de producción correspondientes.

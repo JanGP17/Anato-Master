@@ -1,4 +1,4 @@
-# Anato Master · v0.9.0
+# Anato Master · v0.10.0-rc.1 (candidata)
 
 Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
@@ -159,3 +159,7 @@ Aplicar [el protocolo de producción real](.agents/skills/anato-master/reference
 - Se conserva el código probado; la promoción a 0.9.0 cambia documentación, no motores ni tests.
 - La producción piloto recibió conformidad visual general del usuario sobre R12. Se reportó FHD/24, 4513 fotogramas, decodificación íntegra y audio conservado. No equivale a cierre QA integral: quedan pendientes la certificación fonética exacta, comprobación completa de anclas y derechos de reutilización. El piloto empleó intervención editorial y material aplanado; no demuestra producción completamente autónoma ni acabado garantizado al primer intento.
 - Los recursos, identidad nominal y archivos del piloto permanecen privados. La aprobación estética no sustituye los controles científicos o legales ni autoriza publicarlos.
+
+## Segunda producción real
+
+Ver [protocolo y control textual](.agents/skills/anato-master/references/produccion-real-v010.md). Candidata con ocho regresiones nuevas; no promover sin CI conjunto. El respaldo privado requiere acceso autorizado al almacenamiento.
