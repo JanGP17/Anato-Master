@@ -149,3 +149,22 @@ done
 | orchestrator_plan | 1/1 OK (21.322 s, separado) |
 
 19/19 por módulos; la ejecución conjunta de las dos últimas pruebas alcanzó el límite del entorno, por lo que la última se repitió de forma independiente. La primera integración nueva detectó que Studio añadía dependencias al manifiesto de escena y alteraba innecesariamente el hash de la mezcla; se corrigió con huella de ID/inicio/fin y se repitieron las tres pruebas. La prueba nueva verifica una frase repetida, corrección de los cues a frames 6 y 27, persistencia desde frame 6 hasta 48, restablecimiento de método ESTIMADA al ajustar tiempos, rechazo de ocurrencias ambiguas, SFX descartado y objetivo no persistente; protección de candidato; mezcla real de 96000 muestras de tono sintético a 48 kHz, comienzo del efecto en muestra 12000 y comparación PCM fuera del intervalo del efecto; composición/ensamblaje de 48 frames FHD con decodificación completa; bloqueo al cambiar marcas o ganancia del efecto. Las marcas son fixtures, no alineación fonética de habla real. Se verificaron los hashes Git de los cuatro archivos de código/pruebas nuevos o modificados contra los bytes probados localmente. CI remoto no confirmado.
+
+
+### Revalidación posterior a la interrupción de publicación
+
+Se confirmó que el commit `30904cad967f9bf1914cf828b6e1daf80f5a8e25` está en `main`, con los cuatro hashes de código/pruebas de sincronización idénticos a la copia local ejecutada. La comparación contra v0.6.0 no muestra archivos de código eliminados. `compileall` finalizó sin errores. Se repitieron las 19 pruebas por módulos, sin modificar código:
+
+| Módulo | Resultado |
+|---|---|
+| syncav | 3/3 OK (8.970 s) |
+| portfolio | 3/3 OK (4.097 s) |
+| preproduce | 3/3 OK (0.419 s) |
+| planner | 2/2 OK (0.154 s) |
+| quality | 2/2 OK (0.005 s) |
+| pipeline | 1/1 OK (17.818 s) |
+| studio | 2/2 OK (16.780 s) |
+| orchestrator | 2/2 OK (20.339 s) |
+| orchestrator_plan | 1/1 OK (20.541 s) |
+
+Resultado: 19/19 pruebas satisfactorias por módulos. El bloqueo de planificación sin autorización durante la última prueba es esperado. No hay evidencia de daño por la interrupción ni de regresión en los casos probados. La sincronización usa marcas externas y una señal sonora sintética en la prueba nueva; aún no se ha validado su precisión fonética con una narración anatómica real. CI remoto no confirmado. Esta revalidación no modifica los motores.
