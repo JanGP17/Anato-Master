@@ -6,10 +6,13 @@ THEME ?= Tracto iliotibial
 MB ?= 75
 ANATO := $(PYTHON) $(SKILL)/scripts/anato.py
 STUDIO := $(PYTHON) $(SKILL)/scripts/studio.py
+PLANNER := $(PYTHON) $(SKILL)/scripts/planner.py
+QUALITY := $(PYTHON) $(SKILL)/scripts/quality.py
+FICHA ?= originales/correccion.json
 
-.PHONY: help install test init preflight masks compose render samples evidence build audit compress
+.PHONY: help install test init preflight masks masks-detail plan plan-apply record compose render samples evidence build audit compress
 help:
-	@echo "make install | test | init | preflight | masks | compose | render | samples | evidence | build | audit | compress"
+	@echo "make install | test | init | preflight | masks | masks-detail | plan | plan-apply | record | compose | render | samples | evidence | build | audit | compress"
 	@echo "Configurar PROJECT, CLIENT, THEME, MB y PYTHON si corresponde."
 install:
 	$(PYTHON) -m pip install -r $(SKILL)/requirements.txt
@@ -21,6 +24,14 @@ preflight:
 	$(ANATO) preflight "$(PROJECT)"
 masks:
 	$(STUDIO) masks "$(PROJECT)"
+masks-detail:
+	$(QUALITY) masks "$(PROJECT)"
+plan:
+	$(PLANNER) "$(PROJECT)"
+plan-apply:
+	$(PLANNER) "$(PROJECT)" --apply
+record:
+	$(QUALITY) record "$(PROJECT)" --ficha "$(FICHA)"
 compose:
 	$(STUDIO) compose "$(PROJECT)"
 render:
@@ -32,6 +43,8 @@ evidence:
 build:
 	$(ANATO) preflight "$(PROJECT)"
 	$(STUDIO) masks "$(PROJECT)"
+	$(QUALITY) masks "$(PROJECT)"
+	@if test -f "$(PROJECT)/planes.json"; then $(PLANNER) "$(PROJECT)" --apply; fi
 	$(STUDIO) compose "$(PROJECT)"
 	$(ANATO) render "$(PROJECT)"
 	$(ANATO) samples "$(PROJECT)"

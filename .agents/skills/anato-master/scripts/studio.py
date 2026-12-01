@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.2.0'
+VERSION='0.3.0'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -68,7 +68,9 @@ def inspect_layout(layout,n):
 
 def layout_data(root,s):
     p=a.load(root/'proyecto.json'); rel=s['composicion']; l=a.load(a.path(root,rel)); n=s['fin']-s['inicio']; errors,warnings=inspect_layout(l,n)
-    deps={rel,p['fondo']}; byid={r['id']:r for r in a.load(root/'recursos.json')}
+    from planner import verify
+    verify(root,s,l)
+    deps={rel,p['fondo']} | set(l.get('plan_origen',{}).get('fuentes',{})); byid={r['id']:r for r in a.load(root/'recursos.json')}
     for x in l['capas']:
         for k in ('archivo','fuente'):
             if k in x: deps.add(x[k])

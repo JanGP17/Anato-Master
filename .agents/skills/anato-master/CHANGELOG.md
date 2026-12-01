@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.3.0
+- Planificador determinista optativo: una o dos vistas, rótulos con jerarquía y ajuste de texto, contraste relleno/contorno, rutas sin cruces ni obstáculos simultáneos, bloqueo por saturación y visibilidad estable; anclas verificadas por el agente, no inferidas.
+- Propuestas separadas; aplicación explícita sin reemplazar composiciones manuales. Hash de plan, motor y recursos para detectar obsolescencia; integración con Studio.
+- Diagnóstico de máscaras a 3, 5 y 9 píxeles, islas y semialfa, sin alteración destructiva.
+- Diario estructurado de correcciones con evidencia e integridad; promoción transversal pendiente de revisión y regresión.
+- Nuevas pruebas unitarias de planificación y calidad. La última prueba audiovisual integral no concluyó por límite de ejecución; CI y validación de un video real pendientes.
+
+
 ## 0.2.0
 - Studio declarativo de composición FHD 24 FPS por capas; imagen, lupa, foco, texto, tarjeta y conectores poligonales, entradas fade, slide, scale con origen.
 - Hash de escena y dependencias para caché; integración con preflight de render/audit para rechazar clips obsoletos.

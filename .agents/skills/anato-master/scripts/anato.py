@@ -7,7 +7,7 @@ from pathlib import Path
 SKILL=Path(__file__).resolve().parents[1]
 W,H,FPS=1920,1080,24
 MANIFESTS=['proyecto.json','recursos.json','escenas.json','cues.json']
-VERSION='0.2.0'
+VERSION='0.3.0'
 
 def load(p): return json.loads(p.read_text(encoding='utf-8'))
 def dump(p,obj):

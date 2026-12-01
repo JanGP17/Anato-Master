@@ -22,3 +22,15 @@ Ran 3 tests in 33.969s
 
 OK
 ```
+
+
+## 0.3.0 — resultados locales
+- `test_planning_and_stale`: OK; composición de dos rótulos y prueba de preparación de capas; propuestas no alteran manifiesto, rechazo de anclas inválidas, ausencia de evidencia, temporalidad y composición manual; detección de plan modificado.
+- `test_route_obstacles_and_crossing`: OK; rutas alternativas y barrera sin salida.
+- `test_mask_candidates`: OK; candidatos e islas sin modificar alfa.
+- `test_record`: OK; registro idempotente y rechazo de aprobación sin evidencia.
+- Regresión `test_pipeline.Pipeline.test_workflow`: OK.
+- Regresión `test_studio.Geometry.test_crossings`: OK.
+- Regresión `test_studio.Studio.test_workflow`: no concluyó dentro del límite de ejecución; no se contabiliza como aprobada. Ejecutar en CI o entorno con tiempo suficiente.
+
+Pruebas sintéticas; aún no equivalen a validación de un video anatómico real ni de permisos. Los hashes Git de los seis archivos de código/pruebas modificados se compararon con los bytes locales.

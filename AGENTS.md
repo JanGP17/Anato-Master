@@ -7,3 +7,5 @@ Para toda tarea anatómica o biomecánica en este repositorio, cargar primero `.
 - Revisar máscaras sin baches, anclas anatómicas, conectores sin cruces, jerarquía, animaciones y sincronización mediante evidencia visual y escucha. Si falla un control, corregir el bloque y repetirlo. Si falta recurso o herramienta, informar el bloqueo.
 - Conservar identidad y entregas aprobadas. No generar imágenes por IA sin autorización. No publicar recursos de terceros, pacientes, fuentes o audios privados.
 - Cambios de software: ejecutar las pruebas desde la carpeta de la skill; registrar cambios en CHANGELOG.md y añadir regresiones. No modificar un video cerrado sin autorización.
+
+Para v0.3, leer también references/planner-v03.md. Usar planificación con anclas verificadas y `quality.py masks`; examinar todas las propuestas y resolver bloqueos. Registrar correcciones mediante `quality.py record` sin inferir aprobaciones. No convertir un aprendizaje en regla universal sin revisión de alcance, prueba de regresión y aprobación.
