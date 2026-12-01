@@ -18,3 +18,8 @@ evidencias/
 *.ttf
 *.otf
 *.zip
+
+# Espacio privado y marcador local (mantener proyectos fuera de Git)
+privado/
+clientes/
+.anato-cerrado.json

@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.5.0
+- Espacio de trabajo privado multicliente, perfiles JSON versionados por SHA-256, selección vigente y snapshot por proyecto. Los perfiles vigentes se registran explícitamente; no se infieren aprobaciones ni se migran identidades antiguas.
+- Banco por cliente con deduplicación exacta por contenido y registro de procedencia/derechos pendientes. Copia local al proyecto sin asignación automática a escenas.
+- Inventario de proyectos y estado derivado; detección de alteraciones y diferencias con el perfil vigente. Nuevas revisiones mediante IDs independientes, sin reabrir entregas cerradas.
+- Cierre con nueva auditoría y aprobación explícita vinculada al candidato; marcador de inventario y bloqueo de cinco CLI de edición.
+- Transferencia ZIP con manifiesto, hashes, validación de rutas, límites, separación por cliente y restauración en destino nuevo; omite caché regenerable. No es firma digital, cifrado ni repositorio remoto de proyectos.
+- Tres pruebas nuevas y diez regresiones superadas localmente por módulos; CI remoto y producción real multicliente aún pendientes. Ningún cliente real fue migrado en esta prueba.
+
+
 ## 0.4.0
 - Motor de preproducción reproducible a partir de guion definitivo y duración real de narración; timeline continuo a 24 FPS, preferencia por cortes de frase y protección de términos compuestos del catálogo.
 - Propuestas heurísticas de intención, recursos y animación por bloque, candidatos léxicos anatómicos y ocurrencias de términos revisados. Importación estricta de palabras temporizadas, sin afirmar alineación auditiva; tiempos proporcionales si no existen marcas.

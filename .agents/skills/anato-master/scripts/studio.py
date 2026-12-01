@@ -243,6 +243,7 @@ def main():
         if c=='compress': q.add_argument('--mb',type=float,default=75)
     z=parser.parse_args(); root=z.proyecto.resolve()
     try:
+        a.guard_open(root)
         if z.cmd=='sync': return sync(root,z.palabras,z.terminos)
         if z.cmd=='compress': return compress(root,z.mb)
         return globals()[z.cmd](root)

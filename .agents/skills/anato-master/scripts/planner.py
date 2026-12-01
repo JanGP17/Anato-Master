@@ -202,7 +202,9 @@ def verify(root,scene,layout):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('proyecto',type=Path); p.add_argument('--apply',action='store_true'); z=p.parse_args()
-    try: return run_plan(z.proyecto.resolve(),z.apply)
+    try:
+        a.guard_open(z.proyecto.resolve())
+        return run_plan(z.proyecto.resolve(),z.apply)
     except (ValueError,KeyError,TypeError,OSError) as e: print('BLOQUEADO:',e,file=sys.stderr); return 2
 
 

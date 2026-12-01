@@ -1,6 +1,6 @@
-# Anato Master · v0.4.0
+# Anato Master · v0.5.0
 
-Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatiza las propuestas de preproducción a partir del guion y la narración.
+Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorpora gestión privada multicliente, perfiles versionados y transferencia verificable.
 
 La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
 
@@ -58,7 +58,7 @@ cd .agents/skills/anato-master
 python -m unittest discover -s tests -v
 ```
 
-La v0.4 pasó 10/10 pruebas en ejecuciones por módulos; la regresión de Studio pasó (17.654 s para dos pruebas), y la preproducción se probó además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
+La v0.5 pasó 13/13 pruebas por módulos, incluidas las regresiones audiovisuales; la v0.4 ya se había probado además con un guion y narración de 203.4 s; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
 
 La auditoría exige evidencia; no certifica automáticamente precisión anatómica, permisos, estética o sincronización fonética. El compositor no genera anatomía ni reconoce voz desde cero. No se aprueba ni cierra un episodio sin autorización explícita y comprobaciones reales.
 
@@ -92,3 +92,17 @@ make prepare-apply CATALOGO=originales/catalogo.json PALABRAS=originales/palabra
 Parámetros: PROJECT, SEGUNDOS (objetivo flexible, 12 por defecto), CATALOGO y PALABRAS (opcionales). Completar los recursos y anclas reales, revisar cues por escucha y seguir el planificador de v0.3 y Studio. El build no aplica automáticamente una nueva timeline sobre una edición existente.
 
 [Esquemas y límites del motor](.agents/skills/anato-master/references/preproduccion-v04.md). El guion y la narración son insumos, no se transcriben ni generan mediante este módulo. Los tiempos sin marcas son proporcionales y no están aprobados. Los recursos necesarios y las intenciones son propuestas heurísticas; no se descargan materiales de terceros ni se certifican anclas.
+
+## Gestión multicliente v0.5
+
+Guardar el espacio privado en `proyectos/gestion/` (ignorado por Git). Desde la raíz:
+
+```bash
+python .agents/skills/anato-master/scripts/portfolio.py proyectos/gestion profile joemi .agents/skills/anato-master/profiles/joemi/perfil.json
+python .agents/skills/anato-master/scripts/portfolio.py proyectos/gestion new joemi v01-r01 "Tracto iliotibial"
+make portfolio ARGS=status
+```
+
+El proyecto nuevo queda en `proyectos/gestion/clientes/joemi/proyectos/v01-r01/`. No se registra automáticamente ninguna entrega anterior. Usar `PROJECT=proyectos/gestion/clientes/joemi/proyectos/v01-r01` con los comandos de edición, completar guion, voz, recursos, identidad y auditoría. La identidad gráfica de Joemí permanece provisional.
+
+`make portfolio ARGS='bank joemi ruta_archivo "procedencia real"'` registra recursos sin aprobar derechos; `use` copia por hash desde el banco propio. `export` y `restore` permiten transferir proyectos entre entornos con ZIP verificado, y `close` exige auditoría y aprobación explícita del candidato. Leer [gestión v0.5](.agents/skills/anato-master/references/portfolio-v05.md) para sintaxis, requisitos y límites. El ZIP puede incluir material privado; compartirlo solo con autorización. No hacer git add del espacio privado.

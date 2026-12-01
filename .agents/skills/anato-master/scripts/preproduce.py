@@ -146,7 +146,9 @@ def run(root,wordfile=None,termfile=None,seconds=12,apply=False):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('proyecto',type=Path); p.add_argument('--palabras'); p.add_argument('--catalogo'); p.add_argument('--segundos',type=float,default=12); p.add_argument('--apply',action='store_true'); z=p.parse_args()
-    try: return run(z.proyecto.resolve(),z.palabras,z.catalogo,z.segundos,z.apply)
+    try:
+        a.guard_open(z.proyecto.resolve())
+        return run(z.proyecto.resolve(),z.palabras,z.catalogo,z.segundos,z.apply)
     except (ValueError,KeyError,TypeError,OSError) as e: print('BLOQUEADO:',e,file=sys.stderr); return 2
 
 if __name__=='__main__': sys.exit(main())

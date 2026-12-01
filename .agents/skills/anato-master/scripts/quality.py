@@ -67,7 +67,9 @@ def main():
     q=sp.add_parser('masks'); q.add_argument('proyecto',type=Path)
     q=sp.add_parser('record'); q.add_argument('proyecto',type=Path); q.add_argument('--ficha',required=True)
     z=p.parse_args()
-    try: return masks(z.proyecto.resolve()) if z.cmd=='masks' else record(z.proyecto.resolve(),z.ficha)
+    try:
+        a.guard_open(z.proyecto.resolve())
+        return masks(z.proyecto.resolve()) if z.cmd=='masks' else record(z.proyecto.resolve(),z.ficha)
     except (ValueError,KeyError,TypeError,OSError) as e: print('BLOQUEADO:',e,file=sys.stderr); return 2
 
 if __name__=='__main__': sys.exit(main())

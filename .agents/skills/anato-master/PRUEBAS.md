@@ -81,3 +81,24 @@ python -m unittest discover -s tests -p test_studio.py -v
 Total: 10/10 en ejecuciones por módulos. El primer intento de las nuevas pruebas detectó una colisión de nombre de función y una expectativa de índice de palabra errónea; se corrigieron y se repitió el módulo. Se verificaron por Git los hashes del código y la prueba nuevos contra los bytes locales. Los motores previos se mantienen sin cambios. No es una ejecución única de toda la suite ni confirmación de CI remoto.
 
 Caso real adicional, local y no versionado: se utilizó una copia temporal del guion V01 y su narración de 203.4 segundos de un proyecto cerrado, sin modificarlo. El módulo conservó las 506 palabras y el texto normalizado, cubrió 4882 fotogramas consecutivos en 17 bloques, identificó 19 candidatos léxicos sumados por escena y no inventó cues sin catálogo. No había timestamps de palabras; el método es PROPORCIONAL_ESTIMADO. No es una prueba de sincronía de voz ni de montaje audiovisual de tres minutos. No se publica el material privado.
+
+## 0.5.0 — pruebas multicliente
+
+Desde la raíz de la habilidad, ejecutar por módulos:
+
+```bash
+for mod in portfolio preproduce planner quality pipeline studio; do
+  python -m unittest discover -s tests -p "test_${mod}.py" -v || exit 1
+done
+```
+
+| Módulo | Resultado observado |
+|---|---|
+| portfolio | 3/3 OK (3.785 s) |
+| preproduce | 3/3 OK (0.416 s) |
+| planner | 2/2 OK (0.162 s) |
+| quality | 2/2 OK (0.003 s) |
+| pipeline | 1/1 OK (17.361 s) |
+| studio | 2/2 OK (16.761 s) |
+
+13/13 acumuladas por módulos, no ejecución única ni CI remoto confirmado. El nuevo módulo utiliza dos clientes ficticios y prueba versionado de perfil, duplicados por cliente, aislamiento de banco, ruta de proyecto inválida, transferencia íntegra y modificada, restauración sin sobrescribir, bloqueo de las cinco CLI y detección de alteraciones posteriores al cierre. La prueba del flujo de cierre simula el retorno de audit y la aprobación para probar la puerta de control, no una aprobación clínica ni un candidato audiovisual real. Las regresiones pipeline/studio sí ejecutan los motores audiovisuales con clips sintéticos. Se compararon los siete hashes Git de scripts y pruebas modificados con los archivos probados. Pendiente: validación de producción real, concurrencia, paquetes grandes y CI remoto.

@@ -52,7 +52,11 @@ def decode(p): run(['ffmpeg','-v','error','-xerror','-i',p,'-map','0:v:0','-map'
 def nonempty(v): return isinstance(v,str) and bool(v.strip())
 def integer(v): return type(v) is int
 
+def guard_open(root):
+    if (root/'.anato-cerrado.json').exists(): raise ValueError('proyecto cerrado: conservar entrega y crear nueva revisión separada')
+
 def init(root,cliente,tema):
+    guard_open(root)
     if not re.fullmatch('[a-z0-9][a-z0-9_-]*',cliente): raise ValueError('cliente: identificador ASCII en minúsculas')
     if any((root/f).exists() for f in MANIFESTS): raise ValueError('proyecto existente: init no sobrescribe')
     for d in ['originales','clips','evidencias','output','cache','identidad']: (root/d).mkdir(parents=True,exist_ok=True)
@@ -80,7 +84,11 @@ def inspect(root,clips=False):
     if not valid_n: errors.append('total_frames debe ser entero positivo')
     allowed=p.get('sfx_aprobados',[])
     if not isinstance(allowed,list) or not all(nonempty(x) for x in allowed): errors.append('sfx_aprobados inválido'); allowed=[]
-    profilepath=SKILL/'profiles'/str(p.get('cliente'))/'perfil.json'
+    profilepath=root/'identidad/perfil.json' if p.get('perfil_sha256') else SKILL/'profiles'/str(p.get('cliente'))/'perfil.json'
+    if p.get('perfil_sha256'):
+        try:
+            if sha(profilepath)!=p['perfil_sha256'] or load(profilepath).get('id')!=p['cliente']: errors.append('snapshot de perfil alterado')
+        except (OSError,ValueError,KeyError): errors.append('snapshot de perfil ausente o inválido')
     if profilepath.exists() and set(allowed)!=set(load(profilepath)['sfx_aprobados']): errors.append('catálogo SFX no coincide con perfil vigente')
     for k in ['narracion','mezcla']:
         if valid_n and nonempty(p.get(k)):
@@ -226,6 +234,7 @@ def main():
         if cmd=='init': x.add_argument('--cliente',required=True); x.add_argument('--tema',required=True)
     a=parser.parse_args(); root=a.proyecto.resolve()
     try:
+        guard_open(root)
         if a.cmd=='init': init(root,a.cliente,a.tema); return 0
         return globals()[a.cmd](root)
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as ex:
