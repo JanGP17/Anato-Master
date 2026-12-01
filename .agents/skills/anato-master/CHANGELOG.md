@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.11.0-rc.1
+- AM-IA-01: selección híbrida de recursos, plantillas iniciales de imágenes y animaciones, auditoría de anatomía y continuidad, banco privado y aprendizaje por intento.
+- Registro independiente de intentos y métricas, ocho regresiones nuevas. No invoca servicios generativos ni certifica recursos. CI de la candidata pendiente.
+- Base 0.10.0-rc.1: ejecución 46631169843 completada con éxito.
+
+
 ## 0.10.0-rc.1
 - Control de separadores visibles, con propuestas no destructivas y ocho pruebas unitarias nuevas.
 - Reglas de simbología selectiva y respaldo editable privado tras aprobación.

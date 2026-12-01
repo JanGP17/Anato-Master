@@ -1,4 +1,4 @@
-# Anato Master · v0.10.0-rc.1 (candidata)
+# Anato Master · v0.11.0-rc.1 (candidata)
 
 Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
@@ -162,4 +162,8 @@ Aplicar [el protocolo de producción real](.agents/skills/anato-master/reference
 
 ## Segunda producción real
 
-Ver [protocolo y control textual](.agents/skills/anato-master/references/produccion-real-v010.md). Candidata con ocho regresiones nuevas; no promover sin CI conjunto. El respaldo privado requiere acceso autorizado al almacenamiento.
+Ver [protocolo y control textual](.agents/skills/anato-master/references/produccion-real-v010.md). La base textual superó CI (run 46631169843). El respaldo privado requiere acceso autorizado al almacenamiento.
+
+## Generación asistida v0.11
+
+[AM-IA-01](.agents/skills/anato-master/references/generacion-ia-v011.md): método híbrido, auditoría de imágenes y animaciones, aprendizaje de prompts y métricas privadas. `python .agents/skills/anato-master/scripts/ia_ledger.py generacion_ia.json` valida el registro declarado; no genera recursos ni entrena modelos. Candidata pendiente de CI y de validación en producción real.
