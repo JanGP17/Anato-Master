@@ -58,7 +58,7 @@ cd .agents/skills/anato-master
 python -m unittest discover -s tests -v
 ```
 
-Cuatro pruebas nuevas y dos regresiones pasaron localmente; la regresión audiovisual de Studio alcanzó el límite de ejecución y queda pendiente; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
+Las siete pruebas pasaron localmente entre dos ejecuciones; la regresión audiovisual de Studio pasó por separado en 16.667 s. La ejecución conjunta alcanzó el límite del entorno; consultar [PRUEBAS.md](.agents/skills/anato-master/PRUEBAS.md). CI ejecuta las pruebas en GitHub Actions con dependencias instaladas. No confundir pruebas sintéticas con validación de un episodio anatómico real. No afirmar éxito de CI sin revisar su ejecución.
 
 La auditoría exige evidencia; no certifica automáticamente precisión anatómica, permisos, estética o sincronización fonética. El compositor no genera anatomía ni reconoce voz desde cero. No se aprueba ni cierra un episodio sin autorización explícita y comprobaciones reales.
 

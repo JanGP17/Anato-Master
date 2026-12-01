@@ -31,6 +31,29 @@ OK
 - `test_record`: OK; registro idempotente y rechazo de aprobación sin evidencia.
 - Regresión `test_pipeline.Pipeline.test_workflow`: OK.
 - Regresión `test_studio.Geometry.test_crossings`: OK.
-- Regresión `test_studio.Studio.test_workflow`: no concluyó dentro del límite de ejecución; no se contabiliza como aprobada. Ejecutar en CI o entorno con tiempo suficiente.
+- Regresión `test_studio.Studio.test_workflow`: OK en ejecución aislada (16.667 s); ver registro siguiente. La ejecución conjunta superó el límite del entorno al comenzar esta última prueba, después de seis resultados OK. Las siete pruebas han pasado entre ambas ejecuciones, no en una sola ejecución conjunta.
 
 Pruebas sintéticas; aún no equivalen a validación de un video anatómico real ni de permisos. Los hashes Git de los seis archivos de código/pruebas modificados se compararon con los bytes locales.
+
+### Cierre de la prueba audiovisual pendiente
+
+Se ejecutó el código sin modificaciones del commit `e1c9953c0bb9732d2e86a0d541563748638cfaef`; hashes Git de los cuatro scripts y cuatro archivos de pruebas coincidentes con la copia local. Pillow 12.3.0, OpenCV 4.13.0, NumPy 2.3.5, FFmpeg/FFprobe disponibles.
+
+Desde la carpeta de la skill (Bash):
+
+```bash
+PYTHONPATH=tests python -m unittest test_studio.Studio.test_workflow -v
+```
+
+Salida observada:
+
+```text
+test_workflow (test_studio.Studio.test_workflow) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 16.667s
+
+OK
+```
+
+Resultado: composición FHD de 24 fotogramas con imagen animada, lupa, conector y tarjeta; máscara de prueba, caché, ensamblaje, compresión con verificación de audio y SSIM, propuesta de sincronización ambigua, invalidación de caché al cambiar el texto y rechazo de conectores cruzados. La prueba utiliza una figura geométrica sintética, fondo estático y tono de 1 s, no narración humana. No valida un episodio real de tres minutos ni un fondo animado. La corrida conjunta `python -m unittest discover -s tests -v` registró seis OK antes del límite de ejecución; el éxito remoto de CI no está verificado. Para entornos limitados, ejecutar las pruebas por módulos o en un proceso con tiempo suficiente.

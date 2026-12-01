@@ -5,7 +5,7 @@
 - Propuestas separadas; aplicación explícita sin reemplazar composiciones manuales. Hash de plan, motor y recursos para detectar obsolescencia; integración con Studio.
 - Diagnóstico de máscaras a 3, 5 y 9 píxeles, islas y semialfa, sin alteración destructiva.
 - Diario estructurado de correcciones con evidencia e integridad; promoción transversal pendiente de revisión y regresión.
-- Nuevas pruebas unitarias de planificación y calidad. La última prueba audiovisual integral no concluyó por límite de ejecución; CI y validación de un video real pendientes.
+- Nuevas pruebas unitarias de planificación y calidad. La prueba audiovisual integral pasó en ejecución aislada (16.667 s). Las siete pruebas pasaron entre ejecuciones separadas; la corrida conjunta alcanzó el límite del entorno. CI remoto y validación de un video real pendientes.
 
 
 ## 0.2.0
