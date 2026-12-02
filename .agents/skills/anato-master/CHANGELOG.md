@@ -15,6 +15,8 @@
 
 - Catálogo 1 de nueve presets adaptables a paleta privada; materialización manual validada, sin sobrescribir ni inventar tiempos/anclas. 49/49 pruebas de extensiones (Studio parcial, mocks de escritura); demo FHD con dos paletas.
 
+- Selector didáctico conservador de efectos en fichas de preproducción, máximo tres propuestas con requisitos explícitos, sin aplicación automática. 55/55 pruebas locales de extensiones; regresión completa de preproducción añadida y pendiente.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
