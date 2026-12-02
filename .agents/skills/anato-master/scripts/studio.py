@@ -8,6 +8,7 @@ import numpy as np
 import cv2
 import motion
 import transitions
+import layer_fx
 
 VERSION='0.12.0-rc.1'
 
@@ -51,6 +52,8 @@ def inspect_layout(layout,n):
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'])
+        layer_fx.validate(l,n,W,H,s,e,d)
+        if l.get('movimiento') is not None: findings.append(f'{i}: revisar pivote anatomico y fidelidad del movimiento')
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
         if t=='lupa':
             crop=l.get('crop');
@@ -68,6 +71,11 @@ def inspect_layout(layout,n):
         if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
         if t in ('imagen','lupa') and not l.get('persistente',False) and (not d or l.get('entrada')=='none'): findings.append(f'{i}: entrada nueva sin animación')
     errors=[]
+    for l in layout['capas']:
+        if l.get('movimiento') is not None:
+            s,e,_=interval(l,n)
+            for i,u,v,_ in connectors:
+                if max(s,u)<min(e,v): errors.append(f"{l['id']}: movimiento independiente incompatible con conector estatico {i}")
     for j,(i,s,e,p) in enumerate(connectors):
         for k,u,v,q in connectors[j+1:]:
             if max(s,u)<min(e,v) and any(seg_cross(x,y,z,t) for x,y in zip(p,p[1:]) for z,t in zip(q,q[1:])): errors.append(f'cruce/contacto de conectores simultáneos: {i} / {k}')
@@ -95,7 +103,7 @@ def layout_data(root,s):
     if any(x.get('motor_trazo')=='svg' for x in l['capas']):
         import cairosvg
         vector_version=cairosvg.__version__
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -158,7 +166,7 @@ def frame(bg,layers,n,f,copy_background=True,camera=None,transition=None):
             z=.12+.88*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         if mode!='none': part=alpha(part,k)
-        im.alpha_composite(part,(x,y))
+        layer_fx.composite(im,part,l,f,s,x,y)
     return transitions.apply(motion.apply_camera(im.convert('RGB'),camera,f),transition,n,f)
 
 class FrameReuse:
@@ -185,6 +193,7 @@ class FrameReuse:
         elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
         # -1 inactive, 0 settled; positive integer is exact entry progress.
         key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
+        key+=tuple(layer_fx.state(l,f,s,e) for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('movimiento') is not None or l.get('pulso_focal') is not None)
         if self.camera is not None: key+=(motion.camera_box(self.camera,f,W,H),)
         if self.transition is not None: key+=(transitions.state(self.transition,self.n,f),)
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
