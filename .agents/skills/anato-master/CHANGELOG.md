@@ -2,7 +2,8 @@
 
 ## 0.12.0-rc.1 — 2026-12-02
 - Modo Chat Native: diagnóstico offline, prueba FHD/24 H.264/AAC y delegación al orquestador.
-- Cuatro pruebas nuevas superadas localmente; suite completa y producción real pendientes.
+- Cuatro pruebas nuevas del entorno superadas localmente; suite completa y producción real pendientes.
+- Extensiones optativas de Studio: conectores curvos SVG, halo, cámara y transiciones de borde con caché sensible al estado. Seis pruebas de transiciones y siete de motion/geometría/caché superadas en pruebas unitarias o sobre copia parcial de Studio; no es validación integral. Demostraciones FHD/24 sintéticas.
 
 
 ## 0.11.0 — 2026-12-01
