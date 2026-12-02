@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.12.0-rc.1 — 2026-12-02
+- Modo Chat Native: diagnóstico offline, prueba FHD/24 H.264/AAC y delegación al orquestador.
+- Cuatro pruebas nuevas superadas localmente; suite completa y producción real pendientes.
+
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
