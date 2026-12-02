@@ -9,6 +9,8 @@
 
 - Anclajes móviles de origen y máscara de revelación alfa no destructiva; comprobación de cruces durante cambios de pose y caché sensible al revelado. 31/31 pruebas locales acumuladas de las extensiones, con Studio parcial; deformación no rígida y validación integral pendientes.
 
+- Flujo ilustrativo por ruta y deformación 2D esquemática acotada con margen alfa, caché y guardas. 37/37 pruebas locales de las extensiones (Studio parcial); suite completa y caso real pendientes.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
