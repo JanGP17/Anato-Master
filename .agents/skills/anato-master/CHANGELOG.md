@@ -7,6 +7,8 @@
 - Movimiento 2D individual con pivote, pulso focal y sombra alfa; bloqueo de conectores estáticos simultáneos, caché sensible a pose y pulso. 25/25 pruebas locales de las extensiones (integración parcial), demostración de 144 frames; no certifica producción integral.
 
 
+- Anclajes móviles de origen y máscara de revelación alfa no destructiva; comprobación de cruces durante cambios de pose y caché sensible al revelado. 31/31 pruebas locales acumuladas de las extensiones, con Studio parcial; deformación no rígida y validación integral pendientes.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
