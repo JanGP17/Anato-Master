@@ -11,6 +11,8 @@
 
 - Flujo ilustrativo por ruta y deformación 2D esquemática acotada con margen alfa, caché y guardas. 37/37 pruebas locales de las extensiones (Studio parcial); suite completa y caso real pendientes.
 
+- Animación persistente de palabras con acento, métricas de fuente y marcas externas. 42/42 pruebas locales de extensiones, Studio parcial; nueva regresión syncav completa añadida pero pendiente de ejecutar. Demo con audio sintético FHD/24.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
