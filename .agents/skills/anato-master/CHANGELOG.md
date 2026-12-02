@@ -13,6 +13,8 @@
 
 - Animación persistente de palabras con acento, métricas de fuente y marcas externas. 42/42 pruebas locales de extensiones, Studio parcial; nueva regresión syncav completa añadida pero pendiente de ejecutar. Demo con audio sintético FHD/24.
 
+- Catálogo 1 de nueve presets adaptables a paleta privada; materialización manual validada, sin sobrescribir ni inventar tiempos/anclas. 49/49 pruebas de extensiones (Studio parcial, mocks de escritura); demo FHD con dos paletas.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
