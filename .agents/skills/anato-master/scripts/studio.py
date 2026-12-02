@@ -10,6 +10,7 @@ import motion
 import transitions
 import layer_fx
 import anchors
+import functional_fx
 
 VERSION='0.12.0-rc.1'
 
@@ -53,6 +54,9 @@ def inspect_layout(layout,n):
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'])
+        functional_fx.validate(l,W,H,s,e,d)
+        if l.get('deformacion') is not None: findings.append(f"{i}: deformacion esquematica, no fisiologica")
+        if t=='flujo': findings.append(f"{i}: flujo ilustrativo; verificar ruta y sentido")
         layer_fx.validate(l,n,W,H,s,e,d)
         anchors.validate_reveal(l,s,e,d)
         if l.get('ancla_movil') is not None and t!='conector': raise ValueError('ancla_movil solo admite conector')
@@ -71,9 +75,14 @@ def inspect_layout(layout,n):
             if advanced_connector(l): pts=motion.validate_connector(l)
             connectors.append((i,s,e,pts))
             if l.get('grosor',6)<3: findings.append(f'{i}: grosor bajo')
-        if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
+        if t not in ('imagen','texto','tarjeta','lupa','foco','conector','flujo'): raise ValueError(f'tipo desconocido {t}')
         if t in ('imagen','lupa') and not l.get('persistente',False) and (not d or l.get('entrada')=='none'): findings.append(f'{i}: entrada nueva sin animación')
     errors=anchors.geometry_errors(connectors,layout['capas'],n,interval,seg_cross,advanced_connector,W,H)
+    for l in layout['capas']:
+        if l.get('deformacion') is not None:
+            s,e,_=interval(l,n)
+            for i,u,v,_ in connectors:
+                if max(s,u)<min(e,v): errors.append(f"{l['id']}: deformacion incompatible con conector {i}")
     for j,(i,s,e,(x,y,w,h)) in enumerate(boxes):
         for k,u,v,(X,Y,V,Z) in boxes[j+1:]:
             if max(s,u)<min(e,v) and max(x,X)<min(x+w,X+V) and max(y,Y)<min(y+h,Y+Z): findings.append(f'solape de cajas de texto simultáneas: {i} / {k}')
@@ -97,7 +106,7 @@ def layout_data(root,s):
     if any(x.get('motor_trazo')=='svg' for x in l['capas']):
         import cairosvg
         vector_version=cairosvg.__version__
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'anchors':a.sha(Path(anchors.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'anchors':a.sha(Path(anchors.__file__)),'functional_fx':a.sha(Path(functional_fx.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -114,7 +123,7 @@ def font(root,l): return ImageFont.truetype(str(a.path(root,l['fuente'])),l.get(
 
 def prep(root,l):
     t=l['tipo']
-    if t=='conector': return None
+    if t in ('conector','flujo'): return None
     x,y,w,h=rect(l['rect'])
     if t in ('imagen','lupa'):
         im=Image.open(a.path(root,l['archivo'])).convert('RGBA')
@@ -128,6 +137,7 @@ def prep(root,l):
             mask=Image.new('L',(w,h)); ImageDraw.Draw(mask).ellipse((3,3,w-4,h-4),fill=255)
             tile.putalpha(Image.fromarray(np.minimum(np.array(tile.getchannel('A')),np.array(mask))))
             ImageDraw.Draw(tile).ellipse((3,3,w-4,h-4),outline=l.get('color','#F5F8FF'),width=5)
+        functional_fx.check_tile(tile,l.get('deformacion'))
         return tile
     im=Image.new('RGBA',(w,h)); d=ImageDraw.Draw(im)
     if t=='foco':
@@ -155,6 +165,7 @@ def frame(bg,layers,n,f,copy_background=True,camera=None,transition=None):
         s,e,d=interval(l,n)
         if not s<=f<e: continue
         k=ease(min(1,(f-s+1)/d)) if d else 1
+        if l['tipo']=='flujo': functional_fx.draw(im,l,f,s,FPS,k); continue
         if l['tipo']=='conector':
             b=l.get('ancla_movil'); target=by_id[b['capa']] if b is not None else None
             draw_connector(im,anchors.position(l,target,f),k); continue
@@ -164,6 +175,7 @@ def frame(bg,layers,n,f,copy_background=True,camera=None,transition=None):
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         if mode!='none': part=alpha(part,k)
         part=anchors.reveal(part,l.get('revelado'),f)
+        if l.get('deformacion') is not None and f>=l['deformacion']['inicio']: part=functional_fx.deform(part,l['deformacion'],f)
         layer_fx.composite(im,part,l,f,s,x,y)
     return transitions.apply(motion.apply_camera(im.convert('RGB'),camera,f),transition,n,f)
 
@@ -193,6 +205,8 @@ class FrameReuse:
         key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
         key+=tuple(layer_fx.state(l,f,s,e) for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('movimiento') is not None or l.get('pulso_focal') is not None)
         key+=tuple(anchors.progress(l['revelado'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('revelado') is not None)
+        key+=tuple(functional_fx.phase(l,f,s,FPS) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l['tipo']=='flujo')
+        key+=tuple(functional_fx.amplitude(l['deformacion'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('deformacion') is not None)
         if self.camera is not None: key+=(motion.camera_box(self.camera,f,W,H),)
         if self.transition is not None: key+=(transitions.state(self.transition,self.n,f),)
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
