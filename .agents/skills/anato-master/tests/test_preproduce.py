@@ -18,6 +18,8 @@ class Preproduce(unittest.TestCase):
         a.dump(o/'catalogo.json',[dict(id='lca',texto='Ligamento cruzado anterior',alias=['ligamento cruzado']),dict(id='menisco',texto='Menisco medial')])
     def test_proposal_and_apply(self):
         r=p.prepare(self.root,termfile='originales/catalogo.json',seconds=7)
+        self.assertTrue(all(f['recomendaciones_efectos']['estado']=='PROPUESTA_NO_APROBADA' and 1<=len(f['recomendaciones_efectos']['efectos'])<=3 for f in r['fichas']))
+        self.assertTrue(all('recomendaciones_efectos' not in scene for scene in r['escenas']))
         self.assertEqual(r['total_frames'],576); self.assertEqual(' '.join(x['texto_narrado'] for x in r['fichas']),self.text)
         self.assertEqual(r['escenas'][0]['inicio'],0); self.assertEqual(r['escenas'][-1]['fin'],576)
         self.assertTrue(all(x['fin']==y['inicio'] for x,y in zip(r['escenas'],r['escenas'][1:])))
