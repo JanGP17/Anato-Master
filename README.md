@@ -1,8 +1,12 @@
-# Anato Master · v0.11.0
+# Anato Master · v0.12.0-rc.1
 
 Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
 La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
+
+## Uso nativo desde ChatGPT (candidata v0.12)
+
+El nuevo [modo Chat Native](.agents/skills/anato-master/references/chat-native-v012.md) comprueba el entorno y delega al orquestador existente, sin depender de Codex ni Remotion. Recuperar los archivos de una revisión concreta y restaurar el proyecto privado antes de trabajar. Ejecutar `python .agents/skills/anato-master/scripts/chat_native.py --workspace /mnt/data`. Cuatro pruebas nuevas y sonda FHD/24 con audio aprobadas localmente; regresiones completas y producción real pendientes. No implica instalación automática de la skill en ChatGPT.
 
 ## 1. Clonar e instalar dependencias
 

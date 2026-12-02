@@ -2,7 +2,10 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.11.0
+# Anato Master · 0.12.0-rc.1
+
+## Modo Chat Native
+En ChatGPT, leer `references/chat-native-v012.md`, recuperar la skill íntegra y el proyecto privado, y ejecutar `scripts/chat_native.py --workspace /mnt/data` antes de una producción nueva. Si la sonda pasa, usar el orquestador existente mediante `--run-project PROYECTO`; si falla, informar el bloqueo. No exige Codex, Node.js ni Remotion. Conservar evidencia, caché y ZIP de transferencia privado para reanudar. No modificar proyectos cerrados ni candidatos válidos. SVG/CairoSVG admite trazado declarativo opcional; MoviePy es auxiliar no integrado. Para las extensiones visuales y el catálogo 1, leer `references/chat-native-v012.md`. Usar `scripts/presets.py list` y `materialize` con borrador manual y paleta privada explícita del perfil vigente. Revisar y vincular la composición materializada; no aplicar presets a planes generados ni modificar candidatos válidos. No inventar anclas, marcas, movimientos ni aprobaciones. Revisar `recomendaciones_efectos` de cada ficha de preproducción; son sugerencias heurísticas del selector, no planes ni capas aprobados. La suite completa y la validación real siguen pendientes.
 
 ## Aprendizajes de tercera producción
 Consultar `references/produccion-real-v011.md` antes de planificar recursos y transiciones. Aplicar las recomendaciones según pertinencia, con evidencia y sin promover reglas automáticas no probadas. Conservar máster separado de la entrega optimizada.

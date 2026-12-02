@@ -6,8 +6,18 @@ import anato as a
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
+import motion
+import transitions
+import layer_fx
+import anchors
+import functional_fx
+import word_fx
 
-VERSION='0.8.0'
+VERSION='0.12.0-rc.1'
+
+
+def advanced_connector(layer):
+    return any(k in layer for k in ('curva_px','motor_trazo','halo_px','color_halo'))
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -36,11 +46,24 @@ def seg_cross(a,b,c,d):
 def inspect_layout(layout,n):
     if not isinstance(layout.get('capas'),list) or not layout['capas']: raise ValueError('capas vacías')
     ids=set(); connectors=[]; boxes=[]; findings=[]
+    transitions.validate(layout.get('transicion'),n)
+    if layout.get('transicion') is not None: findings.append('transicion: revisar visibilidad de terminos, citas y narracion')
+    camera=layout.get('camara'); motion.validate_camera(camera,n,W,H)
+    if camera is not None: findings.append('camara global: revisar encuadre, textos, referencias y anclas en todo el movimiento')
     for l in layout['capas']:
+        if 'preset' in l: raise ValueError('preset no materializado: ejecutar presets.py materialize')
         i=l.get('id'); t=l.get('tipo'); s,e,d=interval(l,n)
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'])
+        word_fx.validate(l,s,e)
+        functional_fx.validate(l,W,H,s,e,d)
+        if l.get('deformacion') is not None: findings.append(f"{i}: deformacion esquematica, no fisiologica")
+        if t=='flujo': findings.append(f"{i}: flujo ilustrativo; verificar ruta y sentido")
+        layer_fx.validate(l,n,W,H,s,e,d)
+        anchors.validate_reveal(l,s,e,d)
+        if l.get('ancla_movil') is not None and t!='conector': raise ValueError('ancla_movil solo admite conector')
+        if l.get('movimiento') is not None: findings.append(f'{i}: revisar pivote anatomico y fidelidad del movimiento')
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
         if t=='lupa':
             crop=l.get('crop');
@@ -52,15 +75,17 @@ def inspect_layout(layout,n):
         if t=='conector':
             pts=[point(x) for x in l['puntos']];
             if len(pts)<2 or any(x==y for x,y in zip(pts,pts[1:])): raise ValueError('conector degenerado')
+            if advanced_connector(l): pts=motion.validate_connector(l)
             connectors.append((i,s,e,pts))
             if l.get('grosor',6)<3: findings.append(f'{i}: grosor bajo')
-        if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
+        if t not in ('imagen','texto','tarjeta','lupa','foco','conector','flujo'): raise ValueError(f'tipo desconocido {t}')
         if t in ('imagen','lupa') and not l.get('persistente',False) and (not d or l.get('entrada')=='none'): findings.append(f'{i}: entrada nueva sin animación')
-    errors=[]
-    for j,(i,s,e,p) in enumerate(connectors):
-        for k,u,v,q in connectors[j+1:]:
-            if max(s,u)<min(e,v) and any(seg_cross(x,y,z,t) for x,y in zip(p,p[1:]) for z,t in zip(q,q[1:])): errors.append(f'cruce/contacto de conectores simultáneos: {i} / {k}')
-        if any(seg_cross(x,y,z,t) for m,(x,y) in enumerate(zip(p,p[1:])) for j2,(z,t) in enumerate(zip(p,p[1:])) if j2>m+1): errors.append(f'autocruce: {i}')
+    errors=anchors.geometry_errors(connectors,layout['capas'],n,interval,seg_cross,advanced_connector,W,H)
+    for l in layout['capas']:
+        if l.get('deformacion') is not None:
+            s,e,_=interval(l,n)
+            for i,u,v,_ in connectors:
+                if max(s,u)<min(e,v): errors.append(f"{l['id']}: deformacion incompatible con conector {i}")
     for j,(i,s,e,(x,y,w,h)) in enumerate(boxes):
         for k,u,v,(X,Y,V,Z) in boxes[j+1:]:
             if max(s,u)<min(e,v) and max(x,X)<min(x+w,X+V) and max(y,Y)<min(y+h,Y+Z): findings.append(f'solape de cajas de texto simultáneas: {i} / {k}')
@@ -80,7 +105,11 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    vector_version=None
+    if any(x.get('motor_trazo')=='svg' for x in l['capas']):
+        import cairosvg
+        vector_version=cairosvg.__version__
+    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'anchors':a.sha(Path(anchors.__file__)),'functional_fx':a.sha(Path(functional_fx.__file__)),'word_fx':a.sha(Path(word_fx.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -97,7 +126,7 @@ def font(root,l): return ImageFont.truetype(str(a.path(root,l['fuente'])),l.get(
 
 def prep(root,l):
     t=l['tipo']
-    if t=='conector': return None
+    if t in ('conector','flujo'): return None
     x,y,w,h=rect(l['rect'])
     if t in ('imagen','lupa'):
         im=Image.open(a.path(root,l['archivo'])).convert('RGBA')
@@ -111,11 +140,14 @@ def prep(root,l):
             mask=Image.new('L',(w,h)); ImageDraw.Draw(mask).ellipse((3,3,w-4,h-4),fill=255)
             tile.putalpha(Image.fromarray(np.minimum(np.array(tile.getchannel('A')),np.array(mask))))
             ImageDraw.Draw(tile).ellipse((3,3,w-4,h-4),outline=l.get('color','#F5F8FF'),width=5)
+        functional_fx.check_tile(tile,l.get('deformacion'))
         return tile
     im=Image.new('RGBA',(w,h)); d=ImageDraw.Draw(im)
     if t=='foco':
         d.ellipse((12,12,w-13,h-13),fill=l.get('color','#007AFF35'),outline=l.get('borde','#007AFF'),width=4); return im.filter(ImageFilter.GaussianBlur(l.get('blur',4)))
-    f=font(root,l); text=l['texto']; sw=l.get('contorno',2); b=d.multiline_textbbox((0,0),text,font=f,stroke_width=sw,spacing=8)
+    f=font(root,l)
+    if l.get('palabras_animadas') is not None: return word_fx.prepare(l,f)
+    text=l['texto']; sw=l.get('contorno',2); b=d.multiline_textbbox((0,0),text,font=f,stroke_width=sw,spacing=8)
     if b[2]-b[0]>w-24 or b[3]-b[1]>h-12: raise ValueError(f"{l['id']}: texto no cabe")
     if t=='tarjeta': d.rounded_rectangle((3,3,w-4,h-4),radius=l.get('radio',24),fill=l.get('fondo','#FFFFFFE8'),outline=l.get('borde','#D8DFE8'),width=2)
     d.multiline_text(((w-(b[2]-b[0]))/2-b[0],(h-(b[3]-b[1]))/2-b[1]),text,font=f,fill=l.get('color','#FFFFFF'),stroke_width=sw,stroke_fill=l.get('color_contorno','#20242B'),align='center',spacing=8)
@@ -123,6 +155,7 @@ def prep(root,l):
 
 def ease(x): return x*x*(3-2*x)
 def draw_connector(im,l,k):
+    if advanced_connector(l): return motion.draw(im,l,k)
     pts=l['puntos']; lengths=[math.dist(x,y) for x,y in zip(pts,pts[1:])]; remaining=sum(lengths)*k; pp=[tuple(pts[0])]
     for (x,y), (u,v), le in zip(pts,pts[1:],lengths):
         if remaining<=0: break
@@ -130,20 +163,26 @@ def draw_connector(im,l,k):
     if len(pp)<2: return
     d=ImageDraw.Draw(im); g=l.get('grosor',6); c=l.get('color','#F7F8FC'); d.line(pp,fill=l.get('color_contorno','#20242B'),width=g+4,joint='curve'); d.line(pp,fill=c,width=g,joint='curve'); x,y=pp[-1]; r=g+2; d.ellipse((x-r,y-r,x+r,y+r),fill=c,outline=l.get('color_contorno','#20242B'),width=2)
 
-def frame(bg,layers,n,f,copy_background=True):
+def frame(bg,layers,n,f,copy_background=True,camera=None,transition=None):
     im=bg.copy() if copy_background else bg
+    by_id={l['id']:l for l,_ in layers}
     for l,tile in layers:
         s,e,d=interval(l,n)
         if not s<=f<e: continue
         k=ease(min(1,(f-s+1)/d)) if d else 1
-        if l['tipo']=='conector': draw_connector(im,l,k); continue
-        x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=tile
+        if l['tipo']=='flujo': functional_fx.draw(im,l,f,s,FPS,k); continue
+        if l['tipo']=='conector':
+            b=l.get('ancla_movil'); target=by_id[b['capa']] if b is not None else None
+            draw_connector(im,anchors.position(l,target,f),k); continue
+        x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=word_fx.render(tile,l['palabras_animadas'],f) if l.get('palabras_animadas') is not None else tile
         if mode=='scale' and k<1:
             z=.12+.88*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         if mode!='none': part=alpha(part,k)
-        im.alpha_composite(part,(x,y))
-    return im.convert('RGB')
+        part=anchors.reveal(part,l.get('revelado'),f)
+        if l.get('deformacion') is not None and f>=l['deformacion']['inicio']: part=functional_fx.deform(part,l['deformacion'],f)
+        layer_fx.composite(im,part,l,f,s,x,y)
+    return transitions.apply(motion.apply_camera(im.convert('RGB'),camera,f),transition,n,f)
 
 class FrameReuse:
     """One-frame cache; reuse only equal layer state and exact background bytes.
@@ -152,8 +191,10 @@ class FrameReuse:
     Dynamic RGB is owned by the caller and converted only on cache miss.
     No changes to timeline, animation, encoder or visual quality.
     """
-    def __init__(self,layers,n,background=None):
-        self.layers=layers; self.n=n; self.background=background
+    def __init__(self,layers,n,background=None,camera=None,transition=None):
+        self.layers=layers; self.n=n; self.background=background; self.camera=camera
+        motion.validate_camera(camera,n,W,H)
+        self.transition=transition; transitions.validate(transition,n)
         self.intervals=[interval(l,n) for l,_ in layers]
         self.previous_key=None; self.previous_raw=None; self.previous_rgb=None
         self.calculated=0; self.reused=0
@@ -167,13 +208,20 @@ class FrameReuse:
         elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
         # -1 inactive, 0 settled; positive integer is exact entry progress.
         key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
+        key+=tuple(layer_fx.state(l,f,s,e) for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('movimiento') is not None or l.get('pulso_focal') is not None)
+        key+=tuple(anchors.progress(l['revelado'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('revelado') is not None)
+        key+=tuple(functional_fx.phase(l,f,s,FPS) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l['tipo']=='flujo')
+        key+=tuple(functional_fx.amplitude(l['deformacion'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('deformacion') is not None)
+        key+=tuple(word_fx.state(l['palabras_animadas'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('palabras_animadas') is not None)
+        if self.camera is not None: key+=(motion.camera_box(self.camera,f,W,H),)
+        if self.transition is not None: key+=(transitions.state(self.transition,self.n,f),)
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
             bg=Image.frombytes('RGB',(W,H),raw).convert('RGBA')
-            rgb=frame(bg,self.layers,self.n,f,copy_background=False).tobytes()
+            rgb=frame(bg,self.layers,self.n,f,copy_background=False,camera=self.camera,transition=self.transition).tobytes()
         else:
-            rgb=frame(self.background,self.layers,self.n,f).tobytes()
+            rgb=frame(self.background,self.layers,self.n,f,camera=self.camera,transition=self.transition).tobytes()
         self.previous_key=key; self.previous_raw=raw; self.previous_rgb=rgb
         self.calculated+=1; return rgb
 
@@ -194,7 +242,7 @@ def compose(root):
                 meta=a.stream(a.probe(bp),'video');
                 if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=FPS: raise ValueError('fondo dinámico no FHD/24')
                 bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/FPS),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            renderer=FrameReuse(layers,n,None if bgproc else bg)
+            renderer=FrameReuse(layers,n,None if bgproc else bg,camera=l.get('camara'),transition=l.get('transicion'))
             tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
             try:
                 for f in range(n):

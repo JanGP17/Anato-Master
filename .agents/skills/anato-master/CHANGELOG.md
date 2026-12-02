@@ -1,5 +1,24 @@
 # Cambios
 
+## 0.12.0-rc.1 — 2026-12-02
+- Modo Chat Native: diagnóstico offline, prueba FHD/24 H.264/AAC y delegación al orquestador.
+- Cuatro pruebas nuevas del entorno superadas localmente; suite completa y producción real pendientes.
+- Extensiones optativas de Studio: conectores curvos SVG, halo, cámara y transiciones de borde con caché sensible al estado. Seis pruebas de transiciones y siete de motion/geometría/caché superadas en pruebas unitarias o sobre copia parcial de Studio; no es validación integral. Demostraciones FHD/24 sintéticas.
+- Movimiento 2D individual con pivote, pulso focal y sombra alfa; bloqueo de conectores estáticos simultáneos, caché sensible a pose y pulso. 25/25 pruebas locales de las extensiones (integración parcial), demostración de 144 frames; no certifica producción integral.
+
+
+- Anclajes móviles de origen y máscara de revelación alfa no destructiva; comprobación de cruces durante cambios de pose y caché sensible al revelado. 31/31 pruebas locales acumuladas de las extensiones, con Studio parcial; deformación no rígida y validación integral pendientes.
+
+- Flujo ilustrativo por ruta y deformación 2D esquemática acotada con margen alfa, caché y guardas. 37/37 pruebas locales de las extensiones (Studio parcial); suite completa y caso real pendientes.
+
+- Animación persistente de palabras con acento, métricas de fuente y marcas externas. 42/42 pruebas locales de extensiones, Studio parcial; nueva regresión syncav completa añadida pero pendiente de ejecutar. Demo con audio sintético FHD/24.
+
+- Catálogo 1 de nueve presets adaptables a paleta privada; materialización manual validada, sin sobrescribir ni inventar tiempos/anclas. 49/49 pruebas de extensiones (Studio parcial, mocks de escritura); demo FHD con dos paletas.
+
+- Selector didáctico conservador de efectos en fichas de preproducción, máximo tres propuestas con requisitos explícitos, sin aplicación automática. 55/55 pruebas locales de extensiones; regresión completa de preproducción añadida y pendiente.
+
+- Consolidación: Studio y anato.py completos recuperados y verificados por blob; 55 regresiones de extensiones y una nueva integración audiovisual de 144 frames pasan localmente. 56/56 entre dos ejecuciones; QA bloqueada correctamente. Suite histórica, orquestador y caso real pendientes.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.

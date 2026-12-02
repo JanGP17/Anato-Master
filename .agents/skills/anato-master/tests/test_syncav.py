@@ -30,6 +30,17 @@ class SyncAV(unittest.TestCase):
         self.assertEqual(m.mix(r),0); self.assertEqual(m.check(r),0); report=a.load(r/m.MIX_REPORT); self.assertEqual(report['samples'],96000); self.assertEqual(report['eventos'][0]['muestra_inicio'],12000)
         voice=m.pcm(r,'originales/voz.wav',1); mixed=m.pcm(r,m.MIX,1); stop=report['eventos'][0]['muestra_fin']; self.assertTrue(np.allclose(voice[:12000],mixed[:12000],atol=2e-6)); self.assertTrue(np.allclose(voice[stop:],mixed[stop:],atol=2e-6)); self.assertGreater(float(np.max(np.abs(mixed[12000:stop]-voice[12000:stop]))),.0001)
         self.assertIn(m.SPEC,m.verify(r)); self.spec['sonidos'][0]['ganancia_db']=-25; a.dump(r/m.SPEC,self.spec); self.assertRaises(ValueError,m.verify,r)
+    def test_animated_word_retime(self):
+        r=self.root; path=r/'originales/capas.json'; layout=a.load(path)
+        layout['capas'][1]['palabras_animadas']=dict(frames=[10,16],entrada_frames=3,color_activo='#65DAFF'); a.dump(path,layout)
+        self.assertEqual(m.check(r),2)
+        self.assertEqual(m.check(r,apply=True),0)
+        layout=a.load(path); label=layout['capas'][1]
+        self.assertEqual(label['palabras_animadas']['frames'],[6,12]); self.assertEqual(label['inicio'],6)
+        label['palabras_animadas']['frames'][1]=14; a.dump(path,layout)
+        report,_,_=m.analyze(r)
+        self.assertEqual(report['estado'],'AJUSTES_PENDIENTES'); self.assertTrue(any(x.get('campo')=='palabras_animadas.frames' for x in report['cambios']))
+        self.assertEqual(m.check(r,apply=True),0); self.assertEqual(a.load(path)['capas'][1]['palabras_animadas']['frames'],[6,12])
     def test_ambiguity_and_protection(self):
         r=self.root; self.spec['vinculos'][0].pop('ocurrencia'); a.dump(r/m.SPEC,self.spec); self.assertRaises(ValueError,m.analyze,r)
         self.spec['vinculos'][0]['ocurrencia']=1; self.spec['sonidos'][0]['archivo']='03_Desplazamiento.wav'; a.dump(r/m.SPEC,self.spec); self.assertRaises(ValueError,m.analyze,r)
