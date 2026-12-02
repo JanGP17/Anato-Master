@@ -9,6 +9,7 @@ import cv2
 import motion
 import transitions
 import layer_fx
+import anchors
 
 VERSION='0.12.0-rc.1'
 
@@ -53,6 +54,8 @@ def inspect_layout(layout,n):
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'])
         layer_fx.validate(l,n,W,H,s,e,d)
+        anchors.validate_reveal(l,s,e,d)
+        if l.get('ancla_movil') is not None and t!='conector': raise ValueError('ancla_movil solo admite conector')
         if l.get('movimiento') is not None: findings.append(f'{i}: revisar pivote anatomico y fidelidad del movimiento')
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
         if t=='lupa':
@@ -70,16 +73,7 @@ def inspect_layout(layout,n):
             if l.get('grosor',6)<3: findings.append(f'{i}: grosor bajo')
         if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
         if t in ('imagen','lupa') and not l.get('persistente',False) and (not d or l.get('entrada')=='none'): findings.append(f'{i}: entrada nueva sin animación')
-    errors=[]
-    for l in layout['capas']:
-        if l.get('movimiento') is not None:
-            s,e,_=interval(l,n)
-            for i,u,v,_ in connectors:
-                if max(s,u)<min(e,v): errors.append(f"{l['id']}: movimiento independiente incompatible con conector estatico {i}")
-    for j,(i,s,e,p) in enumerate(connectors):
-        for k,u,v,q in connectors[j+1:]:
-            if max(s,u)<min(e,v) and any(seg_cross(x,y,z,t) for x,y in zip(p,p[1:]) for z,t in zip(q,q[1:])): errors.append(f'cruce/contacto de conectores simultáneos: {i} / {k}')
-        if any(seg_cross(x,y,z,t) for m,(x,y) in enumerate(zip(p,p[1:])) for j2,(z,t) in enumerate(zip(p,p[1:])) if j2>m+1): errors.append(f'autocruce: {i}')
+    errors=anchors.geometry_errors(connectors,layout['capas'],n,interval,seg_cross,advanced_connector,W,H)
     for j,(i,s,e,(x,y,w,h)) in enumerate(boxes):
         for k,u,v,(X,Y,V,Z) in boxes[j+1:]:
             if max(s,u)<min(e,v) and max(x,X)<min(x+w,X+V) and max(y,Y)<min(y+h,Y+Z): findings.append(f'solape de cajas de texto simultáneas: {i} / {k}')
@@ -103,7 +97,7 @@ def layout_data(root,s):
     if any(x.get('motor_trazo')=='svg' for x in l['capas']):
         import cairosvg
         vector_version=cairosvg.__version__
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'anchors':a.sha(Path(anchors.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -156,16 +150,20 @@ def draw_connector(im,l,k):
 
 def frame(bg,layers,n,f,copy_background=True,camera=None,transition=None):
     im=bg.copy() if copy_background else bg
+    by_id={l['id']:l for l,_ in layers}
     for l,tile in layers:
         s,e,d=interval(l,n)
         if not s<=f<e: continue
         k=ease(min(1,(f-s+1)/d)) if d else 1
-        if l['tipo']=='conector': draw_connector(im,l,k); continue
+        if l['tipo']=='conector':
+            b=l.get('ancla_movil'); target=by_id[b['capa']] if b is not None else None
+            draw_connector(im,anchors.position(l,target,f),k); continue
         x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=tile
         if mode=='scale' and k<1:
             z=.12+.88*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         if mode!='none': part=alpha(part,k)
+        part=anchors.reveal(part,l.get('revelado'),f)
         layer_fx.composite(im,part,l,f,s,x,y)
     return transitions.apply(motion.apply_camera(im.convert('RGB'),camera,f),transition,n,f)
 
@@ -194,6 +192,7 @@ class FrameReuse:
         # -1 inactive, 0 settled; positive integer is exact entry progress.
         key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
         key+=tuple(layer_fx.state(l,f,s,e) for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('movimiento') is not None or l.get('pulso_focal') is not None)
+        key+=tuple(anchors.progress(l['revelado'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('revelado') is not None)
         if self.camera is not None: key+=(motion.camera_box(self.camera,f,W,H),)
         if self.transition is not None: key+=(transitions.state(self.transition,self.n,f),)
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
