@@ -51,6 +51,7 @@ def inspect_layout(layout,n):
     camera=layout.get('camara'); motion.validate_camera(camera,n,W,H)
     if camera is not None: findings.append('camara global: revisar encuadre, textos, referencias y anclas en todo el movimiento')
     for l in layout['capas']:
+        if 'preset' in l: raise ValueError('preset no materializado: ejecutar presets.py materialize')
         i=l.get('id'); t=l.get('tipo'); s,e,d=interval(l,n)
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
         ids.add(i)
