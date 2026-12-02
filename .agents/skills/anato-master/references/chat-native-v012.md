@@ -74,3 +74,19 @@ En capas `foco` se permite `"pulso_focal":{"periodo_frames":48,"opacidad_min":0.
 Estado de pose/pulso participa en caché de frames, hash de layer_fx.py en caché de composición. Los proyectos sin nuevas opciones conservan la ruta de composición, pero el cambio de Studio invalida cachés de versiones anteriores. No tocar proyectos cerrados ni candidatos válidos.
 
 Evidencia local 2026-12-02: 5/5 pruebas unitarias nuevas, 3/3 de integración de funciones de Studio en copia parcial con stub de anato.py, y 25/25 pruebas locales acumuladas de Chat Native, motion, transiciones y layer_fx en una misma ejecución (3.572 s). Los tres archivos nuevos coinciden por blob Git con sus copias probadas. Demostración geométrica sin audio: 144 frames FHD/24, decodificación íntegra FFmpeg sin errores, 144 calculados y ninguno reutilizado por el pulso continuo. No equivale a regresiones del repositorio completo, producción clínica, prueba de audio sincronizado ni CI remoto. MoviePy permanece auxiliar no integrado; no reemplazar el ensamblaje auditado sin necesidad demostrada.
+
+## Anclajes móviles y revelado local (ampliación candidata)
+
+En una composición manual, una capa de imagen que declare movimiento puede usar:
+```json
+{"revelado":{"inicio":11,"fin":42,"direccion":"abajo","suavizado_px":28}}
+```
+El revelado empieza después de la entrada y termina dentro de la vigencia de la capa (máximo 1440 frames); direcciones derecha, izquierda, abajo, arriba, suavizado 0–120 px. Multiplica la máscara por el alfa original del recurso preparado, antes de la transformación afín y de la sombra. No modifica los originales, no segmenta tejidos y no certifica anatomía. El estado del revelado participa en la caché.
+
+Un conector puede declarar un origen vinculado:
+```json
+{"id":"linea","tipo":"conector","puntos":[[770,791],[1120,660],[1200,600]],"inicio":42,"entrada_frames":12,"ancla_movil":{"capa":"moving","punto_local":[120,290]},"curva_px":32,"halo_px":9,"grosor":7,"motor_trazo":"svg"}
+```
+Ejemplo para una imagen moving con rect [650,501,240,400]. El punto local se mide en la capa preparada, incluidos márgenes contain; el primer punto neutro debe coincidir exactamente. La capa vinculada debe existir, ser una imagen con movimiento, preceder al conector en el orden de pintado y permanecer visible durante toda su vigencia (entrada y revelado completados). Solo se transforma el origen, por la misma matriz afín del recurso, redondeado al píxel; los demás puntos permanecen fijos. Se comprueban degeneraciones, límites y cruces de rutas muestreadas en cada frame cambiante y al inicio del intervalo común. Se mantiene el bloqueo conservador de conectores estáticos simultáneos con capas móviles. No detecta colisiones del halo o grosor, oclusiones, anclas sobre píxeles transparentes ni correspondencia científica: inspeccionar toda la secuencia. La pose del objetivo y el hash del módulo anchors participan en las claves de caché. La deformación no rígida queda pendiente; no estirar órganos ni tejidos sin un modelo y validación propios.
+
+Evidencia local: 31/31 pruebas de las extensiones en una ejecución de 3.337 s, incluidas 6 nuevas de anclajes, cruces durante el desplazamiento, máscara y caché. Las pruebas de Studio se ejecutaron sobre funciones extraídas con stub de anato.py; no constituyen ejecución del compositor/orquestador completos. Los blobs de anchors.py y test_anchors.py publicados coinciden con los probados. Demostración geométrica de 144 fotogramas 1920×1080 a 24 FPS (6 s), sin audio, 144 calculados, decodificación íntegra sin error. Sin validación clínica ni regresiones completas.
