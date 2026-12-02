@@ -11,6 +11,7 @@ import transitions
 import layer_fx
 import anchors
 import functional_fx
+import word_fx
 
 VERSION='0.12.0-rc.1'
 
@@ -54,6 +55,7 @@ def inspect_layout(layout,n):
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'])
+        word_fx.validate(l,s,e)
         functional_fx.validate(l,W,H,s,e,d)
         if l.get('deformacion') is not None: findings.append(f"{i}: deformacion esquematica, no fisiologica")
         if t=='flujo': findings.append(f"{i}: flujo ilustrativo; verificar ruta y sentido")
@@ -106,7 +108,7 @@ def layout_data(root,s):
     if any(x.get('motor_trazo')=='svg' for x in l['capas']):
         import cairosvg
         vector_version=cairosvg.__version__
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'anchors':a.sha(Path(anchors.__file__)),'functional_fx':a.sha(Path(functional_fx.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'transitions':a.sha(Path(transitions.__file__)),'layer_fx':a.sha(Path(layer_fx.__file__)),'anchors':a.sha(Path(anchors.__file__)),'functional_fx':a.sha(Path(functional_fx.__file__)),'word_fx':a.sha(Path(word_fx.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -142,7 +144,9 @@ def prep(root,l):
     im=Image.new('RGBA',(w,h)); d=ImageDraw.Draw(im)
     if t=='foco':
         d.ellipse((12,12,w-13,h-13),fill=l.get('color','#007AFF35'),outline=l.get('borde','#007AFF'),width=4); return im.filter(ImageFilter.GaussianBlur(l.get('blur',4)))
-    f=font(root,l); text=l['texto']; sw=l.get('contorno',2); b=d.multiline_textbbox((0,0),text,font=f,stroke_width=sw,spacing=8)
+    f=font(root,l)
+    if l.get('palabras_animadas') is not None: return word_fx.prepare(l,f)
+    text=l['texto']; sw=l.get('contorno',2); b=d.multiline_textbbox((0,0),text,font=f,stroke_width=sw,spacing=8)
     if b[2]-b[0]>w-24 or b[3]-b[1]>h-12: raise ValueError(f"{l['id']}: texto no cabe")
     if t=='tarjeta': d.rounded_rectangle((3,3,w-4,h-4),radius=l.get('radio',24),fill=l.get('fondo','#FFFFFFE8'),outline=l.get('borde','#D8DFE8'),width=2)
     d.multiline_text(((w-(b[2]-b[0]))/2-b[0],(h-(b[3]-b[1]))/2-b[1]),text,font=f,fill=l.get('color','#FFFFFF'),stroke_width=sw,stroke_fill=l.get('color_contorno','#20242B'),align='center',spacing=8)
@@ -169,7 +173,7 @@ def frame(bg,layers,n,f,copy_background=True,camera=None,transition=None):
         if l['tipo']=='conector':
             b=l.get('ancla_movil'); target=by_id[b['capa']] if b is not None else None
             draw_connector(im,anchors.position(l,target,f),k); continue
-        x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=tile
+        x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=word_fx.render(tile,l['palabras_animadas'],f) if l.get('palabras_animadas') is not None else tile
         if mode=='scale' and k<1:
             z=.12+.88*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
@@ -207,6 +211,7 @@ class FrameReuse:
         key+=tuple(anchors.progress(l['revelado'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('revelado') is not None)
         key+=tuple(functional_fx.phase(l,f,s,FPS) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l['tipo']=='flujo')
         key+=tuple(functional_fx.amplitude(l['deformacion'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('deformacion') is not None)
+        key+=tuple(word_fx.state(l['palabras_animadas'],f) if s<=f<e else None for (l,_),(s,e,d) in zip(self.layers,self.intervals) if l.get('palabras_animadas') is not None)
         if self.camera is not None: key+=(motion.camera_box(self.camera,f,W,H),)
         if self.transition is not None: key+=(transitions.state(self.transition,self.n,f),)
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
