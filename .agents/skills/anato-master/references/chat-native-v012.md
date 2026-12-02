@@ -46,3 +46,15 @@ El estado de cámara participa en la clave de caché de fotogramas; el hash del 
 
 ### Evidencia adicional del 2 de diciembre
 4/4 pruebas unitarias de motion.py en el entorno ChatGPT, y 3/3 pruebas de geometría/caché/cámara sobre una copia parcial de las funciones de Studio con un stub de constantes y nonempty de anato.py; no constituyen prueba del compositor completo. Se repitieron las 4 pruebas de chat_native (4/4). Se codificó una demostración geométrica local de 108 frames FHD/24 (4.5 s), sin narración, con 84 fotogramas calculados y 24 reutilizados; FFmpeg decodificó todo el video sin errores. El ejemplo no es validación clínica. Las pruebas de integración se añadieron a CI con CairoSVG; ejecución remota de la candidata completa aún pendiente al registrar esto.
+
+## Transiciones de borde (ampliación candidata)
+
+La composición manual puede declarar, junto a `capas` y `camara`, por ejemplo:
+
+```json
+{"transicion":{"tipo":"barrido_suave","entrada_frames":12,"salida_frames":12,"color":"#101820"}}
+```
+
+Tipos `fundido` (mezcla con color) y `barrido_suave` (revelación izquierda a derecha y cobertura inversa con borde difuminado). Cada duración es 0 o 2–48 fotogramas, y la suma debe ser menor que la longitud del bloque; no se insertan, eliminan ni solapan fotogramas y no se modifica audio. El efecto se aplica después de cámara y capas: puede ocultar rótulos, firma y citas; utilizar solo si el guion deja tiempo para ello, revisar límites y escoger un color coherente con el perfil. No aplicar globalmente ni convertirlo en transición obligatoria. No es un crossfade con otro bloque. La clave de caché incluye el estado de transición y el hash del módulo; composición sin transición conserva su imagen anterior. No cambiar archivos de escenas aprobadas.
+
+Evidencia local: 4/4 pruebas de transitions.py y 2/2 de guard/caché sobre copia parcial de Studio con stub de anato.py; las 3 pruebas previas de cámara/caché también se repitieron con éxito. Demostración geométrica de 144 frames FHD/24 (6 s), sin audio, dos bloques de 72 frames, 132 calculados y 12 reutilizados; decodificación FFmpeg completa sin errores. No equivale a prueba de orquestador, suite completa ni episodio clínico. El montaje MoviePy permanece opcional no integrado.
