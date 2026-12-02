@@ -6,8 +6,13 @@ import anato as a
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
+import motion
 
-VERSION='0.8.0'
+VERSION='0.12.0-rc.1'
+
+
+def advanced_connector(layer):
+    return any(k in layer for k in ('curva_px','motor_trazo','halo_px','color_halo'))
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -36,6 +41,8 @@ def seg_cross(a,b,c,d):
 def inspect_layout(layout,n):
     if not isinstance(layout.get('capas'),list) or not layout['capas']: raise ValueError('capas vacías')
     ids=set(); connectors=[]; boxes=[]; findings=[]
+    camera=layout.get('camara'); motion.validate_camera(camera,n,W,H)
+    if camera is not None: findings.append('camara global: revisar encuadre, textos, referencias y anclas en todo el movimiento')
     for l in layout['capas']:
         i=l.get('id'); t=l.get('tipo'); s,e,d=interval(l,n)
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
@@ -52,6 +59,7 @@ def inspect_layout(layout,n):
         if t=='conector':
             pts=[point(x) for x in l['puntos']];
             if len(pts)<2 or any(x==y for x,y in zip(pts,pts[1:])): raise ValueError('conector degenerado')
+            if advanced_connector(l): pts=motion.validate_connector(l)
             connectors.append((i,s,e,pts))
             if l.get('grosor',6)<3: findings.append(f'{i}: grosor bajo')
         if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
@@ -80,7 +88,11 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    vector_version=None
+    if any(x.get('motor_trazo')=='svg' for x in l['capas']):
+        import cairosvg
+        vector_version=cairosvg.__version__
+    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'motion':a.sha(Path(motion.__file__)),'cairosvg':vector_version,'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -123,6 +135,7 @@ def prep(root,l):
 
 def ease(x): return x*x*(3-2*x)
 def draw_connector(im,l,k):
+    if advanced_connector(l): return motion.draw(im,l,k)
     pts=l['puntos']; lengths=[math.dist(x,y) for x,y in zip(pts,pts[1:])]; remaining=sum(lengths)*k; pp=[tuple(pts[0])]
     for (x,y), (u,v), le in zip(pts,pts[1:],lengths):
         if remaining<=0: break
@@ -130,7 +143,7 @@ def draw_connector(im,l,k):
     if len(pp)<2: return
     d=ImageDraw.Draw(im); g=l.get('grosor',6); c=l.get('color','#F7F8FC'); d.line(pp,fill=l.get('color_contorno','#20242B'),width=g+4,joint='curve'); d.line(pp,fill=c,width=g,joint='curve'); x,y=pp[-1]; r=g+2; d.ellipse((x-r,y-r,x+r,y+r),fill=c,outline=l.get('color_contorno','#20242B'),width=2)
 
-def frame(bg,layers,n,f,copy_background=True):
+def frame(bg,layers,n,f,copy_background=True,camera=None):
     im=bg.copy() if copy_background else bg
     for l,tile in layers:
         s,e,d=interval(l,n)
@@ -143,7 +156,7 @@ def frame(bg,layers,n,f,copy_background=True):
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         if mode!='none': part=alpha(part,k)
         im.alpha_composite(part,(x,y))
-    return im.convert('RGB')
+    return motion.apply_camera(im.convert('RGB'),camera,f)
 
 class FrameReuse:
     """One-frame cache; reuse only equal layer state and exact background bytes.
@@ -152,8 +165,9 @@ class FrameReuse:
     Dynamic RGB is owned by the caller and converted only on cache miss.
     No changes to timeline, animation, encoder or visual quality.
     """
-    def __init__(self,layers,n,background=None):
-        self.layers=layers; self.n=n; self.background=background
+    def __init__(self,layers,n,background=None,camera=None):
+        self.layers=layers; self.n=n; self.background=background; self.camera=camera
+        motion.validate_camera(camera,n,W,H)
         self.intervals=[interval(l,n) for l,_ in layers]
         self.previous_key=None; self.previous_raw=None; self.previous_rgb=None
         self.calculated=0; self.reused=0
@@ -167,13 +181,14 @@ class FrameReuse:
         elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
         # -1 inactive, 0 settled; positive integer is exact entry progress.
         key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
+        if self.camera is not None: key+=(motion.camera_box(self.camera,f,W,H),)
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
             bg=Image.frombytes('RGB',(W,H),raw).convert('RGBA')
-            rgb=frame(bg,self.layers,self.n,f,copy_background=False).tobytes()
+            rgb=frame(bg,self.layers,self.n,f,copy_background=False,camera=self.camera).tobytes()
         else:
-            rgb=frame(self.background,self.layers,self.n,f).tobytes()
+            rgb=frame(self.background,self.layers,self.n,f,camera=self.camera).tobytes()
         self.previous_key=key; self.previous_raw=raw; self.previous_rgb=rgb
         self.calculated+=1; return rgb
 
@@ -194,7 +209,7 @@ def compose(root):
                 meta=a.stream(a.probe(bp),'video');
                 if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=FPS: raise ValueError('fondo dinámico no FHD/24')
                 bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/FPS),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            renderer=FrameReuse(layers,n,None if bgproc else bg)
+            renderer=FrameReuse(layers,n,None if bgproc else bg,camera=l.get('camara'))
             tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
             try:
                 for f in range(n):
