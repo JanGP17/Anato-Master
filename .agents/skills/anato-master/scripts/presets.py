@@ -83,11 +83,13 @@ def materialize(root, draft, palette_file, dest):
         raise ValueError('candidato/QA existente: crear revision separada')
     src=a.path(root,draft); colors=a.path(root,palette_file)
     target=(root/dest).resolve(); originals=(root/'originales').resolve()
-    if not target.is_relative_to(originals) or target.is_relative_to(originals/'planificados') or target.suffix!='.json' or target.exists():
+    if not target.is_relative_to(root) or not target.is_relative_to(originals) or target.is_relative_to(originals/'planificados') or target.suffix!='.json' or target.exists():
         raise ValueError('destino debe ser JSON manual nuevo dentro de originales')
     if src.is_relative_to(originals/'planificados'):
         raise ValueError('borrador planificado no permitido')
-    obj=a.load(src); n=obj.get('duracion_frames')
+    obj=a.load(src)
+    if not isinstance(obj,dict): raise ValueError('borrador debe ser objeto JSON')
+    n=obj.get('duracion_frames')
     if type(n) is not int or n<=0: raise ValueError('borrador requiere duracion_frames positiva')
     result, applied=expand(obj,a.load(colors)); result.pop('duracion_frames')
     if not applied: raise ValueError('no hay presets para materializar')
