@@ -21,3 +21,6 @@ Para v0.7, leer references/syncav-v07.md. Cuando existan marcas externas compati
 Para v0.8, leer references/performance-v08.md. No sacrificar calidad, resolución, duración ni verificaciones para acelerar; no omitir fotogramas. Consultar métricas por bloque, verificar equivalencia y realizar pruebas reales. Actualizar motores antes de iniciar una revisión nueva, no durante revisión de un candidato válido; conservar entregas cerradas. El benchmark mide solo generación RGB.
 
 Para v0.9, leer references/produccion-real-v09.md y aplicar sus criterios aprobados. Cuando una revisión parcial deba preservar paquetes, ejecutar revision_guard.py con intervalos de presentación y conservar la evidencia; revisar visualmente las uniones. No usar las pruebas unitarias para certificar calidad anatómica, sincronización fonética o derechos. Los datos de clientes permanecen privados.
+
+
+Para v0.12 candidata, leer `references/chat-native-v012.md` y ejecutar `chat_native.py` antes de producir en ChatGPT. Recuperar la skill completa y los proyectos privados; no exigir Codex ni Remotion. Mantener los controles existentes; no promover a estable sin regresiones y producción real.
