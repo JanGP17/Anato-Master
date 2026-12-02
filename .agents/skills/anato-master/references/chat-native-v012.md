@@ -1,7 +1,7 @@
 # Chat Native Engine · 0.12.0-rc.1
 
 ## Alcance
-El modo de producción en ChatGPT utiliza los mismos contratos, perfiles privados, compositor Studio, caché, sincronización, orquestador y QA de Anato Master. No requiere Codex, Node.js ni Remotion. No instala paquetes ni realiza solicitudes de red. Python/Pillow/NumPy/OpenCV y FFmpeg/FFprobe son requisitos del motor existente; CairoSVG y MoviePy se detectan como extensiones opcionales, no como motores ya integrados en Studio.
+El modo de producción en ChatGPT utiliza los mismos contratos, perfiles privados, compositor Studio, caché, sincronización, orquestador y QA de Anato Master. No requiere Codex, Node.js ni Remotion. No instala paquetes ni realiza solicitudes de red. Python/Pillow/NumPy/OpenCV y FFmpeg/FFprobe son requisitos del motor existente; CairoSVG es un backend opcional de conectores en Studio; MoviePy sigue siendo auxiliar no integrado.
 
 ## Arranque
 Obtener una copia íntegra y verificable de la skill de una revisión concreta (ZIP o archivos de repositorio accesibles mediante conector), sin presuponer que un enlace instala una skill ni que un chat conserva archivos de otra sesión. Restaurar el proyecto privado con portfolio.py y comprobar sus hashes y estado. No reabrir entregas cerradas.
@@ -19,10 +19,30 @@ Conservar el trabajo por bloques y los manifiestos, restaurar y consultar el est
 
 ## Extensiones de edición
 - Pillow/NumPy/OpenCV: composición de capas, máscaras, movimientos y efectos del motor existente.
-- SVG/CairoSVG: recurso vectorial auxiliar para curvas, contornos y conectores; rasterizar al tamaño de destino con alfa, revisar anclas y registrar dependencias. Integración declarativa automatizada pendiente.
+- SVG/CairoSVG: recurso vectorial auxiliar para curvas, contornos y conectores; rasterizar al tamaño de destino con alfa, revisar anclas y registrar dependencias. El compositor admite ahora trazado SVG declarativo opcional, descrito abajo.
 - MoviePy: auxiliar opcional para montaje excepcional. Normalizar y verificar clips con FFmpeg, no sustituir el ensamblaje auditado sin regresiones.
 - 3D y generación neuronal: solo si hay recursos/herramientas compatibles y autorización; no dependen del preflight.
 - Mantener estándar R03, perfiles independientes, fuentes, sincronización, geometría, caso clínico, QA y compresión del motor original.
 
 ## Evidencia de esta candidata
 En el entorno de ChatGPT del 2 de diciembre de 2026: Python 3.13.5, Pillow 12.3.0, NumPy 2.3.5, OpenCV 4.13.0, CairoSVG 2.8.2, MoviePy 2.1.2. Sonda real: 1920×1080, 24 FPS, 24 frames H.264/AAC, ambos streams decodificados. Cuatro pruebas nuevas ejecutadas localmente con éxito, incluidas delegación simulada y bloqueo. La terminal no pudo resolver github.com; se usó el conector para consultar/publicar archivos. No se ejecutó la suite anterior completa, el orquestador real de esta versión desde esta copia, ni un episodio anatómico completo. No promover a estable sin regresiones y prueba real. No publicar recursos privados.
+
+## Extensión visual optativa
+
+En composiciones manuales nuevas, agregar los campos opcionales al tipo existente `conector`. No cambiar planes generados ni escenas cerradas. Los puntos se conservan en coordenadas FHD; la curva redondea esquinas mediante segmentos cuadráticos muestreados (24 pasos por esquina). El control de cruces usa esa misma ruta muestreada. No certifica anclas anatómicas, contactos por grosor/halo ni trazos impresos en el atlas. Revisar visualmente todos los fotogramas pertinentes.
+
+```json
+{
+  "camara": {"inicio": 24, "fin": 70, "desde": [960,540,1], "hasta": [960,540,1.15]},
+  "capas": [
+    {"id":"trazo","tipo":"conector","puntos":[[650,600],[900,600],[1030,530],[1200,530]],"curva_px":45,"motor_trazo":"svg","halo_px":10,"color_halo":"#29D7FF","grosor":8,"entrada_frames":18}
+  ]
+}
+```
+
+Ejemplo sintético para una escena de al menos 71 frames. `curva_px` 0–200; `halo_px` 0–32; colores avanzados #RRGGBB; grosor 1–64. `motor_trazo`: pillow o svg (requiere CairoSVG operativo, si falta se bloquea). El SVG se genera internamente a partir de geometría, no carga SVG de terceros. Se rasteriza un recorte local con alfa, antialiasing y halo. Capas sin campos nuevos conservan el trazado anterior. La cámara global admite zoom entre 1 y 2, interpola el recorte con suavizado, conserva tamaño FHD y no crea detalle anatómico nuevo. Puede recortar rótulos, referencias y firma: revisar encuadre durante todo el movimiento, o evitar la cámara global. El zoom no sustituye una imagen de mayor resolución. Para un zoom de una estructura aislada mantener la lupa existente. No se han implementado cámara 3D, transiciones entre bloques ni timeline MoviePy.
+
+El estado de cámara participa en la clave de caché de fotogramas; el hash del nuevo módulo y versión del backend SVG participan en la clave de composición. La actualización de Studio invalida cachés anteriores: aplicarla solo a revisiones nuevas autorizadas, no a candidatos válidos ni proyectos cerrados.
+
+### Evidencia adicional del 2 de diciembre
+4/4 pruebas unitarias de motion.py en el entorno ChatGPT, y 3/3 pruebas de geometría/caché/cámara sobre una copia parcial de las funciones de Studio con un stub de constantes y nonempty de anato.py; no constituyen prueba del compositor completo. Se repitieron las 4 pruebas de chat_native (4/4). Se codificó una demostración geométrica local de 108 frames FHD/24 (4.5 s), sin narración, con 84 fotogramas calculados y 24 reutilizados; FFmpeg decodificó todo el video sin errores. El ejemplo no es validación clínica. Las pruebas de integración se añadieron a CI con CairoSVG; ejecución remota de la candidata completa aún pendiente al registrar esto.
