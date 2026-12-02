@@ -17,6 +17,8 @@
 
 - Selector didáctico conservador de efectos en fichas de preproducción, máximo tres propuestas con requisitos explícitos, sin aplicación automática. 55/55 pruebas locales de extensiones; regresión completa de preproducción añadida y pendiente.
 
+- Consolidación: Studio y anato.py completos recuperados y verificados por blob; 55 regresiones de extensiones y una nueva integración audiovisual de 144 frames pasan localmente. 56/56 entre dos ejecuciones; QA bloqueada correctamente. Suite histórica, orquestador y caso real pendientes.
+
 ## 0.11.0 — 2026-12-01
 - CI de la candidata 6e4df1b completado con éxito (run 46634856680); promoción documental sin cambios de código.
 - Tercera producción aprobada visualmente: aprendizajes de contacto, lesiones, localización, transiciones y compresión documentados como recomendaciones observadas.
