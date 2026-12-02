@@ -6,6 +6,7 @@ import numpy as np
 import anato as a
 import preproduce as pre
 import studio as st
+import word_fx
 
 VERSION='0.7.0'
 SPEC='sincronizacion.json'
@@ -44,7 +45,7 @@ def occurrence(marks,phrase,scene,number=None):
 
 
 def analyze(root):
-    p,scenes,cues,spec,marks=load_inputs(root); by={s['id']:s for s in scenes}; layouts={}; errors=[]; changes=[]; events=[]; covered=set(); layer_requests={}
+    p,scenes,cues,spec,marks=load_inputs(root); by={s['id']:s for s in scenes}; layouts={}; errors=[]; changes=[]; events=[]; covered=set(); layer_requests={}; word_requests={}
     proposed=copy.deepcopy(cues)
     if len({s['composicion'] for s in scenes if s.get('composicion')})!=sum(bool(s.get('composicion')) for s in scenes): raise ValueError('usar composición independiente por escena')
     for b in spec['vinculos']:
@@ -54,6 +55,11 @@ def analyze(root):
         target=ls[b['objetivo']]; label=ls[b['rotulo']]; conn=ls[b['conector']]
         if target['tipo'] not in ('imagen','lupa') or label['tipo'] not in ('texto','tarjeta') or conn['tipo']!='conector' or pre.words(label['texto'])!=pre.words(cue['texto']): raise ValueError('tipos de capa o texto de rótulo incompatibles')
         f,stop=occurrence(marks,b.get('frase',cue['texto']),scene,b.get('ocurrencia')); local=f-scene['inicio']; begin,finish,entry=st.interval(target,n)
+        if label.get('palabras_animadas') is not None:
+            tokens=pre.words(label['texto'])
+            if tokens!=pre.words(b.get('frase',cue['texto'])) or len(tokens)!=len(label['texto'].split()): raise ValueError('rotulo animado requiere frase literal y marcas por palabra compatibles')
+            frames=word_fx.external_frames(marks,tokens,scene,f,stop,a.FPS); key=(sid,label['id'])
+            if key not in word_requests or frames[0]<word_requests[key][0]: word_requests[key]=frames
         if local<begin+entry or finish<n: errors.append(f'{sid}/{cue["texto"]}: objetivo no está estable y persistente hasta cambio de escena')
         for layer in (label,conn):
             key=(sid,layer['id']); old=layer_requests.get(key)
@@ -69,6 +75,11 @@ def analyze(root):
             changes.append({'escena':sid,'capa':lid,'actual':old,'propuesto':[f,n,d],'desfase_ms':round((old[0]-f)*1000/a.FPS,2)})
             layer.update(inicio=f,fin=n,entrada_frames=d)
             if layer.get('entrada')=='none': layer['entrada']='fade'
+    for (sid,lid),frames in word_requests.items():
+        layer=next(x for x in layouts[sid]['capas'] if x['id']==lid); spec_words=layer['palabras_animadas']
+        if spec_words.get('frames')!=frames:
+            changes.append({'escena':sid,'capa':lid,'campo':'palabras_animadas.frames','actual':spec_words.get('frames'),'propuesto':frames})
+            spec_words['frames']=frames
     for sid,l in layouts.items():
         errs,findings=st.inspect_layout(l,by[sid]['fin']-by[sid]['inicio']); errors.extend(f'{sid}: {e}' for e in errs+findings if e in errs or 'solape' in e)
     # Validate scheduled sounds even when no mix is requested.
