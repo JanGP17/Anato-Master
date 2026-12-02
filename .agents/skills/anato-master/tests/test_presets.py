@@ -1,4 +1,5 @@
-import copy, sys, unittest
+import copy, json, sys, tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import presets as p
@@ -36,6 +37,30 @@ class Presets(unittest.TestCase):
         layer=dict(id='c',tipo='conector',preset='conector_fino',puntos=[[100,100],[500,500]])
         with self.assertRaises(ValueError): s.inspect_layout({'capas':[layer]},24)
         out,_=p.expand({'capas':[layer]},PALETTE); self.assertFalse(s.inspect_layout(out,24)[0])
+    def test_materialize_guard_and_no_overwrite(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); (root/'originales').mkdir(); (root/'output').mkdir()
+            draft=root/'originales/draft.json'; colors=root/'originales/colors.json'; dest='originales/expanded.json'
+            draft.write_text(json.dumps({'duracion_frames':24,'capas':[dict(id='c',tipo='conector',preset='conector_fino',puntos=[[100,100],[500,500]])]}))
+            colors.write_text(json.dumps(PALETTE)); before=draft.read_bytes()
+            def guard(r):
+                if (r/'.anato-cerrado.json').exists(): raise ValueError('cerrado')
+            def path(r,rel):
+                q=(r/rel).resolve()
+                if not q.is_relative_to(r) or not q.is_file(): raise ValueError('ruta invalida')
+                return q
+            with patch.object(s.a,'guard_open',side_effect=guard,create=True), patch.object(s.a,'path',side_effect=path,create=True), patch.object(s.a,'load',side_effect=lambda q:json.loads(q.read_text()),create=True):
+                args=(root,'originales/draft.json','originales/colors.json')
+                r=p.materialize(*args,dest); self.assertEqual(r['estado'],'REVISAR_ANTES_DE_VINCULAR'); self.assertEqual(draft.read_bytes(),before)
+                final=(root/dest).read_bytes(); self.assertNotIn('preset',json.loads(final)['capas'][0])
+                for target in (dest,'../outside.json','originales/planificados/no.json'):
+                    with self.assertRaises(ValueError): p.materialize(*args,target)
+                self.assertEqual((root/dest).read_bytes(),final)
+                (root/'qa.json').write_text('{}')
+                with self.assertRaises(ValueError): p.materialize(*args,'originales/new.json')
+                (root/'qa.json').unlink(); (root/'.anato-cerrado.json').write_text('{}')
+                with self.assertRaises(ValueError): p.materialize(*args,'originales/new.json')
+                self.assertFalse((root/'originales/new.json').exists())
     def test_existing_layout_unchanged(self):
         layout={'capas':[dict(id='c',tipo='conector',puntos=[[100,100],[500,500]])]}
         self.assertEqual(p.expand(layout,PALETTE),(layout,[]))
