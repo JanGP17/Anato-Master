@@ -118,3 +118,22 @@ Ejemplo sintético, no marcas de una narración real. Una sola línea de hasta 2
 En sincronizacion.json, los rótulos narrados vinculados a cues pueden usar esta opción si la frase seleccionada coincide literalmente tras normalización con el texto de la capa y hay una marca por palabra compatible. syncav identifica la ocurrencia seleccionada, toma los inicios de palabra a frames locales y conserva la primera mención cuando varias ocurrencias comparten rótulo. check propone diferencias y bloquea incoherencia; apply actualiza las marcas únicamente con las protecciones de revisión y planes existentes. Los títulos sin cue usan tiempos editoriales manuales; no confundir con alineación acústica. No omitir la verificación de escucha. Evitar configurar todos los términos como karaoke; la palabra activa se mantiene a tamaño de la línea, y jerarquía/tamaño general dependen del perfil.
 
 Evidencia local 2026-12-02: 42/42 pruebas de extensiones (4.264 s), incluidas cinco nuevas de tiempos externos, persistencia, desbordamiento y caché; Studio parcial con stub de anato.py. Los blobs de word_fx.py y test_word_fx.py publicados coinciden con las copias probadas. Demostración sintética con voz eSpeak por fragmentos programados (no TTS profesional ni alineación fonética): 144 frames H.264 1920×1080/24, AAC de 6 s, decodificación íntegra sin error. Se añadió una regresión de syncav completo sobre su fixture original; aún no ejecutada aquí. Pendientes suite completa, orquestador y episodio real; no promover a estable.
+
+## Biblioteca central de efectos — catálogo 1
+
+Nueve presets declarativos: conector_fino, conector_protagonista, rotulo_narrado, rotulo_secundario, titulo, foco_suave, profundidad, lupa_clara, flujo_ilustrativo. El catálogo es genérico: no contiene identidad aprobada, nombre, fuente tipográfica, material privado ni permisos de clientes. La paleta debe proceder del perfil vigente de cada proyecto, con los cinco colores explícitos #RRGGBB (texto, contorno, acento, foco, sombra). No inventar aprobación; la paleta de ejemplo no es un perfil.
+
+En borrador manual, indicar duracion_frames y preset por capa; mantener sus datos anatómicos, recursos, fuente, anclas, geometría, persistencia, entrada, cues y demás tiempos explícitos. Los valores explícitos prevalecen; el preset no genera marcas temporales ni movimientos. En palabras_animadas solo completa color_activo, conserva frames y duración de entrada; en flujo exige ruta, sentido y velocidad editorial. Los conectores de catálogo requieren CairoSVG; elegir otro motor explícitamente si corresponde. Consultar:
+
+```bash
+python .agents/skills/anato-master/scripts/presets.py list
+python .agents/skills/anato-master/scripts/presets.py materialize PROYECTO --borrador originales/B01_borrador.json --paleta identidad/paleta_efectos.json --salida originales/B01_capas.json
+```
+
+Ejemplo de paleta técnica (no aprobada):
+```json
+{"texto":"#EFF8FF","contorno":"#101D30","acento":"#79E7F3","foco":"#55DDEE","sombra":"#000000"}
+```
+Materialización independiente y explícita: crea un archivo JSON nuevo tras validar con Studio, no sobrescribe borradores/composiciones, no modifica manifiestos ni vincula la escena. Bloquea proyectos cerrados, candidato/QA existentes, rutas fuera del proyecto y salida planificada. Revisar resultado, verificar fuentes, contraste, geometría, duración real y luego vincular como composición manual en escena; Studio rechaza presets sin materializar. No aplicar sobre salida de planner. La composición concreta conserva los valores resueltos, de modo que cambiar la paleta después no modifica una composición ya materializada. Conservar borrador y paleta privada como evidencia de procedencia; no se incorpora automáticamente su hash al proyecto. No confundir materialización con render o aprobación de identidad. No integrar automáticamente MoviePy por mera disponibilidad.
+
+Evidencia 2026-12-02: 49/49 pruebas acumuladas de extensiones (4.288 s), siete nuevas de catálogo, aislamiento, preservación, palabras, validación y escritura protegida. Se usaron funciones parciales de Studio y un stub/mocks de anato.py para pruebas de escritura; no es ejecución del pipeline completo. Blobs de presets.py y test_presets.py coinciden con copias locales ejecutadas. Demo con dos paletas ilustrativas, 144 frames (6 s) FHD/24 H.264, sin audio, decodificación íntegra; no episodio real ni estilo de cliente aprobado. Regresiones completas y caso anatómico real siguen pendientes.
