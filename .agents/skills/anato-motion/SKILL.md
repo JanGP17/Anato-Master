@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.13.0-dev
+# Anato Motion · 0.14.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -60,3 +60,6 @@ python scripts/demo_material.py salida_original/personaje.webm salida_studio/per
 ```
 
 Pruebas: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -v` con VTK y OpenGL operativos. No declarar acabado fotorrealista, certificación física o validación clínica.
+
+## Morphology Engine v0.14 (experimental)
+Usar `morphology: standard|slender|athletic|older` con Character Engine; para variantes no estándar exigir `detail: tailored` y acción `idle`, `explain`, `present`, `walk`, `limp` o `point`. Consultar README y los tres perfiles de prueba. No usar variantes no registradas en escenas de múltiples personajes, interacción con silla o revelado anatómico. Conservar `models/morphology_engine.py`, `models/portrait_engine.py`, la configuración y todos los archivos de dependencia al vincular una escena en Anato Master. La diversidad es estilizada y el escalado no uniforme no es una simulación biomecánica. Validar visualmente los movimientos, el contacto, las proporciones y la transparencia; no sustituir el render programático por imágenes generadas. Las pruebas de render requieren VTK operativo y `ANATO_TEST_VTK=1`.

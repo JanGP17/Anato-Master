@@ -1,0 +1,20 @@
+{
+  "seconds": 2,
+  "size": 540,
+  "camera": "full",
+  "action": "walk",
+  "expression": "neutral",
+  "detail": "tailored",
+  "material": "studio",
+  "id": "older",
+  "morphology": "older",
+  "palette": {
+    "skin": "#D5A182",
+    "hair": "#9D9D97",
+    "jacket": "#8B6C5E",
+    "trim": "#574A43",
+    "cuffs": "#655449",
+    "shirt": "#E4D8CA",
+    "pants": "#414B58"
+  }
+}

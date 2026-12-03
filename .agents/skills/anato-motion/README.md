@@ -1,4 +1,4 @@
-# Anato Motion 0.13.0-dev
+# Anato Motion 0.14.0-dev
 
 Skill independiente dentro del repositorio de Anato Master. Ejecutable localmente, sin Codex, Remotion ni servicios generativos. El núcleo de composición requiere Python >=3.10 y FFmpeg/FFprobe con libvpx-vp9 y libx264. El prototipo de personaje R07 añade VTK, NumPy, SciPy, Pillow y un contexto OpenGL offscreen funcional.
 
@@ -168,3 +168,9 @@ python scripts/demo_material.py salida_original/personaje.webm salida_studio/per
 ```
 
 Pruebas: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -v` con VTK y OpenGL operativos. No declarar acabado fotorrealista, certificación física o validación clínica.
+
+## Morphology Engine v0.14 (experimental)
+Perfiles `morph_slender`, `morph_athletic`, `morph_older` mediante el CLI de `character.py`. `morphology` vale `standard` por defecto; las variantes requieren `detail: "tailored"` y una acción individual admitida (`idle`, `explain`, `present`, `walk`, `limp`, `point`). La geometría de base y los materiales se conservan. Cada variante aplica proporciones de cuerpo y cabeza, deformación localizada de mandíbula/nariz y un peinado volumétrico; la variante mayor añade gafas modeladas. La apariencia de edad es estilizada y no simula envejecimiento fisiológico. El escalado no uniforme se ancla al plano de apoyo nominal; no garantiza longitudes biomecánicas en coordenadas del mundo. Se bloquean escenas compartidas y posturas sentadas no registradas para evitar desalineación con otros objetos y anatomía interna. No afirmar compatibilidad universal. No se han incorporado nuevas tipologías de prendas, personajes femeninos ni infantiles.
+
+Ejemplo: `python scripts/character.py profiles/morph_older.json demo/older_new`.
+La comparativa se reproduce con `python scripts/demo_morphology.py demo/slender/personaje.webm demo/athletic/personaje.webm demo/older/personaje.webm demo/comparativa_nueva.mp4`. Los recursos de prueba son 540×540 nativos, 2 s y 24 FPS; la comparativa es FHD. Conservar el código, el perfil y los manifiestos. Revisar los movimientos y el encuadre antes de integrar un recurso como clip en Anato Master. El aspecto del personaje sigue siendo estilizado.

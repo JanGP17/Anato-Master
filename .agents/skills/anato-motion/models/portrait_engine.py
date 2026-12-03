@@ -21,11 +21,12 @@ def lid_point(side,x,sign,aperture):
     return side*.235+x*.88,-.485-.025*shape,.16+sign*.100*aperture*shape
 
 
-def hair_mesh():
+def hair_mesh(style="swept"):
     """Closed volumetric cap and swept quiff, blended before surface extraction."""
     import numpy as np
     import vtk
     from vtk.util.numpy_support import numpy_to_vtk
+    if style not in ("swept","crop","sidepart"): raise ValueError("Unknown hairstyle")
     origin=(-.85,-.85,-.80); step=.014; dims=(123,123,145)
     x,y,z=np.meshgrid(*(origin[i]+step*np.arange(dims[i],dtype=np.float32) for i in range(3)),indexing='ij',sparse=True)
     X=x/.636; Y=(y-.025)/.539; Z=(z-.035)/.827
@@ -40,6 +41,13 @@ def hair_mesh():
     quiff=(np.sqrt((xx/.50)**2+(yy/.315)**2+(zz/.205)**2)-1)*.205
     quiff+=.0035*np.cos(53*(yy+.29*xx))*np.exp(-((xx/.48)**2+(yy/.32)**2))
     k=.075; h=np.maximum(k-np.abs(cap-quiff),0)/k; d=np.minimum(cap,quiff)-h*h*k*.25
+    if style=="crop":
+        # Short cap with a shallow, rounded crown; retains closed volume.
+        d=cap + .008
+    elif style=="sidepart":
+        # Offset low sweep, without the tall quiff.
+        q=(np.sqrt(((x+.16)/.43)**2+((y+.20)/.32)**2+((z-.70)/.135)**2)-1)*.135
+        k=.055; h=np.maximum(k-np.abs(cap-q),0)/k; d=np.minimum(cap,q)-h*h*k*.25
     vol=vtk.vtkImageData();vol.SetDimensions(*dims);vol.SetOrigin(*origin);vol.SetSpacing(step,step,step)
     vol.GetPointData().SetScalars(numpy_to_vtk(d.astype(np.float32).ravel(order='F'),deep=True))
     contour=vtk.vtkFlyingEdges3D();contour.SetInputData(vol);contour.SetValue(0,0);contour.ComputeNormalsOff();contour.Update()

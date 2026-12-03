@@ -21,6 +21,10 @@ def build(config, shared=None):
     from scipy.interpolate import CubicSpline
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
+    from morphology_engine import validate, face_variant, scaled_point
+    morph_name=config.get('morphology','standard'); morph=validate(morph_name,config.get('detail','classic'),config['action'])
+    diverse=morph_name!='standard'
+    if diverse and shared is not None: raise ValueError('Nonstandard morphs are not registered for shared-world scenes')
     N=config['size']; active=config['action'] in ACTIONS
     studio_material=config.get('material','original')=='studio'
     if studio_material: from material_engine import apply, category, studio_lights
@@ -40,6 +44,7 @@ def build(config, shared=None):
     else:
      ren,win=shared
     root=vtk.vtkAssembly();ren.AddActor(root)
+    if diverse: root.SetOrigin(0,0,-.206);root.SetScale(*morph.body)
     SK, HAIR, J, DARK, GREEN, WHITE, PANTS = (rgb(config['palette'][k]) for k in ('skin','hair','jacket','trim','cuffs','shirt','pants')); LIP=shade(SK,.48,.31,.32)
     actors=[]
     material_palette=dict(skin=SK,hair=HAIR,jacket=J,pants=PANTS,shirt=WHITE,cuffs=GREEN)
@@ -82,7 +87,7 @@ def build(config, shared=None):
     def update(a,pts,r,nu=25,nv=20,depth=1.,folds=0.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth,folds))
     def assembly():a=vtk.vtkAssembly();root.AddPart(a);return a
     body=assembly();head=assembly();legs_group=assembly();legs=[]
-    if portrait: head.SetScale(*HEAD_SCALE)
+    if portrait: head.SetScale(*(a*b for a,b in zip(HEAD_SCALE,morph.head)))
     if config['action'] in ('sit','stand','sit_stand'):
      chair=(.43,.49,.54)
      def box(center,dim,color):
@@ -149,7 +154,7 @@ def build(config, shared=None):
       y-=front*(.068*np.exp(-(x/.115)**2-((z+.062)/.095)**2)+.037*np.exp(-((abs(x)-.09)/.055)**2-((z+.09)/.065)**2))
       y+=front*.026*np.exp(-((abs(x)-.235)/.14)**2-((z-.16)/.125)**2)
      return x,y,z
-    face_actor=actor(surf(face_point,120,112) if portrait else (surf(face,100,96) if detail else surf(face,75,72)),SK,head,.10 if portrait else (.13 if detail else .23))
+    face_actor=actor(surf(lambda u,a:face_variant(face_point(u,a),a,morph) if diverse else face_point(u,a),120,112) if portrait else (surf(face,100,96) if detail else surf(face,75,72)),SK,head,.10 if portrait else (.13 if detail else .23))
     if portrait and not studio_material:face_actor.GetProperty().SetAmbient(.44);face_actor.GetProperty().SetDiffuse(.66)
     # ears, inner cartilage and nasal tip integrated visually
     for s in [-1,1]:
@@ -164,7 +169,7 @@ def build(config, shared=None):
      if detail:
       qf=np.exp(-((x-.13)/.43)**2-((y+.30)/.25)**2);z+=.22*qf*np.sin(t+.25);y-=.13*qf;z+=.012*np.cos(42*x+12*y)*qf; x+=.095*qf
      return x,y,z
-    hair_actor=actor(hair_mesh() if portrait else (surf(hair,84,92) if detail else surf(hair,60,72)),HAIR,head,.18 if portrait else (.21 if detail else .29))
+    hair_actor=actor(hair_mesh(morph.hair) if portrait else (surf(hair,84,92) if detail else surf(hair,60,72)),HAIR,head,.18 if portrait else (.21 if detail else .29))
     if portrait:hair_actor.GetMapper().ScalarVisibilityOff()
     if not detail:ell((.12,-.24,.68),(.48,.30,.20),HAIR,head,rot=(3,-15,-10),spec=.28)
     # strands as broad sculpted ribbons (subtle)
@@ -184,6 +189,13 @@ def build(config, shared=None):
       lids.append(tuple(tube([(s*.235-.12,-.485,.16),(s*.235,-.515,.16+sign*.12),(s*.235+.12,-.485,.16)],.014,shade(SK,.78,.61,.54) if sign>0 else shade(SK,.98,.90,.82),head) for sign in (1,-1)))
      else:tube([(s*.235+x,-.485-.022*np.cos(x/.12),.16+.135*np.sqrt(max(0,1-(x/.125)**2))) for x in np.linspace(-.122,.122,10)],.014,shade(SK,.44,.31,.30),head)
      b=tube([(s*.235+x,-.44-.037*np.cos(x/.14),.37+.045*np.cos(x/.15*1.57)+s*x*.06) for x in np.linspace(-.15,.15,12)],.033,HAIR,head);B.append(b)
+    if diverse and morph.glasses:
+     frames=(.16,.18,.20)
+     for side in (-1,1):
+      pts=[(side*.235+.147*np.cos(a),-.553,.16+.122*np.sin(a)) for a in np.linspace(0,2*np.pi,37)]
+      tube(pts,.012,frames,head)
+      tube([(side*.382,-.553,.16),(side*.51,-.36,.17),(side*.56,-.08,.15)],.012,frames,head)
+     tube([(-.09,-.553,.18),(0,-.583,.21),(.09,-.553,.18)],.012,frames,head)
     # cheek dimples, lips; animated smile via dynamic curve
     mouth_cavity=ell((0,-.544,-.352),(.135,.012,.001),shade(SK,.23,.13,.15),head)
     mouth=tube([(-.16,-.48,-.32),(0,-.525,-.35),(.16,-.48,-.32)],.021,LIP,head)
@@ -282,6 +294,10 @@ def build(config, shared=None):
      if state:
       y=state['root_y'];cam.SetPosition(7.3 if config['action'] in ('walk','limp') else 2.4,y-10,3.0 if config['camera']=='full' else 3.9);cam.SetFocalPoint(0,y,2.18 if config['camera']=='full' else 2.94)
       if config['action'] in ('sit','stand','sit_stand','balance_recovery'):cam.SetPosition(7.2,-9,3.0);cam.SetFocalPoint(0,.10,2.12)
+
+     if diverse:
+      cam.SetFocalPoint(*scaled_point(cam.GetFocalPoint(),morph)); cam.SetPosition(*scaled_point(cam.GetPosition(),morph))
+      cam.SetParallelScale((2.65 if config["camera"]=="full" else 1.92)*max(morph.body))
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()

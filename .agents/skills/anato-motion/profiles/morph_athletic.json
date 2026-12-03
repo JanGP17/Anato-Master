@@ -1,0 +1,20 @@
+{
+  "seconds": 2,
+  "size": 540,
+  "camera": "full",
+  "action": "walk",
+  "expression": "neutral",
+  "detail": "tailored",
+  "material": "studio",
+  "id": "athletic",
+  "morphology": "athletic",
+  "palette": {
+    "skin": "#9A6148",
+    "hair": "#201C1A",
+    "jacket": "#287C80",
+    "trim": "#194E57",
+    "cuffs": "#1D585C",
+    "shirt": "#D9E2DA",
+    "pants": "#26394E"
+  }
+}
