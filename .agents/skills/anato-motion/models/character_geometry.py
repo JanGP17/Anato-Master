@@ -22,6 +22,8 @@ def build(config, shared=None):
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
     N=config['size']; active=config['action'] in ACTIONS
+    detail=config.get('detail','classic')=='refined'
+    if detail: from visual_engine import digit_paths, hand_mesh, nail_pose
     if shared is None:
      ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
      win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.SetSize(N,N);win.AddRenderer(ren)
@@ -59,13 +61,13 @@ def build(config, shared=None):
      if rot:a.SetOrientation(*rot)
      return a
 
-    def sweep_poly(pts,rads,nu=25,nv=20,depth=1.):
+    def sweep_poly(pts,rads,nu=25,nv=20,depth=1.,folds=0.):
      pts=np.array(pts,float);rads=np.array(rads,float);u=np.linspace(0,1,len(pts));t=np.linspace(0,1,nu);p=CubicSpline(u,pts,axis=0,bc_type='natural')(t);r=np.maximum(.001,CubicSpline(u,rads,bc_type='natural')(t))
      i=np.arange(nu);v=p[np.minimum(i+1,nu-1)]-p[np.maximum(i-1,0)];v/=np.maximum(1e-8,np.linalg.norm(v,axis=1,keepdims=True));b=np.cross(v,[0.,1.,0.]);mask=np.linalg.norm(b,axis=1)<.08;b[mask]=np.cross(v[mask],[1.,0.,0.]);b/=np.maximum(1e-8,np.linalg.norm(b,axis=1,keepdims=True));q=np.cross(v,b);a=np.arange(nv)*2*np.pi/nv
-     P=p[:,None,:]+r[:,None,None]*(np.cos(a)[None,:,None]*b[:,None,:]+depth*np.sin(a)[None,:,None]*q[:,None,:]);return mesh(P.reshape(-1,3),nu,nv)
+     radius=r[:,None]*(1+folds*np.sin(33*t[:,None]+3*np.cos(a)[None,:])*np.exp(-((t[:,None]-.56)/.25)**2));P=p[:,None,:]+radius[:,:,None]*(np.cos(a)[None,:,None]*b[:,None,:]+depth*np.sin(a)[None,:,None]*q[:,None,:]);return mesh(P.reshape(-1,3),nu,nv)
 
     def tube(pts,r,c,g=None):return actor(sweep_poly(pts,[r]*len(pts),max(20,len(pts)*5),12),c,g)
-    def update(a,pts,r,nu=25,nv=20,depth=1.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth))
+    def update(a,pts,r,nu=25,nv=20,depth=1.,folds=0.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth,folds))
     def assembly():a=vtk.vtkAssembly();root.AddPart(a);return a
     body=assembly();head=assembly();legs_group=assembly();legs=[]
     if config['action'] in ('sit','stand','sit_stand'):
@@ -80,8 +82,10 @@ def build(config, shared=None):
     # Torso with continuous curved garment surface; front faces negative y.
     zv=np.array([1.30,1.43,1.8,2.15,2.55,2.8,3.02,3.12,3.20]); rx=np.array([.60,.66,.62,.61,.71,.79,.71,.46,.28]); ry=np.array([.34,.37,.34,.35,.38,.36,.32,.26,.22]);sx=CubicSpline(zv,rx);sy=CubicSpline(zv,ry)
     def torso(u,a):
-     z=zv[0]+u*(zv[-1]-zv[0]);r=1+.008*np.cos(9*a+z*4)+.009*np.sin(5*a-z*8);return (sx(z)*np.cos(a)*r,sy(z)*np.sin(a)*r,z)
-    actor(surf(torso),J,body)
+     z=zv[0]+u*(zv[-1]-zv[0]);r=1+.008*np.cos(9*a+z*4)+.009*np.sin(5*a-z*8)
+     if detail:r+=.022*np.sin(12*z+3*np.cos(a))*np.exp(-((z-1.60)/.25)**2)+.013*np.cos(10*a+7*z)*np.exp(-((z-2.23)/.55)**2)
+     return (sx(z)*np.cos(a)*r,sy(z)*np.sin(a)*r,z)
+    actor(surf(torso,76,64) if detail else surf(torso),J,body,.09 if detail else .18)
     # Shirt visible in central opening as continuous sculpted inset surface.
     def panel(u,a):
      z=1.41+u*1.69; w=.15+.095*u; x=w*np.cos(a); y=-sy(z)*np.sqrt(max(.01,1-(x/sx(z))**2))-.018+.045*np.sin(a);return x,y,z
@@ -93,6 +97,12 @@ def build(config, shared=None):
      # thick rounded collar with a smooth tapered sweep
      actor(sweep_poly([(side*.20,-.22,3.17),(side*.32,-.29,3.06),(side*.37,-.35,2.89)],[.12,.115,.055],28,24,.45),DARK,body)
      tube([(side*.34,-.32,1.76),(side*.43,-.31,1.86),(side*.50,-.28,1.97)],.022,DARK,body)
+    if detail:
+     for side in (-1,1):
+      tube([(side*.19,-sy(z)*np.sqrt(1-(.19/sx(z))**2)-.016,z) for z in np.linspace(1.45,2.77,18)],.006,tint(J,.17),body)
+      for i in range(8):
+       u=i/8; x=side*(.34+.14*u);z=1.76+.19*u;y=-sy(z)*np.sqrt(max(.01,1-(x/sx(z))**2))-.022
+       tube([(x,y,z),(x+side*.011,y-.002,z+.012)],.004,tint(J,.24),body)
     # waist and trousers
     ell((0,0,1.33),(.59,.34,.25),PANTS,body);ell((0,-.01,1.26),(.59,.35,.09),(.09,.075,.065),body);ell((0,-.357,1.26),(.09,.024,.055),(.57,.60,.59),body)
     for s in [-1,1]:
@@ -104,49 +114,64 @@ def build(config, shared=None):
     def face(u,a):
      t=np.pi*u; z=.79*np.cos(t);x=.60*np.sin(t)*np.cos(a);y=.49*np.sin(t)*np.sin(a);front=max(0.,-np.sin(a))**8
      # jaw slightly narrower, forehead broad
-     x*=.88+.14*np.exp(-((z-.13)/.46)**2); y-=front*(.15*np.exp(-(x/.13)**2-((z+.01)/.20)**2)+.075*np.exp(-(x/.20)**2-((z+.33)/.20)**2)+.042*np.exp(-((abs(x)-.30)/.14)**2-((z+.10)/.19)**2));return x,y,z
-    actor(surf(face,75,72),SK,head,.23)
+     x*=.88+.14*np.exp(-((z-.13)/.46)**2); y-=front*(.15*np.exp(-(x/.13)**2-((z+.01)/.20)**2)+.075*np.exp(-(x/.20)**2-((z+.33)/.20)**2)+.042*np.exp(-((abs(x)-.30)/.14)**2-((z+.10)/.19)**2))
+     if detail:
+      x*=1+.10*np.exp(-((z+.39)/.20)**2)
+      y-=front*(.068*np.exp(-(x/.115)**2-((z+.062)/.095)**2)+.037*np.exp(-((abs(x)-.09)/.055)**2-((z+.09)/.065)**2))
+      y+=front*.026*np.exp(-((abs(x)-.235)/.14)**2-((z-.16)/.125)**2)
+     return x,y,z
+    actor(surf(face,100,96) if detail else surf(face,75,72),SK,head,.13 if detail else .23)
     # ears, inner cartilage and nasal tip integrated visually
     for s in [-1,1]:
      ell((s*.55,-.015,-.02),(.14,.105,.20),SK,head,rot=(0,s*12,0));ell((s*.61,-.079,-.025),(.073,.034,.125),shade(SK,.72,.58,.57),head)
-    ell((0,-.548,-.055),(.125,.104,.104),SK,head)
-    for s in [-1,1]:ell((s*.072,-.604,-.102),(.023,.013,.013),shade(SK,.30,.21,.23),head)
+    if not detail:ell((0,-.548,-.055),(.125,.104,.104),SK,head)
+    for s in [-1,1]:
+     if not detail:ell((s*.072,-.604,-.102),(.023,.013,.013),shade(SK,.30,.21,.23),head)
     # hair cap with asymmetric hairline, raised quiff
     # angular a=-pi/2 front. cap t varies with direction
     def hair(u,a):
-     front=max(0.,-np.sin(a)); side=abs(np.cos(a)); limit=1.92-.89*front**3-.29*side; t=.002+u*limit; x=.626*np.sin(t)*np.cos(a);y=.525*np.sin(t)*np.sin(a)+.035;z=.81*np.cos(t)+.035;z+=.16*np.exp(-((x-.15)/.42)**2-((y+.21)/.35)**2)*np.sin(t+.35);return x,y,z
-    actor(surf(hair,60,72),HAIR,head,.29)
-    ell((.12,-.24,.68),(.48,.30,.20),HAIR,head,rot=(3,-15,-10),spec=.28)
+     front=max(0.,-np.sin(a)); side=abs(np.cos(a)); limit=1.92-.89*front**3-.29*side; t=.002+u*limit; x=.626*np.sin(t)*np.cos(a);y=.525*np.sin(t)*np.sin(a)+.035;z=.81*np.cos(t)+.035;z+=.16*np.exp(-((x-.15)/.42)**2-((y+.21)/.35)**2)*np.sin(t+.35)
+     if detail:
+      qf=np.exp(-((x-.13)/.43)**2-((y+.30)/.25)**2);z+=.22*qf*np.sin(t+.25);y-=.13*qf;z+=.012*np.cos(42*x+12*y)*qf; x+=.095*qf
+     return x,y,z
+    actor(surf(hair,84,92) if detail else surf(hair,60,72),HAIR,head,.21 if detail else .29)
+    if not detail:ell((.12,-.24,.68),(.48,.30,.20),HAIR,head,rot=(3,-15,-10),spec=.28)
     # strands as broad sculpted ribbons (subtle)
-    for i in range(5):
+    for i in range(0 if detail else 5):
      x=-.26+i*.105;tube([(x,-.41,.63),(x+.11,-.47,.73),(x+.24,-.35,.81),(x+.29,-.19,.79)],.018,tint(HAIR,.045),head)
     # eyes: globes, iris, pupil, highlights in local groups, independent blink
-    E=[];B=[]
+    E=[];B=[]; lids=[]
     for s in [-1,1]:
      g=vtk.vtkAssembly();head.AddPart(g);g.SetPosition(s*.235,-.451,.16)
-     ell((0,0,0),(.117,.053,.142),(.95,.94,.87),g)
-     ell((-.013,-.049,.003),(.067,.021,.092),(.22,.12,.065),g);ell((-.013,-.067,.003),(.043,.012,.064),(.023,.018,.017),g);ell((-.034,-.079,.039),(.017,.006,.020),(1,1,.98),g);ell((.005,-.079,-.022),(.008,.004,.010),(.9,.9,.87),g)
+     ell((0,0,0),(.117,.040,.124) if detail else (.117,.053,.142),(.95,.94,.87),g)
+     if detail:
+      ell((-.008,-.037,.003),(.069,.019,.090),(.24,.14,.075),g);ell((-.008,-.054,.003),(.046,.010,.065),(.023,.018,.017),g);ell((-.028,-.064,.035),(.014,.004,.017),(1,1,.98),g);ell((.008,-.064,-.019),(.006,.003,.008),(.9,.9,.87),g)
+     else:ell((-.013,-.049,.003),(.067,.021,.092),(.22,.12,.065),g);ell((-.013,-.067,.003),(.043,.012,.064),(.023,.018,.017),g);ell((-.034,-.079,.039),(.017,.006,.020),(1,1,.98),g);ell((.005,-.079,-.022),(.008,.004,.010),(.9,.9,.87),g)
      E.append(g)
      # lids follow curved eye socket; upper dark lash rim
-     tube([(s*.235+x,-.485-.022*np.cos(x/.12),.16+.135*np.sqrt(max(0,1-(x/.125)**2))) for x in np.linspace(-.122,.122,10)],.014,shade(SK,.44,.31,.30),head)
+     if detail:
+      lids.append(tuple(tube([(s*.235-.12,-.485,.16),(s*.235,-.515,.16+sign*.12),(s*.235+.12,-.485,.16)],.014,shade(SK,.78,.61,.54) if sign>0 else shade(SK,.98,.90,.82),head) for sign in (1,-1)))
+     else:tube([(s*.235+x,-.485-.022*np.cos(x/.12),.16+.135*np.sqrt(max(0,1-(x/.125)**2))) for x in np.linspace(-.122,.122,10)],.014,shade(SK,.44,.31,.30),head)
      b=tube([(s*.235+x,-.44-.037*np.cos(x/.14),.37+.045*np.cos(x/.15*1.57)+s*x*.06) for x in np.linspace(-.15,.15,12)],.033,HAIR,head);B.append(b)
     # cheek dimples, lips; animated smile via dynamic curve
     mouth_cavity=ell((0,-.544,-.352),(.135,.012,.001),shade(SK,.23,.13,.15),head)
     mouth=tube([(-.16,-.48,-.32),(0,-.525,-.35),(.16,-.48,-.32)],.021,LIP,head)
     lower=tube([(-.13,-.48,-.35),(0,-.53,-.38),(.13,-.48,-.35)],.022,shade(SK,.81,.60,.63),head)
     # continuous arm geometry and hands. hand axes local: x across palm, y depth, z toward fingertips.
-    arms=[]
+    arms=[]; fused=[]
     for s in [-1,1]:
      a=actor(sweep_poly([(s*.65,0,2.86),(s*.90,0,2.34),(s*.95,-.05,1.84)],[.26,.20,.15]),J,body)
      cuff=actor(sweep_poly([(s*.95,-.05,1.84),(s*.95,-.06,1.70)],[.16,.15]),GREEN,body)
      h=vtk.vtkAssembly();body.AddPart(h)
-     ell((0,0,.12),(.137,.081,.18),SK,h);ell((s*.072,-.015,.13),(.073,.070,.115),SK,h)
+     if detail:
+      fused.append(actor(hand_mesh(s,digit_paths(s,.4,0)),SK,h,.12));fused[-1].GetMapper().ScalarVisibilityOff()
+     else:ell((0,0,.12),(.137,.081,.18),SK,h);ell((s*.072,-.015,.13),(.073,.070,.115),SK,h)
      fingers=[];nails=[]
      for j in range(4):
-      f=actor(sweep_poly([(0,0,0),(0,0,.1),(0,0,.2)],[.044,.037,.025]),SK,h);fingers.append(f)
-      nail=ell((0,0,.2),(.026,.008,.043),tint(SK,.48),h,spec=.35);nails.append(nail)
-     thumb=actor(sweep_poly([(0,0,0),(.1,0,.1),(.15,0,.2)],[.061,.05,.033]),SK,h)
-     tn=ell((0,0,.2),(.027,.009,.037),tint(SK,.48),h)
+      f=None if detail else actor(sweep_poly([(0,0,0),(0,0,.1),(0,0,.2)],[.044,.037,.025]),SK,h);fingers.append(f)
+      nail=ell((0,0,.2),(.020,.006,.026) if detail else (.026,.008,.043),tint(SK,.28 if detail else .48),h,spec=.22 if detail else .35);nails.append(nail)
+     thumb=None if detail else actor(sweep_poly([(0,0,0),(.1,0,.1),(.15,0,.2)],[.061,.05,.033]),SK,h)
+     tn=ell((0,0,.2),(.023,.007,.024) if detail else (.027,.009,.037),tint(SK,.28 if detail else .48),h)
      arms.append((a,cuff,h,fingers,nails,thumb,tn))
     # Camera: waist-up, close enough to inspect fingers and face, 3/4 view
     cam=ren.GetActiveCamera();cam.ParallelProjectionOn();cam.SetParallelScale(1.92);cam.SetFocalPoint(0,0,2.91);cam.SetPosition(2.9,-10,4.05);cam.SetViewUp(0,0,1)
@@ -164,20 +189,28 @@ def build(config, shared=None):
      ex=sample_expression(config['expression'],config['seconds'],min(config['seconds'],t*config['seconds']/6),state)
      sm=ex['smile']; opening=ex['mouth_open']
      for g in E:g.SetScale(1,1,ex['aperture'])
+     if detail:
+      for i,(upper,low) in enumerate(lids):
+       side=(-1,1)[i]
+       for sign,lid in ((1,upper),(-1,low)):
+        xs=np.linspace(-.118,.118,15);pts=[(side*.235+x,-.483-.029*np.sqrt(max(0,1-(x/.12)**2)),.16+sign*.118*ex['aperture']*np.sqrt(max(0,1-(x/.12)**2))) for x in xs]
+        update(lid,pts,[.003+.009*np.sin(np.pi*j/14) for j in range(15)],32,12)
      for i,b in enumerate(B):
       side=(-1,1)[i]; xx=np.linspace(-.15,.15,12)
       pts=[(side*.235+x,-.44-.037*np.cos(x/.14),.37+.045*np.cos(x/.15*1.57)+side*x*.06+.022*sm+ex['brow_inner']*(1-side*x/.15)/2+ex['brow_outer']*(1+side*x/.15)/2) for x in xx]
-      update(b,pts,[.033]*12,28,12)
+      update(b,pts,([.008+.025*np.sin(np.pi*j/11)**.65 for j in range(12)] if detail else [.033]*12),28,12)
      mouth_cavity.SetScale(.135,.015,max(.001,opening*.60));mouth_cavity.SetPosition(0,-.548,-.353-opening*.35)
-     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+ex['mouth_corner']*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,[.012+.01*np.sin(np.pi*i/12) for i in range(13)],30,12)
-     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+ex['mouth_corner']*(abs(v)/.16)**1.6-opening*(1-(v/.16)**2)) for v in x];update(lower,pts2,[.007+.014*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+ex['mouth_corner']*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,([.004+.008*np.sin(np.pi*i/12) for i in range(13)] if detail else [.012+.01*np.sin(np.pi*i/12) for i in range(13)]),30,12)
+     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+ex['mouth_corner']*(abs(v)/.16)**1.6-opening*(1-(v/.16)**2)) for v in x];update(lower,pts2,([.003+.010*np.sin(np.pi*i/12) for i in range(13)] if detail else [.007+.014*np.sin(np.pi*i/12) for i in range(13)]),30,12)
      for k,s in enumerate([-1,1]):
       a,c,h,fs,ns,th,tn=arms[k];lift=smooth((t-.35-k*.45)/1.4)*(1-.70*smooth((t-4.1-k*.25)/1.45));lift*= {'idle':0.,'explain':1.,'present':float(s>0)}.get(config['action'],0.);gesture=np.sin(3*t+k)*lift*.045
       shoulder=np.array([s*.57,.015,2.83]);elbow=np.array([s*(.85+.16*lift),-.02-.15*lift,2.34+.03*lift]);wrist=np.array([s*(.91+.35*lift+gesture),-.10-.47*lift,1.83+1.02*lift]);
       # right hand lifted higher, left supports lower
       if s<0:wrist[2]-=.34*lift;wrist[0]+=.14*lift
       if state:shoulder,elbow,wrist=map(np.array,state['arms'][s])
-      center=[shoulder,shoulder*.52+elbow*.48,elbow,elbow*.48+wrist*.52,wrist];update(a,center,[.258,.247,.202,.178,.146],32,30,.94)
+      center=[shoulder,shoulder*.52+elbow*.48,elbow,elbow*.48+wrist*.52,wrist]
+      if detail:center[0]=shoulder+np.array([-s*.13,0,.035])
+      update(a,center,[.258,.247,.202,.178,.146],42 if detail else 32,36 if detail else 30,.94,.027 if detail else 0.)
       direction=(wrist-elbow);direction/=np.linalg.norm(direction);update(c,[wrist-direction*.135,wrist-direction*.06,wrist+direction*.035],[.154,.157,.144],14,28,.96)
       h.SetPosition(*(wrist+direction*.015));# hand pose via local z oriented along forearm with wrist articulation
       # base palm vertical down when neutral, up and slightly outward during gesture; rotate about y
@@ -190,6 +223,15 @@ def build(config, shared=None):
         mat.SetElement(row,3,float((wrist+direction*.015)[row]))
        h.SetPosition(0,0,0);h.SetOrientation(0,0,0);h.SetUserMatrix(mat)
       flex=.32+.28*(.5+.5*np.sin(t*2.7+k))*(1-.6*lift)
+      if detail:
+       pointing=state['pointing'] if state and config['action']=='point' and s==1 else 0.
+       paths=digit_paths(s,flex,lift,pointing);fused[k].GetMapper().SetInputData(hand_mesh(s,paths))
+       for nail,(pts,rs) in zip(ns+[tn],paths):
+        mat=vtk.vtkMatrix4x4();m=nail_pose(pts,rs[-1]);nail.SetPosition(0,0,0);nail.SetOrientation(0,0,0)
+        for row in range(4):
+         for col in range(4):mat.SetElement(row,col,float(m[row,col]))
+        nail.SetUserMatrix(mat)
+       continue
       for j,(f,n) in enumerate(zip(fs,ns)):
        xx=(-.105+j*.068);ln=[.18,.23,.216,.175][j];spread=(j-1.5)*.024*lift; bend=flex+(.11 if j==3 else 0);bend=(bend*(1-state['pointing'])+(0.04 if j==0 else 1.9)*state['pointing']) if state and config['action']=='point' and s==1 else bend;root=np.array([xx,-.002,.235]);mid=root+np.array([spread*.5,-bend*.045,ln*.48]);tip=mid+np.array([spread*.5,-bend*.095,ln*.46]);
        if state and config['action']=='point' and s==1:
@@ -204,4 +246,4 @@ def build(config, shared=None):
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()
-    return SimpleNamespace(frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms])
+    return SimpleNamespace(frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused)

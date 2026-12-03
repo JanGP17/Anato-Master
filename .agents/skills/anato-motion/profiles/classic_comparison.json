@@ -1,0 +1,18 @@
+{
+  "id": "classic_comparison",
+  "seconds": 3,
+  "size": 1080,
+  "camera": "waist",
+  "action": "explain",
+  "expression": "friendly",
+  "detail": "classic",
+  "palette": {
+    "skin": "#D99772",
+    "hair": "#39291F",
+    "jacket": "#87949D",
+    "trim": "#596875",
+    "cuffs": "#47665B",
+    "shirt": "#E6E2DA",
+    "pants": "#324055"
+  }
+}
