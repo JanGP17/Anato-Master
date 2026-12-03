@@ -66,3 +66,6 @@ Usar `morphology: standard|slender|athletic|older` con Character Engine; para va
 
 ## Natural Motion v0.15
 Para marcha y gestos aislados, usar `motion_style: "natural"` solo en acciones admitidas (`idle`, `explain`, `present`, `walk`, `limp`, `point`). Validar mediante character.py y comprobar visualmente el contacto de pies, gesto y parpadeo. Mantener el estilo clásico para mundos compartidos, asientos y exploraciones; no prometer biomecánica validada. Guardar fuentes, perfil, frames y alfa verificados.
+
+## Environment Studio v0.16 (experimental)
+Para un escenario refinado, usar `scripts/environment_studio.py` con uno de los perfiles `studio_clinic.json`, `studio_home.json` o `studio_court.json`; mantener `style: classic` para comparar. Validar morfología estándar y movimiento clásico antes del render. El decorador conserva la silla y el personaje, y genera mobiliario redondeado y detalles en VTK. Las sombras de contacto son artísticas y los objetos estáticos. Revisar encuadres, penetraciones, poses y superficies. El clip opaco se registra como escena prerenderizada FHD/24, no mediante el puente alfa. Conservar fuente, perfil y manifiesto, sin sobrescribir escenas cerradas. No declarar realismo físico ni validación clínica.

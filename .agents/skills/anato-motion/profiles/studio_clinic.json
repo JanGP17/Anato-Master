@@ -1,0 +1,12 @@
+{
+  "environment": "clinic",
+  "character": {
+    "id": "clinic",
+    "action": "sit_stand",
+    "camera": "full",
+    "seconds": 2,
+    "size": 720,
+    "expression": "neutral"
+  },
+  "style": "studio"
+}
