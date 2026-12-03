@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.3.0-dev
+# Anato Motion · 0.4.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -20,3 +20,6 @@ Para una animación de personaje nueva, usar `scripts/character.py PERFIL.json D
 
 ## Motion Engine 0.3
 Para caminar, marcha asimétrica, señalar o expresar molestia de rodilla, usar los perfiles `walk`, `limp`, `point`, `knee_discomfort` con el CLI de Character Engine. Recuperar también `models/motion_engine.py`. Mantener el código y todos los manifiestos privados al integrar la escena. Validar postura, manos, apoyo y encuadre visualmente; las acciones son aproximaciones cualitativas, no una simulación biomecánica ni una biblioteca clínica aprobada. Los perfiles de prueba son 480 x 480, 2 s, 24 FPS; el clip integrado es FHD. No sustituir recursos finales de alta calidad por perfiles de prueba. Sentarse, levantarse, colisiones e interacciones quedan pendientes.
+
+## Motion y Expression Engine 0.4
+Usar perfiles `sit`, `stand`, `sit_stand`, `balance_recovery`, `pain`, `effort`, `surprise` cuando corresponda a la escena, y el CLI existente. Incluir `models/expression_engine.py` entre las dependencias. La silla se renderiza junto con las acciones sentadas; no es un escenario completo. Revisar la postura, el contacto de manos y objetos y el rostro; no afirmar simulación física, contacto exacto, sincronización labial ni validación clínica. Las demos 480×480 son prototipos; la composición FHD no recupera detalle. Conservar las acciones y perfiles anteriores. Leer README para reproducir las seis demostraciones con el puente.

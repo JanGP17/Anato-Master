@@ -20,6 +20,7 @@ def build(config):
     from vtk.util.numpy_support import numpy_to_vtk,vtk_to_numpy,numpy_to_vtkIdTypeArray
     from scipy.interpolate import CubicSpline
     from motion_engine import ACTIONS, sample
+    from expression_engine import sample_expression
     N=config['size']; active=config['action'] in ACTIONS
     ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
     win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.SetSize(N,N);win.AddRenderer(ren)
@@ -63,6 +64,15 @@ def build(config):
     def update(a,pts,r,nu=25,nv=20,depth=1.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth))
     def assembly():a=vtk.vtkAssembly();ren.AddActor(a);return a
     body=assembly();head=assembly();legs_group=assembly();legs=[]
+    if config['action'] in ('sit','stand','sit_stand'):
+     chair=(.43,.49,.54)
+     def box(center,dim,color):
+      c=vtk.vtkCubeSource();c.SetCenter(*center);c.SetXLength(dim[0]);c.SetYLength(dim[1]);c.SetZLength(dim[2]);c.Update();actor(c.GetOutput(),color)
+     box((0,.54,.48),(1.22,.93,.10),chair)
+     box((0,.96,1.16),(1.22,.11,.94),chair)
+     for x in (-.51,.51):
+      for y in (.15,.91):box((x,y,.11),(.09,.09,.68),chair)
+      box((x,.96,.74),(.09,.09,.55),chair)
     # Torso with continuous curved garment surface; front faces negative y.
     zv=np.array([1.30,1.43,1.8,2.15,2.55,2.8,3.02,3.12,3.20]); rx=np.array([.60,.66,.62,.61,.71,.79,.71,.46,.28]); ry=np.array([.34,.37,.34,.35,.38,.36,.32,.26,.22]);sx=CubicSpline(zv,rx);sy=CubicSpline(zv,ry)
     def torso(u,a):
@@ -117,6 +127,7 @@ def build(config):
      tube([(s*.235+x,-.485-.022*np.cos(x/.12),.16+.135*np.sqrt(max(0,1-(x/.125)**2))) for x in np.linspace(-.122,.122,10)],.014,shade(SK,.44,.31,.30),head)
      b=tube([(s*.235+x,-.44-.037*np.cos(x/.14),.37+.045*np.cos(x/.15*1.57)+s*x*.06) for x in np.linspace(-.15,.15,12)],.033,HAIR,head);B.append(b)
     # cheek dimples, lips; animated smile via dynamic curve
+    mouth_cavity=ell((0,-.544,-.352),(.135,.012,.001),shade(SK,.23,.13,.15),head)
     mouth=tube([(-.16,-.48,-.32),(0,-.525,-.35),(.16,-.48,-.32)],.021,LIP,head)
     lower=tube([(-.13,-.48,-.35),(0,-.53,-.38),(.13,-.48,-.35)],.022,shade(SK,.81,.60,.63),head)
     # continuous arm geometry and hands. hand axes local: x across palm, y depth, z toward fingertips.
@@ -145,13 +156,16 @@ def build(config):
       y=state['root_y'];drop=state['drop'];angle=state['lean'];rad=np.radians(angle);body.SetOrigin(0,0,1.34);body.SetPosition(0,y,-drop);body.SetOrientation(angle,0,0);legs_group.SetPosition(0,y,0);head.SetPosition(0,y-2.45*np.sin(rad),1.34-drop+2.45*np.cos(rad));head.SetOrientation(angle+state['head_pitch'],0,-5)
       for i,side in enumerate((-1,1)):
        leg,shoe,sole=legs[i];hip,kn,ank=map(np.array,state['legs'][side]);update(leg,[hip,hip*.55+kn*.45,kn,kn*.45+ank*.55,ank],[.30,.27,.235,.20,.17],32,30,.98);shoe.SetPosition(*(ank+[0,-.08,-.09]));sole.SetPosition(*(ank+[0,-.10,-.16]))
-     blink=max(np.exp(-((t-1.1)/.078)**2),np.exp(-((t-4.3)/.075)**2));sm=(.15 if config['expression']=='neutral' else 1.)*smooth((t-.7)/1.2)*(1-.35*smooth((t-4.6)/1.0))
-     if state and config['action']=='knee_discomfort':sm*=1-state['discomfort']
-     pain=state['discomfort'] if state else 0.
-     for g in E:g.SetScale(1,1,max(.035,1-.975*blink))
-     for i,b in enumerate(B):b.SetPosition(0,0,.022*sm+.009*np.sin(t*2+i))
-     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+(.055+.026*sm-.105*pain)*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,[.012+.01*np.sin(np.pi*i/12) for i in range(13)],30,12)
-     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+(.06+.025*sm-.105*pain)*(abs(v)/.16)**1.6) for v in x];update(lower,pts2,[.007+.014*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     ex=sample_expression(config['expression'],config['seconds'],min(config['seconds'],t*config['seconds']/6),state)
+     sm=ex['smile']; opening=ex['mouth_open']
+     for g in E:g.SetScale(1,1,ex['aperture'])
+     for i,b in enumerate(B):
+      side=(-1,1)[i]; xx=np.linspace(-.15,.15,12)
+      pts=[(side*.235+x,-.44-.037*np.cos(x/.14),.37+.045*np.cos(x/.15*1.57)+side*x*.06+.022*sm+ex['brow_inner']*(1-side*x/.15)/2+ex['brow_outer']*(1+side*x/.15)/2) for x in xx]
+      update(b,pts,[.033]*12,28,12)
+     mouth_cavity.SetScale(.135,.015,max(.001,opening*.60));mouth_cavity.SetPosition(0,-.548,-.353-opening*.35)
+     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+ex['mouth_corner']*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,[.012+.01*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+ex['mouth_corner']*(abs(v)/.16)**1.6-opening*(1-(v/.16)**2)) for v in x];update(lower,pts2,[.007+.014*np.sin(np.pi*i/12) for i in range(13)],30,12)
      for k,s in enumerate([-1,1]):
       a,c,h,fs,ns,th,tn=arms[k];lift=smooth((t-.35-k*.45)/1.4)*(1-.70*smooth((t-4.1-k*.25)/1.45));lift*= {'idle':0.,'explain':1.,'present':float(s>0)}.get(config['action'],0.);gesture=np.sin(3*t+k)*lift*.045
       shoulder=np.array([s*.57,.015,2.83]);elbow=np.array([s*(.85+.16*lift),-.02-.15*lift,2.34+.03*lift]);wrist=np.array([s*(.91+.35*lift+gesture),-.10-.47*lift,1.83+1.02*lift]);
@@ -181,6 +195,7 @@ def build(config):
      if config['camera']=='full':cam.SetParallelScale(2.65);cam.SetFocalPoint(0,0,2.22);cam.SetPosition(2.25+.45*np.cos(t*.55),-10,2.95)
      if state:
       y=state['root_y'];cam.SetPosition(7.3 if config['action'] in ('walk','limp') else 2.4,y-10,3.0 if config['camera']=='full' else 3.9);cam.SetFocalPoint(0,y,2.18 if config['camera']=='full' else 2.94)
+      if config['action'] in ('sit','stand','sit_stand','balance_recovery'):cam.SetPosition(7.2,-9,3.0);cam.SetFocalPoint(0,.10,2.12)
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()

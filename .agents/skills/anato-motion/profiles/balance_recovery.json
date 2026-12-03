@@ -1,0 +1,8 @@
+{
+  "id": "balance_recovery",
+  "seconds": 2,
+  "size": 480,
+  "camera": "full",
+  "action": "balance_recovery",
+  "expression": "neutral"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "effort",
+  "seconds": 2,
+  "size": 480,
+  "camera": "waist",
+  "action": "idle",
+  "expression": "effort"
+}

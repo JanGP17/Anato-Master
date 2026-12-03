@@ -17,7 +17,7 @@ class ConfigTests(unittest.TestCase):
         self.assertNotEqual(a['palette']['hair'],character.config({})['palette']['hair'])
 
     def test_reject_invalid(self):
-        for raw in [{'seconds':0},{'size':100},{'action':'walk'},{'expression':'pain'},{'camera':'side'},{'id':'../test'},{'palette':{'hair':'green'}},{'palette':{'other':'#000000'}},{'unknown':True}]:
+        for raw in [{'seconds':0},{'size':100},{'action':'walk'},{'expression':'unknown'},{'camera':'side'},{'id':'../test'},{'palette':{'hair':'green'}},{'palette':{'other':'#000000'}},{'unknown':True}]:
             with self.subTest(raw=raw),self.assertRaises(ValueError): character.config(raw)
 
     def test_preserve_outputs(self):

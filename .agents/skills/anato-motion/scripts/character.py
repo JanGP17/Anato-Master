@@ -9,7 +9,7 @@ from pathlib import Path
 import bridge
 
 MODEL_DIR = Path(__file__).resolve().parents[1] / 'models'
-VERSION = '0.3.0-dev'
+VERSION = '0.4.0-dev'
 DEFAULT_PALETTE = dict(skin='#D47A4D', hair='#1B0E09', jacket='#637580', trim='#404F5C', cuffs='#244A3D', shirt='#D9DBCF', pants='#243042')
 DEFAULT = dict(id='character', seconds=6, size=720, camera='waist', action='explain', expression='friendly', palette=DEFAULT_PALETTE)
 
@@ -24,10 +24,10 @@ def config(raw):
         raise ValueError('Duration: integer 2–12 seconds')
     if type(c['size']) is not int or c['size'] not in (480,540,720,900,1080):
         raise ValueError('Unsupported square resolution')
-    for key, values in [('camera',('waist','full')),('action',('idle','explain','present','walk','limp','point','knee_discomfort')),('expression',('neutral','friendly'))]:
+    for key, values in [('camera',('waist','full')),('action',('idle','explain','present','walk','limp','point','knee_discomfort','sit','stand','sit_stand','balance_recovery')),('expression',('neutral','friendly','pain','effort','surprise'))]:
         if c[key] not in values:
             raise ValueError('Unknown '+key)
-    if c['action'] in ('walk','limp','knee_discomfort') and c['camera']!='full':
+    if c['action'] in ('walk','limp','knee_discomfort','sit','stand','sit_stand','balance_recovery') and c['camera']!='full':
         raise ValueError('Full body camera required for clinical motion')
     p = c['palette']
     if not isinstance(p,dict) or set(p)-set(DEFAULT_PALETTE):
@@ -77,7 +77,7 @@ def render(raw, out):
         if proc is not None and proc.poll() is None:
             proc.kill(); proc.wait()
         scene.close()
-    report = dict(version=VERSION, config=c, frames=frames, fps=24, alpha_verified=True, hashes={f.name:bridge.sha(f) for f in [path,Path(__file__),MODEL_DIR/'character_geometry.py',MODEL_DIR/'motion_engine.py']})
+    report = dict(version=VERSION, config=c, frames=frames, fps=24, alpha_verified=True, hashes={f.name:bridge.sha(f) for f in [path,Path(__file__),MODEL_DIR/'character_geometry.py',MODEL_DIR/'motion_engine.py',MODEL_DIR/'expression_engine.py']})
     (out/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     return report
 

@@ -1,0 +1,8 @@
+{
+  "id": "sit_stand",
+  "seconds": 3,
+  "size": 480,
+  "camera": "full",
+  "action": "sit_stand",
+  "expression": "neutral"
+}

@@ -54,3 +54,20 @@ ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
 Para reducir el coste de prueba se usaron perfiles de 2 s, 480 x 480 y 24 FPS. Cada recurso mantiene alfa verificado por fotograma; los clips de composición tienen 1920 x 1080 y 24 FPS, pero esto no aumenta el detalle nativo. Las demos no tienen audio. Se vectorizó el cálculo de superficies y se reutiliza la topología por instancia. La comparativa muestra cuatro escenas consecutivas (192 frames). La revisión visual detectó oclusión parcial de manos en la postura de molestia, gestos todavía rígidos y falta de rotación del pie durante la marcha; no son recursos clínicos aprobados. La marcha usa cámara de seguimiento; no equivale a desplazamiento en un escenario fijo ni a una simulación física. Sentarse, levantarse, interacciones y expresiones avanzadas siguen pendientes. Las acciones anteriores se conservan.
 
 Al usar el puente, añadir también `motion_engine.py` y los archivos de configuración/manifiesto a las dependencias. No modificar proyectos cerrados. Las pruebas del motor son deterministas; no sustituyen la inspección visual y revisión clínica.
+
+## Motion y Expression Engine 0.4 (experimental)
+
+Se añaden `sit`, `stand`, `sit_stand` y `balance_recovery`, con cámara `full` obligatoria. Una silla geométrica aparece únicamente en las tres acciones sentadas. La cadera se desplaza hacia el asiento y los pies conservan su anclaje; las rodillas se calculan por IK de dos segmentos. La recuperación del equilibrio utiliza un paso posterior preprogramado, no física ni fuerzas medidas. La acción `knee_discomfort` ajusta el objetivo manual mediante la transformación inversa del torso. No hay detección de colisiones ni IK de brazos; el contacto, las deformaciones de ropa y las expresiones siguen siendo cualitativos.
+
+`models/expression_engine.py` añade `pain`, `effort`, `surprise` a `neutral` y `friendly`; controla apertura ocular, curvas de cejas, comisuras y apertura de boca. Los estados corporales pueden activar estas expresiones. No es sincronización labial, diagnóstico ni simulación facial anatómica. Las tres expresiones nuevas tienen perfiles de muestra con cámara `waist`.
+
+```bash
+python scripts/character.py profiles/sit_stand.json demo/sit_stand_nuevo
+python scripts/character.py profiles/balance_recovery.json demo/balance_nuevo
+python scripts/character.py profiles/pain.json demo/dolor_nuevo
+ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
+```
+
+Para reproducir la comparativa en un directorio demo nuevo, renderizar los perfiles `sit_stand`, `balance_recovery`, `knee_discomfort`, `pain`, `effort`, `surprise` con esos nombres de carpeta; ejecutar `python scripts/demo_v004.py demo`. Los seis clips de origen tienen 480×480, 24 FPS y alfa verificado; la comparativa de 312 fotogramas (13 s) se compone con el puente a 1920×1080, sin audio. El aumento de tamaño no añade detalle. Las acciones `sit` y `stand` se probaron matemáticamente; el ciclo conjunto `sit_stand` fue renderizado. 15/15 pruebas locales pasaron, incluida VTK. La revisión de muestras es visual, no validación clínica. No se ha ejecutado un episodio completo de Anato Master con esta versión.
+
+Al integrar, conservar también `expression_engine.py`, `motion_engine.py`, el perfil efectivo, el manifiesto y los archivos de geometría y CLI como dependencias; conservar la transparencia original y revisar contacto, rostro, encuadre y fluidez. No sustituir recursos finales con estas pruebas de resolución reducida. El puente de fondo fijo permanece sin cambios. Próxima fase: Environment Engine e interacción con objetos, conservando revisión independiente de movimiento y expresión.
