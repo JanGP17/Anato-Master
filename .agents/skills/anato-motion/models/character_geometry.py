@@ -309,4 +309,4 @@ def build(config, shared=None):
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()
-    return SimpleNamespace(head=head, frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused, garment_meshes=(jacket,pants_actor) if tailored else ())
+    return SimpleNamespace(head=head, frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused, garment_meshes=(jacket,pants_actor) if tailored else (), leg_actors=tuple(x[0] for x in legs))
