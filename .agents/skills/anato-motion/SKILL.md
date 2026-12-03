@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.9.0-dev
+# Anato Motion · 0.12.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -45,3 +45,6 @@ Para personajes aislados nuevos, `scripts/character.py profiles/refined_presente
 
 ## Refinamiento de retrato v0.11
 Usar `detail: "portrait"` solo como opción experimental autorizada. Leer la sección Portrait Engine de README.md. Mantener los perfiles clásicos, geometría, movimientos y manos anteriores. Conservar `portrait_engine.py` junto con las dependencias, configuración, clip y manifiesto; verificar alfa, fotogramas, encuadre, expresiones y compatibilidad antes de vincularlo a Anato Master. No confundir la nueva superficie capilar y proporción cefálica con anatomía clínica o simulación de pelo; no habilitar automáticamente en producciones cerradas o escenas de múltiples personajes. El modo opera localmente, sin Codex ni generación de imágenes.
+
+## Body Engine v0.12.0-dev
+Para un personaje aislado con prendas de superficie continua utilizar el perfil optativo `detail: "tailored"`, según `README.md`. Conserva geometría de cabeza y manos de `portrait`, fusiona torso/mangas y pelvis/piernas mediante campos implícitos dependientes de pose, y añade calzado con detalles geométricos. Mantener `classic` como valor por defecto y conservar perfiles anteriores. Ejecutar pruebas, revisar las uniones visibles, registrar todos los archivos fuente incluido `body_engine.py` y verificar alfa y PTS antes de componer mediante `bridge.py`. No declarar colisión física, ropa físicamente simulada ni validación clínica. No cambiar proyectos aprobados ni activar este perfil automáticamente en interacciones o escenas cinematográficas.

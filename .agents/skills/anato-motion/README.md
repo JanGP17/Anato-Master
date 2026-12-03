@@ -1,4 +1,4 @@
-# Anato Motion 0.9.0-dev
+# Anato Motion 0.12.0-dev
 
 Skill independiente dentro del repositorio de Anato Master. Ejecutable localmente, sin Codex, Remotion ni servicios generativos. El núcleo de composición requiere Python >=3.10 y FFmpeg/FFprobe con libvpx-vp9 y libx264. El prototipo de personaje R07 añade VTK, NumPy, SciPy, Pillow y un contexto OpenGL offscreen funcional.
 
@@ -142,3 +142,17 @@ ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
 ```
 
 Evidencia local: 41 pruebas superadas (5 nuevas); malla de cabello conectada y cerrada sin aristas libres/no manifold; continuidad de coordenadas faciales, cierre geométrico de contornos de párpados y render VTK determinista. Dos clips 1080×1080 nativos, 72 y 48 fotogramas, 24 FPS, alfa verificado en todos los frames. Comparativa FHD de 72 frames con clip refinado v0.10, misma pose y paleta. El clip de 72 frames se compuso con el puente existente en un fixture de Anato Master. No equivale a un episodio completo ni a una auditoría clínica. Conservar también `portrait_engine.py` y todas las dependencias del manifiesto en los proyectos privados. La v0.10 superó CI; v0.11 pendiente de validación remota. La geometría del torso y extremidades no cambia; el ajuste de proporción se limita a cabeza y ojos. No es un rig facial muscular, pelo por hebras, textura de piel ni simulación física. El modo portrait es experimental, probado como personaje aislado; no se activa automáticamente en escenas clínicas. No promover a estable sin pruebas de producción.
+
+## Body Engine v0.12.0-dev — continuidad corporal y vestimenta
+
+`detail: "tailored"` conserva el rostro, cabello y manos de `portrait`. Añade dos superficies implícitas animadas independientes: una chaqueta con torso y mangas fusionados, y un pantalón con cintura y piernas fusionadas. Los campos se reconstruyen desde las coordenadas de la pose existente; el dominio se verifica antes de extraer la malla con Flying Edges y suavizar normales. Los puños, cuello, camisa, cinturón y calzado continúan como piezas independientes. Las zapatillas tienen puntera redondeada, suela aplanada y cordones geométricos ligados a la posición del tobillo. No se modifican las trayectorias de Motion Engine ni los perfiles anteriores. El modo por defecto sigue siendo `classic`.
+
+```bash
+python scripts/character.py profiles/portrait_walk_comparison.json SALIDA_ANTERIOR
+python scripts/character.py profiles/tailored_walk.json SALIDA_NUEVA
+python scripts/demo_body.py SALIDA_ANTERIOR/personaje.webm SALIDA_NUEVA/personaje.webm COMPARATIVA.mp4 --frames 48
+python scripts/character.py profiles/tailored_sit_stand.json SALIDA_SILLA
+ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
+```
+
+Validación local: 46 pruebas superadas con VTK habilitado (5 nuevas); dominio de las mallas comprobado en tres tiempos de las ocho acciones; chaqueta y pantalón conectados y sin aristas libres/no manifold en cuatro poses muestreadas. La v0.11 superó CI remota. Las pruebas no garantizan que no haya intersecciones, artefactos ni deformaciones poco naturales en cualquier pose. No hay simulación física de telas, skinning por pesos, colisiones ni materiales PBR; la anatomía y la marcha siguen siendo ilustrativas. El mayor coste de recomputar campos requiere render por bloques cuando sea necesario. Preservar el perfil, código (`body_engine.py` además de las dependencias anteriores), manifiesto y revisión visual antes de usar un recurso. No activar de oficio este perfil en escenas con múltiples personajes ni en episodios cerrados. Validación remota v0.12 pendiente.

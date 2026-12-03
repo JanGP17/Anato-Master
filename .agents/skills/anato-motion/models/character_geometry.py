@@ -22,8 +22,10 @@ def build(config, shared=None):
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
     N=config['size']; active=config['action'] in ACTIONS
-    portrait=config.get('detail')=='portrait'
-    detail=config.get('detail','classic') in ('refined','portrait')
+    tailored=config.get('detail')=='tailored'
+    portrait=config.get('detail') in ('portrait','tailored')
+    if tailored: from body_engine import jacket_mesh, pants_mesh, shoe_point
+    detail=config.get('detail','classic') in ('refined','portrait','tailored')
     if portrait: from portrait_engine import HEAD_SCALE, EYE_SCALE, face_point, hair_mesh, lid_point
     if detail: from visual_engine import digit_paths, hand_mesh, nail_pose
     if shared is None:
@@ -88,7 +90,8 @@ def build(config, shared=None):
      z=zv[0]+u*(zv[-1]-zv[0]);r=1+.008*np.cos(9*a+z*4)+.009*np.sin(5*a-z*8)
      if detail:r+=.022*np.sin(12*z+3*np.cos(a))*np.exp(-((z-1.60)/.25)**2)+.013*np.cos(10*a+7*z)*np.exp(-((z-2.23)/.55)**2)
      return (sx(z)*np.cos(a)*r,sy(z)*np.sin(a)*r,z)
-    actor(surf(torso,76,64) if detail else surf(torso),J,body,.09 if detail else .18)
+    jacket=actor(surf(torso,76,64) if detail else surf(torso),J,body,.09 if detail else .18)
+    if tailored:jacket.GetMapper().ScalarVisibilityOff()
     # Shirt visible in central opening as continuous sculpted inset surface.
     def panel(u,a):
      z=1.41+u*1.69; w=.15+.095*u; x=w*np.cos(a); y=-sy(z)*np.sqrt(max(.01,1-(x/sx(z))**2))-.018+.045*np.sin(a);return x,y,z
@@ -107,10 +110,25 @@ def build(config, shared=None):
        u=i/8; x=side*(.34+.14*u);z=1.76+.19*u;y=-sy(z)*np.sqrt(max(.01,1-(x/sx(z))**2))-.022
        tube([(x,y,z),(x+side*.011,y-.002,z+.012)],.004,tint(J,.24),body)
     # waist and trousers
-    ell((0,0,1.33),(.59,.34,.25),PANTS,body);ell((0,-.01,1.26),(.59,.35,.09),(.09,.075,.065),body);ell((0,-.357,1.26),(.09,.024,.055),(.57,.60,.59),body)
+    pelvis=ell((0,0,1.33),(.59,.34,.25),PANTS,body);ell((0,-.01,1.26),(.59,.35,.09),(.09,.075,.065),body);ell((0,-.357,1.26),(.09,.024,.055),(.57,.60,.59),body)
+    pants_actor=None; shoes=[]
+    if tailored:
+     pelvis.SetVisibility(0)
+     pants_actor=actor(vtk.vtkPolyData(),PANTS,legs_group if active else body,.08);pants_actor.GetMapper().ScalarVisibilityOff()
     for s in [-1,1]:
      leg=actor(sweep_poly([(s*.31,0,1.34),(s*.33,.015,.77),(s*.35,-.015,.20),(s*.36,-.02,.02)],[.31,.26,.20,.17],32,32,.98),PANTS,legs_group if active else body)
      shoe=ell((s*.36,-.10,-.07),(.22,.40,.13),(.12,.17,.22),legs_group if active else body);sole=ell((s*.36,-.12,-.14),(.23,.41,.06),(.72,.73,.70),legs_group if active else body);legs.append((leg,shoe,sole))
+     if tailored:
+      for a in (leg,shoe,sole):a.SetVisibility(0)
+      sh=vtk.vtkAssembly();(legs_group if active else body).AddPart(sh);sh.SetPosition(s*.36,0,.02);shoes.append(sh)
+      actor(surf(lambda u,a:shoe_point(u,a),48,48),(.12,.17,.22),sh,.12)
+      actor(surf(lambda u,a:shoe_point(u,a,True),44,48),(.72,.73,.70),sh,.08)
+      # Toe panel and five laces placed on the instep surface.
+      for j in range(5):
+       yy=-.025-j*.052;zz=.080-.008*j/4
+       tube([(-.092,yy,zz-.009),(0,yy-.013,zz),(.092,yy,zz-.009)],.009,(.75,.77,.76),sh)
+      tube([(-.14,-.31,-.03),(0,-.43,-.035),(.14,-.31,-.03)],.009,(.36,.43,.47),sh)
+
     ell((0,0,3.26),(.24,.22,.37),SK,body)
     # head in local coords z=0 around center. Sculpted front via gaussian nose and cheeks.
     head.SetOrigin(0,0,0)
@@ -178,6 +196,7 @@ def build(config, shared=None):
      thumb=None if detail else actor(sweep_poly([(0,0,0),(.1,0,.1),(.15,0,.2)],[.061,.05,.033]),SK,h)
      tn=ell((0,0,.2),(.023,.007,.024) if detail else (.027,.009,.037),tint(SK,.28 if detail else .48),h)
      arms.append((a,cuff,h,fingers,nails,thumb,tn))
+     if tailored:a.SetVisibility(0)
     # Camera: waist-up, close enough to inspect fingers and face, 3/4 view
     cam=ren.GetActiveCamera();cam.ParallelProjectionOn();cam.SetParallelScale(1.92);cam.SetFocalPoint(0,0,2.91);cam.SetPosition(2.9,-10,4.05);cam.SetViewUp(0,0,1)
 
@@ -187,10 +206,13 @@ def build(config, shared=None):
      if override is not None and not active:raise ValueError("State override requires active motion geometry")
      t=t*6/config['seconds']
      breath=.012*np.sin(2*np.pi*t/3.4);body.SetPosition(0,0,breath);body.SetOrientation(0,1.2*np.sin(t*1.1),2*np.sin(t*.7));head.SetPosition(0,0,3.79+breath);head.SetOrientation(1.5*np.sin(t*1.8),-3.2*np.sin(t*1.1),-8+6*smooth(t/1.8)-4*smooth((t-4.4)/1.1))
+     if tailored: leg_poses={s:((s*.32,0,1.34),(s*.33,.015,.77),(s*.36,-.02,.02)) for s in (-1,1)};arm_poses={}
      if state:
       y=state['root_y'];drop=state['drop'];angle=state['lean'];rad=np.radians(angle);body.SetOrigin(0,0,1.34);body.SetPosition(0,y,-drop);body.SetOrientation(angle,0,0);legs_group.SetPosition(0,y,0);head.SetPosition(0,y-2.45*np.sin(rad),1.34-drop+2.45*np.cos(rad));head.SetOrientation(angle+state['head_pitch'],0,-5)
       for i,side in enumerate((-1,1)):
        leg,shoe,sole=legs[i];hip,kn,ank=map(np.array,state['legs'][side]);update(leg,[hip,hip*.55+kn*.45,kn,kn*.45+ank*.55,ank],[.30,.27,.235,.20,.17],32,30,.98);shoe.SetPosition(*(ank+[0,-.08,-.09]));sole.SetPosition(*(ank+[0,-.10,-.16]))
+       if tailored:leg_poses[side]=(hip,kn,ank);shoes[i].SetPosition(*ank)
+     if tailored:pants_actor.GetMapper().SetInputData(pants_mesh(leg_poses))
      ex=sample_expression(config['expression'],config['seconds'],min(config['seconds'],t*config['seconds']/6),state)
      sm=ex['smile']; opening=ex['mouth_open']
      if portrait: ex=dict(ex,mouth_corner=ex['mouth_corner']*.70); opening*=.85
@@ -215,9 +237,10 @@ def build(config, shared=None):
       # right hand lifted higher, left supports lower
       if s<0:wrist[2]-=.34*lift;wrist[0]+=.14*lift
       if state:shoulder,elbow,wrist=map(np.array,state['arms'][s])
+      if tailored:arm_poses[s]=(shoulder,elbow,wrist)
       center=[shoulder,shoulder*.52+elbow*.48,elbow,elbow*.48+wrist*.52,wrist]
       if detail:center[0]=shoulder+np.array([-s*.13,0,.035])
-      update(a,center,[.258,.247,.202,.178,.146],42 if detail else 32,36 if detail else 30,.94,.027 if detail else 0.)
+      if not tailored:update(a,center,[.258,.247,.202,.178,.146],42 if detail else 32,36 if detail else 30,.94,.027 if detail else 0.)
       direction=(wrist-elbow);direction/=np.linalg.norm(direction);update(c,[wrist-direction*.135,wrist-direction*.06,wrist+direction*.035],[.154,.157,.144],14,28,.96)
       h.SetPosition(*(wrist+direction*.015));# hand pose via local z oriented along forearm with wrist articulation
       # base palm vertical down when neutral, up and slightly outward during gesture; rotate about y
@@ -245,6 +268,7 @@ def build(config, shared=None):
         ang=(0.04 if j==0 else 1.38)*state['pointing']+.24*(1-state['pointing']);mid=root+np.array([0,-ln*.48*np.sin(ang),ln*.48*np.cos(ang)]);tip=mid+np.array([0,-ln*.46*np.sin(ang*1.7),ln*.46*np.cos(ang*1.7)])
        update(f,[root,root*.47+mid*.53,mid,tip],[.043,.039,.033,.023],22,16);n.SetPosition(*(tip+np.array([0,.019,-.025])));n.SetOrientation(-bend*38,0,0)
       sign=-1 if s>0 else 1;tr=np.array([sign*.10,-.005,.09]);tm=tr+np.array([sign*.085,-.024,.065]);tt=tm+np.array([sign*(.055+.03*lift),-.048,.072]);update(th,[tr,tm,tt],[.063,.047,.031],22,18);tn.SetPosition(*(tt+np.array([0,.02,-.015])));tn.SetOrientation(0,sign*42,0)
+     if tailored:jacket.GetMapper().SetInputData(jacket_mesh(arm_poses))
      cam.SetPosition(2.25+.45*np.cos(t*.55),-10,3.9);cam.SetFocalPoint(0,-.06,2.94)
      if config['camera']=='full':cam.SetParallelScale(2.65);cam.SetFocalPoint(0,0,2.22);cam.SetPosition(2.25+.45*np.cos(t*.55),-10,2.95)
      if state:
@@ -253,4 +277,4 @@ def build(config, shared=None):
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()
-    return SimpleNamespace(head=head, frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused)
+    return SimpleNamespace(head=head, frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused, garment_meshes=(jacket,pants_actor) if tailored else ())
