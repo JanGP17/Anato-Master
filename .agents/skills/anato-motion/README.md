@@ -86,3 +86,13 @@ ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
 Render nativo 1280×720, escalado Lanczos a 1920×1080 CFR 24 FPS, H.264 sin audio. La transparencia de los personajes aislados sigue a cargo de `character.py`; el contexto es opaco intencionalmente. Cada salida incorpora muestras y un manifiesto SHA-256. En Anato Master usar como clip prerenderizado nuevo, previa revisión y registro de recurso, dependencias, identidad y tiempos; no pasar por `bridge.py` que exige alfa ni marcar QA automáticamente. Los perfiles y fuentes del motor deben acompañar el clip. La primera prueba no modifica ni ejecuta el orquestador de Anato Master.
 
 Evidencia local: 18/18 tests con VTK habilitado, tres clips, 168 fotogramas en total, decodificación completa y metadatos comprobados. La silla tiene contacto visual ilustrativo y las manos/rostro conservan las limitaciones de v0.4. Ninguna escena equivale a una evaluación médica. El siguiente paso es una escena multi-personaje con puntos de interacción, límites y poses verificables.
+
+## Interaction Engine 0.6.0-dev
+Dos instancias independientes del personaje comparten cámara, luces y profundidad de un escenario clínico. `models/interaction_engine.py` calcula la coreografía, transforma coordenadas locales/mundiales y resuelve cinemática inversa de dos segmentos del brazo izquierdo del examinador. `models/character_geometry.py` admite renderer y ventana compartidos, raíz por instancia y estados de pose explícitos; la API anterior permanece disponible. El personaje sentado mantiene su silla dentro de su raíz. Los perfiles de personaje existentes permanecen intactos.
+
+```bash
+python scripts/interaction.py profiles/interaction_clinic.json demo/nueva_interaccion
+ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
+```
+
+Prueba local: 21/21 pruebas (incluye VTK), clip de 72 frames a 24 FPS, render nativo 960×540, MP4 H.264 1920×1080, decodificación completa. La prueba de brazo valida longitudes y la disminución de distancia al objetivo, no colisión ni contacto real; la escena muestra aproximación a rodilla. El modelo conserva el estilo y morfología anteriores con paletas diferentes. No existe simulación física ni validación clínica. La postura puede presentar proximidad de cabezas y manos. Para usar en producción revisar el clip completo, registrar fuente/licencia y copiar perfil, código, manifest y clip al proyecto privado de Anato Master, vincular manualmente la escena prerenderizada y ejecutar su auditoría. No hay integración automática de esta nueva escena con el orquestador; el puente de alfa anterior no aplica a un contexto opaco. No promover a estable sin CI y producción real.

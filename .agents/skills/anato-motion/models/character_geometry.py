@@ -14,7 +14,7 @@ def tint(c,amount):
     return tuple(x+(1-x)*amount for x in c)
 
 
-def build(config):
+def build(config, shared=None):
     import vtk
     import numpy as np
     from vtk.util.numpy_support import numpy_to_vtk,vtk_to_numpy,numpy_to_vtkIdTypeArray
@@ -22,15 +22,19 @@ def build(config):
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
     N=config['size']; active=config['action'] in ACTIONS
-    ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
-    win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.SetSize(N,N);win.AddRenderer(ren)
-    ren.AutomaticLightCreationOff()
-    for pos,col,intensity in [(( -4,-6,9),(1,.90,.83),.85),((5,-3,5),(.78,.88,1),.48),((1,4,7),(1,.91,.77),.65)]:
-     l=vtk.vtkLight();l.SetLightTypeToSceneLight();l.SetPosition(*pos);l.SetFocalPoint(0,0,3);l.SetColor(*col);l.SetIntensity(intensity);ren.AddLight(l)
+    if shared is None:
+     ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
+     win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.SetSize(N,N);win.AddRenderer(ren)
+     ren.AutomaticLightCreationOff()
+     for pos,col,intensity in [(( -4,-6,9),(1,.90,.83),.85),((5,-3,5),(.78,.88,1),.48),((1,4,7),(1,.91,.77),.65)]:
+      l=vtk.vtkLight();l.SetLightTypeToSceneLight();l.SetPosition(*pos);l.SetFocalPoint(0,0,3);l.SetColor(*col);l.SetIntensity(intensity);ren.AddLight(l)
+    else:
+     ren,win=shared
+    root=vtk.vtkAssembly();ren.AddActor(root)
     SK, HAIR, J, DARK, GREEN, WHITE, PANTS = (rgb(config['palette'][k]) for k in ('skin','hair','jacket','trim','cuffs','shirt','pants')); LIP=shade(SK,.48,.31,.32)
     actors=[]
     def actor(poly,c,group=None,spec=.18):
-     m=vtk.vtkPolyDataMapper();m.SetInputData(poly);a=vtk.vtkActor();a.SetMapper(m);p=a.GetProperty();p.SetColor(*c);p.SetInterpolationToPhong();p.SetAmbient(.26);p.SetDiffuse(.76);p.SetSpecular(spec);p.SetSpecularPower(25);(group or ren).AddPart(a) if group else ren.AddActor(a);actors.append(a);return a
+     m=vtk.vtkPolyDataMapper();m.SetInputData(poly);a=vtk.vtkActor();a.SetMapper(m);p=a.GetProperty();p.SetColor(*c);p.SetInterpolationToPhong();p.SetAmbient(.26);p.SetDiffuse(.76);p.SetSpecular(spec);p.SetSpecularPower(25);(group if group is not None else root).AddPart(a);actors.append(a);return a
 
     topology_cache={}
     def topology(nu,nv):
@@ -62,7 +66,7 @@ def build(config):
 
     def tube(pts,r,c,g=None):return actor(sweep_poly(pts,[r]*len(pts),max(20,len(pts)*5),12),c,g)
     def update(a,pts,r,nu=25,nv=20,depth=1.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth))
-    def assembly():a=vtk.vtkAssembly();ren.AddActor(a);return a
+    def assembly():a=vtk.vtkAssembly();root.AddPart(a);return a
     body=assembly();head=assembly();legs_group=assembly();legs=[]
     if config['action'] in ('sit','stand','sit_stand'):
      chair=(.43,.49,.54)
@@ -148,8 +152,9 @@ def build(config):
     cam=ren.GetActiveCamera();cam.ParallelProjectionOn();cam.SetParallelScale(1.92);cam.SetFocalPoint(0,0,2.91);cam.SetPosition(2.9,-10,4.05);cam.SetViewUp(0,0,1)
 
     def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
-    def pose(t):
-     state=sample(config['action'],config['seconds'],t) if active else None
+    def pose(t, override=None):
+     state=override if override is not None else (sample(config['action'],config['seconds'],t) if active else None)
+     if override is not None and not active:raise ValueError("State override requires active motion geometry")
      t=t*6/config['seconds']
      breath=.012*np.sin(2*np.pi*t/3.4);body.SetPosition(0,0,breath);body.SetOrientation(0,1.2*np.sin(t*1.1),2*np.sin(t*.7));head.SetPosition(0,0,3.79+breath);head.SetOrientation(1.5*np.sin(t*1.8),-3.2*np.sin(t*1.1),-8+6*smooth(t/1.8)-4*smooth((t-4.4)/1.1))
      if state:
@@ -199,4 +204,4 @@ def build(config):
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()
-    return SimpleNamespace(frame=frame, pose=pose, close=win.Finalize, renderer=ren, window=win)
+    return SimpleNamespace(frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms])
