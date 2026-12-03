@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.4.0-dev
+# Anato Motion · 0.8.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -32,3 +32,7 @@ Usar `scripts/interaction.py profiles/interaction_clinic.json SALIDA_NUEVA`. El 
 
 ## Anatomy Engine v0.7 (experimental)
 Usar `scripts/anatomy.py profiles/anatomy_knee.json SALIDA_NUEVA`. Genera una escena tridimensional de rodilla propia con diez estructuras, flexión de eje fijo, desplazamiento patelar aproximado, fibras con extremos actualizados y transparencia de planos profundos. Es una representación cualitativa, no una malla médica validada ni simulación de fuerzas, colisiones o deformaciones reales. Revisar las inserciones, oclusiones, materiales y orientación antes de incorporar a un episodio. Conservar el código, perfil, manifest y fuentes; vincular manualmente como clip opaco prerenderizado FHD/24 en una revisión nueva. No generar imágenes para sustituir el modelado ni afirmar validación clínica. El siguiente desarrollo deberá incorporar mallas anatómicas de procedencia comprobada y transición desde el personaje.
+
+## Cinematic Engine 0.8
+
+Usar `scripts/cinematic.py PERFIL SALIDA` con `profiles/cinematic_knee.json` como ejemplo. Cámara continua y registro de un modelo de rodilla respecto al pivote y ejes de la pierna. La transición usa desvanecimiento del contexto, no piel anatómica segmentada. Mantener explícita la naturaleza cualitativa del modelo, no confundir con una lesión demostrada ni una simulación clínica. Revisar alineación, oclusión, encuadre, continuidad y referencias; vincular solamente como clip prerenderizado revisado, sin saltar el QA de Anato Master. No sobrescribir salidas ni alterar versiones cerradas.
