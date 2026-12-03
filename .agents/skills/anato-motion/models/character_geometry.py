@@ -22,7 +22,9 @@ def build(config, shared=None):
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
     N=config['size']; active=config['action'] in ACTIONS
-    detail=config.get('detail','classic')=='refined'
+    portrait=config.get('detail')=='portrait'
+    detail=config.get('detail','classic') in ('refined','portrait')
+    if portrait: from portrait_engine import HEAD_SCALE, EYE_SCALE, face_point, hair_mesh, lid_point
     if detail: from visual_engine import digit_paths, hand_mesh, nail_pose
     if shared is None:
      ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
@@ -70,6 +72,7 @@ def build(config, shared=None):
     def update(a,pts,r,nu=25,nv=20,depth=1.,folds=0.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth,folds))
     def assembly():a=vtk.vtkAssembly();root.AddPart(a);return a
     body=assembly();head=assembly();legs_group=assembly();legs=[]
+    if portrait: head.SetScale(*HEAD_SCALE)
     if config['action'] in ('sit','stand','sit_stand'):
      chair=(.43,.49,.54)
      def box(center,dim,color):
@@ -120,7 +123,8 @@ def build(config, shared=None):
       y-=front*(.068*np.exp(-(x/.115)**2-((z+.062)/.095)**2)+.037*np.exp(-((abs(x)-.09)/.055)**2-((z+.09)/.065)**2))
       y+=front*.026*np.exp(-((abs(x)-.235)/.14)**2-((z-.16)/.125)**2)
      return x,y,z
-    actor(surf(face,100,96) if detail else surf(face,75,72),SK,head,.13 if detail else .23)
+    face_actor=actor(surf(face_point,120,112) if portrait else (surf(face,100,96) if detail else surf(face,75,72)),SK,head,.10 if portrait else (.13 if detail else .23))
+    if portrait:face_actor.GetProperty().SetAmbient(.44);face_actor.GetProperty().SetDiffuse(.66)
     # ears, inner cartilage and nasal tip integrated visually
     for s in [-1,1]:
      ell((s*.55,-.015,-.02),(.14,.105,.20),SK,head,rot=(0,s*12,0));ell((s*.61,-.079,-.025),(.073,.034,.125),shade(SK,.72,.58,.57),head)
@@ -134,7 +138,8 @@ def build(config, shared=None):
      if detail:
       qf=np.exp(-((x-.13)/.43)**2-((y+.30)/.25)**2);z+=.22*qf*np.sin(t+.25);y-=.13*qf;z+=.012*np.cos(42*x+12*y)*qf; x+=.095*qf
      return x,y,z
-    actor(surf(hair,84,92) if detail else surf(hair,60,72),HAIR,head,.21 if detail else .29)
+    hair_actor=actor(hair_mesh() if portrait else (surf(hair,84,92) if detail else surf(hair,60,72)),HAIR,head,.18 if portrait else (.21 if detail else .29))
+    if portrait:hair_actor.GetMapper().ScalarVisibilityOff()
     if not detail:ell((.12,-.24,.68),(.48,.30,.20),HAIR,head,rot=(3,-15,-10),spec=.28)
     # strands as broad sculpted ribbons (subtle)
     for i in range(0 if detail else 5):
@@ -188,12 +193,14 @@ def build(config, shared=None):
        leg,shoe,sole=legs[i];hip,kn,ank=map(np.array,state['legs'][side]);update(leg,[hip,hip*.55+kn*.45,kn,kn*.45+ank*.55,ank],[.30,.27,.235,.20,.17],32,30,.98);shoe.SetPosition(*(ank+[0,-.08,-.09]));sole.SetPosition(*(ank+[0,-.10,-.16]))
      ex=sample_expression(config['expression'],config['seconds'],min(config['seconds'],t*config['seconds']/6),state)
      sm=ex['smile']; opening=ex['mouth_open']
-     for g in E:g.SetScale(1,1,ex['aperture'])
+     if portrait: ex=dict(ex,mouth_corner=ex['mouth_corner']*.70); opening*=.85
+     for g in E:g.SetScale(EYE_SCALE[0],EYE_SCALE[1],EYE_SCALE[2]*ex['aperture']) if portrait else g.SetScale(1,1,ex['aperture'])
      if detail:
       for i,(upper,low) in enumerate(lids):
        side=(-1,1)[i]
        for sign,lid in ((1,upper),(-1,low)):
         xs=np.linspace(-.118,.118,15);pts=[(side*.235+x,-.483-.029*np.sqrt(max(0,1-(x/.12)**2)),.16+sign*.118*ex['aperture']*np.sqrt(max(0,1-(x/.12)**2))) for x in xs]
+        if portrait:pts=[lid_point(side,x,sign,ex['aperture']) for x in xs]
         update(lid,pts,[.003+.009*np.sin(np.pi*j/14) for j in range(15)],32,12)
      for i,b in enumerate(B):
       side=(-1,1)[i]; xx=np.linspace(-.15,.15,12)
@@ -246,4 +253,4 @@ def build(config, shared=None):
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()
-    return SimpleNamespace(frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused)
+    return SimpleNamespace(head=head, frame=frame, pose=pose, close=win.Finalize if shared is None else lambda:ren.RemoveActor(root), renderer=ren, window=win, root=root, body=body, hands=[a[2] for a in arms], fused_hands=fused)
