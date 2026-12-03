@@ -1,0 +1,11 @@
+{
+  "environment": "home",
+  "character": {
+    "id": "home",
+    "action": "knee_discomfort",
+    "camera": "full",
+    "seconds": 2,
+    "size": 720,
+    "expression": "neutral"
+  }
+}

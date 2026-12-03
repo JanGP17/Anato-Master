@@ -1,0 +1,11 @@
+{
+  "environment": "court",
+  "character": {
+    "id": "court",
+    "action": "balance_recovery",
+    "camera": "full",
+    "seconds": 2,
+    "size": 720,
+    "expression": "neutral"
+  }
+}

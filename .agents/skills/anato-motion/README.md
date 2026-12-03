@@ -71,3 +71,18 @@ ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
 Para reproducir la comparativa en un directorio demo nuevo, renderizar los perfiles `sit_stand`, `balance_recovery`, `knee_discomfort`, `pain`, `effort`, `surprise` con esos nombres de carpeta; ejecutar `python scripts/demo_v004.py demo`. Los seis clips de origen tienen 480×480, 24 FPS y alfa verificado; la comparativa de 312 fotogramas (13 s) se compone con el puente a 1920×1080, sin audio. El aumento de tamaño no añade detalle. Las acciones `sit` y `stand` se probaron matemáticamente; el ciclo conjunto `sit_stand` fue renderizado. 15/15 pruebas locales pasaron, incluida VTK. La revisión de muestras es visual, no validación clínica. No se ha ejecutado un episodio completo de Anato Master con esta versión.
 
 Al integrar, conservar también `expression_engine.py`, `motion_engine.py`, el perfil efectivo, el manifiesto y los archivos de geometría y CLI como dependencias; conservar la transparencia original y revisar contacto, rostro, encuadre y fluidez. No sustituir recursos finales con estas pruebas de resolución reducida. El puente de fondo fijo permanece sin cambios. Próxima fase: Environment Engine e interacción con objetos, conservando revisión independiente de movimiento y expresión.
+
+## v0.5.0-dev — Environment Engine
+
+Tres escenarios procedimentales en VTK: `clinic`, `home`, `court`. El personaje y los objetos comparten un renderizador y coordenadas 3D. El personaje R07/R04 se conserva sin cambios; se reutilizan sus movimientos. La cámara del contexto sustituye el encuadre individual. Mobiliario estático, marcas de piso planas y sombra de contacto aproximada. La silla existente del motor corporal se conserva para sentarse/levantarse. No existe colisión, física de contacto, dinámica de tejidos ni simulación clínica. El escenario no es una imagen generada.
+
+```bash
+python scripts/environment.py profiles/environment_clinic.json salida_clinica
+python scripts/environment.py profiles/environment_home.json salida_casa
+python scripts/environment.py profiles/environment_court.json salida_cancha
+ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
+```
+
+Render nativo 1280×720, escalado Lanczos a 1920×1080 CFR 24 FPS, H.264 sin audio. La transparencia de los personajes aislados sigue a cargo de `character.py`; el contexto es opaco intencionalmente. Cada salida incorpora muestras y un manifiesto SHA-256. En Anato Master usar como clip prerenderizado nuevo, previa revisión y registro de recurso, dependencias, identidad y tiempos; no pasar por `bridge.py` que exige alfa ni marcar QA automáticamente. Los perfiles y fuentes del motor deben acompañar el clip. La primera prueba no modifica ni ejecuta el orquestador de Anato Master.
+
+Evidencia local: 18/18 tests con VTK habilitado, tres clips, 168 fotogramas en total, decodificación completa y metadatos comprobados. La silla tiene contacto visual ilustrativo y las manos/rostro conservan las limitaciones de v0.4. Ninguna escena equivale a una evaluación médica. El siguiente paso es una escena multi-personaje con puntos de interacción, límites y poses verificables.
