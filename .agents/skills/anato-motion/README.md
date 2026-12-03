@@ -1,4 +1,4 @@
-# Anato Motion 0.8.0-dev
+# Anato Motion 0.9.0-dev
 
 Skill independiente dentro del repositorio de Anato Master. Ejecutable localmente, sin Codex, Remotion ni servicios generativos. El núcleo de composición requiere Python >=3.10 y FFmpeg/FFprobe con libvpx-vp9 y libx264. El prototipo de personaje R07 añade VTK, NumPy, SciPy, Pillow y un contexto OpenGL offscreen funcional.
 
@@ -108,3 +108,9 @@ Para integrar el clip, revisar el video y los anclajes, registrar el recurso pro
 `python scripts/cinematic.py profiles/cinematic_knee.json demo/nueva` produce una escena de seis segundos con personaje en contexto doméstico, cámara continua, revelado de rodilla registrada en el mismo mundo 3D y flexión/extensión ilustrativa. Se conserva el punto de giro de la rodilla y se alinean los ejes sagitales de muslo y pierna al comenzar el revelado. Se desvanece el personaje y el escenario: **no** es un modelo corporal segmentado ni una disección de piel real. No representa una lesión específica ni permite inferir diagnóstico o fuerzas. El clip no tiene narración; debe revisarse y registrarse como escena prerenderizada de Anato Master, sin aprobar automáticamente QA ni modificar proyectos cerrados. No se añade un backend generativo.
 
 Evidencia local: 29/29 pruebas con `ANATO_TEST_VTK=1 python -m unittest discover -s tests -v`; cuatro nuevas pruebas de registro, timeline, perfiles y render compartido. Demo real: 144 frames CFR 24, H.264, 1920×1080 (render nativo 960×540). La llamada de render se interrumpió tras exportar todos los frames y antes de escribir el manifiesto. Se recuperó el MP4 temporal con comprobación de número de frames, PTS y decodificación completa; manifestación registrada en `demo/knee_cinematic/manifest.json`. Validación clínica y de producción completa pendientes.
+
+## Render Engine v0.9.0-dev
+
+`python scripts/render_quality.py profiles/cinematic_knee.json SALIDA_NUEVA --quality studio` renderiza la escena cinematográfica en 1920×1080 nativos, CFR 24 FPS, H.264 CRF 15. `--quality preview` conserva 960×540 nativos y escala a FHD con Lanczos, CRF 17. El preset es optativo: no cambia el renderizador anterior, los proyectos ni las animaciones existentes. Ajusta tres luces de estudio y propiedades Phong de los actores sin alterar sus colores, opacidades, geometría o poses. Usa FXAA para suavizar bordes con MSAA desactivado y mantiene depth peeling para transparencias. No introduce materiales PBR, texturas nuevas, sombras físicas, simulación biomecánica ni un modelo anatómico validado. El resultado no es garantía de acabado cinematográfico. La escena sigue siendo opaca y sin narración; registrar y revisar antes de vincular como clip prerenderizado de Anato Master. No cambia QA ni cierra proyectos. Conservar código, perfil, manifiesto y evidencia de revisión.
+
+Pruebas: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -v`. 31 pruebas locales superadas, incluidas las nuevas de perfiles y render Full HD con revelado reproducible. La v0.8 superó CI remota; v0.9 pendiente de CI y de producción real. No confundir la validación técnica de píxeles y PTS con revisión clínica.

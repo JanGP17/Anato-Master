@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.8.0-dev
+# Anato Motion · 0.9.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -36,3 +36,6 @@ Usar `scripts/anatomy.py profiles/anatomy_knee.json SALIDA_NUEVA`. Genera una es
 ## Cinematic Engine 0.8
 
 Usar `scripts/cinematic.py PERFIL SALIDA` con `profiles/cinematic_knee.json` como ejemplo. Cámara continua y registro de un modelo de rodilla respecto al pivote y ejes de la pierna. La transición usa desvanecimiento del contexto, no piel anatómica segmentada. Mantener explícita la naturaleza cualitativa del modelo, no confundir con una lesión demostrada ni una simulación clínica. Revisar alineación, oclusión, encuadre, continuidad y referencias; vincular solamente como clip prerenderizado revisado, sin saltar el QA de Anato Master. No sobrescribir salidas ni alterar versiones cerradas.
+
+## Calidad de render v0.9
+Para escenas Cinematic nuevas, usar `scripts/render_quality.py PERFIL SALIDA_NUEVA --quality studio` cuando el entorno permita render nativo Full HD a 24 FPS. `preview` es solo un preset de prueba explícito con escala posterior; no degradar silenciosamente la entrega. Mantener geometrías y animaciones originales, verificar transparencias, encuadre, anatomía y decodificación, guardar manifest. Iluminación Phong y FXAA no equivalen a PBR, texturas o sombras físicas. No sustituir la versión previa ni declarar aprobación de calidad visual o clínica automáticamente. Consultar README. Las escenas opacas se vinculan como clips prerenderizados, no mediante el puente alfa.
