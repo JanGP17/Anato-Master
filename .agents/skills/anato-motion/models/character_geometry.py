@@ -21,6 +21,10 @@ def build(config, shared=None):
     from scipy.interpolate import CubicSpline
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
+    from natural_motion import validate as validate_motion, sample_motion, secondary, expression as natural_expression
+    natural=config.get('motion_style','classic')=='natural'
+    validate_motion(config.get('motion_style','classic'),config['action'])
+    if natural and shared is not None: raise ValueError('Natural motion not registered for shared-world scenes')
     from morphology_engine import validate, face_variant, scaled_point
     morph_name=config.get('morphology','standard'); morph=validate(morph_name,config.get('detail','classic'),config['action'])
     diverse=morph_name!='standard'
@@ -222,9 +226,10 @@ def build(config, shared=None):
 
     def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
     def pose(t, override=None):
-     state=override if override is not None else (sample(config['action'],config['seconds'],t) if active else None)
+     state=override if override is not None else ((sample_motion if natural else sample)(config['action'],config['seconds'],t) if active else None)
      if override is not None and not active:raise ValueError("State override requires active motion geometry")
-     t=t*6/config['seconds']
+     real_t=t; t=t*6/config['seconds']
+     extra=secondary(real_t,config['action']) if natural else None
      breath=.012*np.sin(2*np.pi*t/3.4);body.SetPosition(0,0,breath);body.SetOrientation(0,1.2*np.sin(t*1.1),2*np.sin(t*.7));head.SetPosition(0,0,3.79+breath);head.SetOrientation(1.5*np.sin(t*1.8),-3.2*np.sin(t*1.1),-8+6*smooth(t/1.8)-4*smooth((t-4.4)/1.1))
      if tailored: leg_poses={s:((s*.32,0,1.34),(s*.33,.015,.77),(s*.36,-.02,.02)) for s in (-1,1)};arm_poses={}
      if state:
@@ -232,8 +237,10 @@ def build(config, shared=None):
       for i,side in enumerate((-1,1)):
        leg,shoe,sole=legs[i];hip,kn,ank=map(np.array,state['legs'][side]);update(leg,[hip,hip*.55+kn*.45,kn,kn*.45+ank*.55,ank],[.30,.27,.235,.20,.17],32,30,.98);shoe.SetPosition(*(ank+[0,-.08,-.09]));sole.SetPosition(*(ank+[0,-.10,-.16]))
        if tailored:leg_poses[side]=(hip,kn,ank);shoes[i].SetPosition(*ank)
+     if natural:
+      rx,ry,rz=head.GetOrientation();head.SetOrientation(rx+extra['head_pitch'],ry+extra['head_roll'],rz+extra['head_yaw'])
      if tailored:pants_actor.GetMapper().SetInputData(pants_mesh(leg_poses))
-     ex=sample_expression(config['expression'],config['seconds'],min(config['seconds'],t*config['seconds']/6),state)
+     ex=(natural_expression if natural else sample_expression)(config['expression'],config['seconds'],min(config['seconds'],t*config['seconds']/6),state)
      sm=ex['smile']; opening=ex['mouth_open']
      if portrait: ex=dict(ex,mouth_corner=ex['mouth_corner']*.70); opening*=.85
      for g in E:g.SetScale(EYE_SCALE[0],EYE_SCALE[1],EYE_SCALE[2]*ex['aperture']) if portrait else g.SetScale(1,1,ex['aperture'])
@@ -273,6 +280,7 @@ def build(config, shared=None):
         mat.SetElement(row,3,float((wrist+direction*.015)[row]))
        h.SetPosition(0,0,0);h.SetOrientation(0,0,0);h.SetUserMatrix(mat)
       flex=.32+.28*(.5+.5*np.sin(t*2.7+k))*(1-.6*lift)
+      if natural:flex=float(np.clip(flex+extra['finger_relax'],0,1))
       if detail:
        pointing=state['pointing'] if state and config['action']=='point' and s==1 else 0.
        paths=digit_paths(s,flex,lift,pointing);fused[k].GetMapper().SetInputData(hand_mesh(s,paths))

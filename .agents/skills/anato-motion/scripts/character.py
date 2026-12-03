@@ -9,9 +9,9 @@ from pathlib import Path
 import bridge
 
 MODEL_DIR = Path(__file__).resolve().parents[1] / 'models'
-VERSION = '0.14.0-dev'
+VERSION = '0.15.0-dev'
 DEFAULT_PALETTE = dict(skin='#D47A4D', hair='#1B0E09', jacket='#637580', trim='#404F5C', cuffs='#244A3D', shirt='#D9DBCF', pants='#243042')
-DEFAULT = dict(id='character', seconds=6, size=720, camera='waist', action='explain', expression='friendly', palette=DEFAULT_PALETTE, detail='classic', material='original', morphology='standard')
+DEFAULT = dict(id='character', seconds=6, size=720, camera='waist', action='explain', expression='friendly', palette=DEFAULT_PALETTE, detail='classic', material='original', morphology='standard', motion_style='classic')
 
 
 def config(raw):
@@ -30,6 +30,8 @@ def config(raw):
     if c['action'] in ('walk','limp','knee_discomfort','sit','stand','sit_stand','balance_recovery') and c['camera']!='full':
         raise ValueError('Full body camera required for clinical motion')
     if str(MODEL_DIR) not in sys.path: sys.path.insert(0,str(MODEL_DIR))
+    from natural_motion import validate as validate_motion
+    validate_motion(c['motion_style'],c['action'])
     from morphology_engine import validate
     validate(c['morphology'],c['detail'],c['action'])
     p = c['palette']
@@ -80,7 +82,7 @@ def render(raw, out):
         if proc is not None and proc.poll() is None:
             proc.kill(); proc.wait()
         scene.close()
-    report = dict(version=VERSION, config=c, frames=frames, fps=24, alpha_verified=True, hashes={f.name:bridge.sha(f) for f in [path,Path(__file__),MODEL_DIR/'character_geometry.py',MODEL_DIR/'motion_engine.py',MODEL_DIR/'expression_engine.py',MODEL_DIR/'visual_engine.py',MODEL_DIR/'portrait_engine.py',MODEL_DIR/'body_engine.py',MODEL_DIR/'material_engine.py',MODEL_DIR/'morphology_engine.py']})
+    report = dict(version=VERSION, config=c, frames=frames, fps=24, alpha_verified=True, hashes={f.name:bridge.sha(f) for f in [path,Path(__file__),MODEL_DIR/'character_geometry.py',MODEL_DIR/'motion_engine.py',MODEL_DIR/'expression_engine.py',MODEL_DIR/'visual_engine.py',MODEL_DIR/'portrait_engine.py',MODEL_DIR/'body_engine.py',MODEL_DIR/'material_engine.py',MODEL_DIR/'morphology_engine.py',MODEL_DIR/'natural_motion.py']})
     (out/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     return report
 

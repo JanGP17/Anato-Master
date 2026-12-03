@@ -174,3 +174,13 @@ Perfiles `morph_slender`, `morph_athletic`, `morph_older` mediante el CLI de `ch
 
 Ejemplo: `python scripts/character.py profiles/morph_older.json demo/older_new`.
 La comparativa se reproduce con `python scripts/demo_morphology.py demo/slender/personaje.webm demo/athletic/personaje.webm demo/older/personaje.webm demo/comparativa_nueva.mp4`. Los recursos de prueba son 540×540 nativos, 2 s y 24 FPS; la comparativa es FHD. Conservar el código, el perfil y los manifiestos. Revisar los movimientos y el encuadre antes de integrar un recurso como clip en Anato Master. El aspecto del personaje sigue siendo estilizado.
+
+## v0.15.0-dev — Natural Motion
+
+`motion_style: "natural"` es optativo. Conserva el estilo `classic` como predeterminado. Admite acciones aisladas idle, explain, present, walk, limp y point. No se habilita para mundos compartidos, sillas ni exploraciones clínicas hasta verificar los contactos.
+
+La marcha utiliza interpolación quintica para el desplazamiento del pie, elevación con derivadas nulas en el contacto, postura menos agachada y brazos pendulares de segmentos constantes. Se añaden movimientos secundarios de cabeza y dedos, y parpadeo asimétrico en tiempo real. No es una simulación dinámica del centro de masa, ni certifica una marcha clínica. La demostración conserva el perfil atlético de la v0.14, a 540×540 nativos, 48 frames por variante, composición FHD/24. No se han renderizado clips completos de los otros gestos nuevos.
+
+Render: `python scripts/character.py profiles/athletic_natural_v015.json demo/natural_new`. Para entornos con límite de ejecución, `python scripts/render_frames.py profiles/athletic_natural_v015.json demo/frames_new 0 16` y repetir con 16–32, 32–48; codificar la secuencia PNG con FFmpeg libvpx-vp9 yuva420p a 24 FPS, 48 frames. Verificar mediante bridge.video y bridge.check_alpha. No sobrescribir resultados. La comparación usa el original v0.14 verificado.
+
+Evidencia: suite CPU 59 casos, 43 aprobados y 16 omitidos (VTK opcional); tras la última corrección de altura, seis pruebas nuevas aprobadas, incluida la prueba VTK. El intento de ejecutar toda la suite VTK simultáneamente con renders excedió el límite y no se certifica. Ver logs. Validación remota pendiente.

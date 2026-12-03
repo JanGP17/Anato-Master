@@ -63,3 +63,6 @@ Pruebas: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -v` con VTK y Op
 
 ## Morphology Engine v0.14 (experimental)
 Usar `morphology: standard|slender|athletic|older` con Character Engine; para variantes no estándar exigir `detail: tailored` y acción `idle`, `explain`, `present`, `walk`, `limp` o `point`. Consultar README y los tres perfiles de prueba. No usar variantes no registradas en escenas de múltiples personajes, interacción con silla o revelado anatómico. Conservar `models/morphology_engine.py`, `models/portrait_engine.py`, la configuración y todos los archivos de dependencia al vincular una escena en Anato Master. La diversidad es estilizada y el escalado no uniforme no es una simulación biomecánica. Validar visualmente los movimientos, el contacto, las proporciones y la transparencia; no sustituir el render programático por imágenes generadas. Las pruebas de render requieren VTK operativo y `ANATO_TEST_VTK=1`.
+
+## Natural Motion v0.15
+Para marcha y gestos aislados, usar `motion_style: "natural"` solo en acciones admitidas (`idle`, `explain`, `present`, `walk`, `limp`, `point`). Validar mediante character.py y comprobar visualmente el contacto de pies, gesto y parpadeo. Mantener el estilo clásico para mundos compartidos, asientos y exploraciones; no prometer biomecánica validada. Guardar fuentes, perfil, frames y alfa verificados.

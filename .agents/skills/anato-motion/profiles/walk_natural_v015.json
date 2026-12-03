@@ -1,0 +1,12 @@
+{
+  "seconds": 2,
+  "size": 540,
+  "camera": "full",
+  "action": "walk",
+  "expression": "neutral",
+  "detail": "tailored",
+  "material": "studio",
+  "morphology": "standard",
+  "id": "walk_natural",
+  "motion_style": "natural"
+}

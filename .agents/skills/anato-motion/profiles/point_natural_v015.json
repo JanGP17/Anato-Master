@@ -1,0 +1,12 @@
+{
+  "seconds": 2,
+  "size": 540,
+  "camera": "waist",
+  "action": "point",
+  "expression": "friendly",
+  "detail": "tailored",
+  "material": "studio",
+  "morphology": "standard",
+  "id": "point_natural",
+  "motion_style": "natural"
+}
