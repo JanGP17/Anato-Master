@@ -1,0 +1,16 @@
+---
+name: anato-motion
+description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
+---
+# Anato Motion · 0.1.0-dev
+
+Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
+
+## Flujo
+1. Recuperar el modelo y registrar versión, acción, duración, cámara y licencia. Modelar y animar con Python/VTK, NumPy y SciPy; para R07, usar `models/personaje_r07.py` en una carpeta nueva. No confundir este prototipo con un rig de producción o anatomía validada.
+2. Renderizar con alfa real a 24 FPS. El contrato inicial acepta WebM VP9 con transparencia efectiva en cada fotograma y duración exactamente igual al intervalo de escena. Verificar expresiones, manos, movimientos, artefactos y encuadre.
+3. Dentro de una revisión nueva del proyecto Anato Master, preparar el fondo fijo del perfil y copiar WebM, código y especificación. Ejecutar `python scripts/bridge.py PROYECTO ESPECIFICACION.json`. Consultar README para el contrato. El puente devuelve un recurso y una escena propuestos, nunca los vincula automáticamente ni modifica audio, guion, cues o QA.
+4. Revisar la escena y sus hashes; vincular los registros a los manifiestos de la revisión solo tras comprobar el inventario y tiempos reales. Usar el flujo nativo de Anato Master para montaje, sincronización, exportación y auditoría. Mantener original transparente y código en el respaldo privado.
+
+## Límites de 0.1.0-dev
+Solo composición prerenderizada con fondo fijo, no capas de video nativas de Studio ni biblioteca clínica automatizada. El modelo R07 es experimental, no una certificación de anatomía ni de biomecánica. No publicar datos ni recursos privados de clientes. No promover a estable sin CI y producción real aprobada.
