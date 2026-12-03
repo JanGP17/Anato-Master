@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.14.0-dev
+# Anato Motion · 0.17.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -69,3 +69,7 @@ Para marcha y gestos aislados, usar `motion_style: "natural"` solo en acciones a
 
 ## Environment Studio v0.16 (experimental)
 Para un escenario refinado, usar `scripts/environment_studio.py` con uno de los perfiles `studio_clinic.json`, `studio_home.json` o `studio_court.json`; mantener `style: classic` para comparar. Validar morfología estándar y movimiento clásico antes del render. El decorador conserva la silla y el personaje, y genera mobiliario redondeado y detalles en VTK. Las sombras de contacto son artísticas y los objetos estáticos. Revisar encuadres, penetraciones, poses y superficies. El clip opaco se registra como escena prerenderizada FHD/24, no mediante el puente alfa. Conservar fuente, perfil y manifiesto, sin sobrescribir escenas cerradas. No declarar realismo físico ni validación clínica.
+
+## Anatomy Engine Studio v0.17
+Modelo didáctico opcional `detail: studio` de rodilla. El modelo anterior permanece intacto en `models/anatomy_engine.py`. Ejecutar `python scripts/anatomy_studio.py profiles/anatomy_studio_v017.json DIRECTORIO_NUEVO` para generar 96 fotogramas a 1920×1080 nativos, 24 FPS; `--preview` reduce la resolución nativa a 960×540. Para comparación, utilizar `profiles/anatomy_classic_v017.json`, con la misma cámara, iluminación y timeline. El modo Studio contiene 13 estructuras/grupos independientes, incluyendo colaterales medial y lateral y volumen distal del cuádriceps, refinamiento de huesos y meniscos redondeados con cuernos afinados. Los extremos de las fibras se actualizan con la transformación rígida tibial. No modela raíces meniscales, cartílago articular independiente, cápsula completa, inserciones métricas, contracción muscular ni contacto físico; no se certifica anatomía, biomecánica ni diagnóstico. Las referencias generales (no mallas copiadas) se registran en el manifiesto del render: https://www.ncbi.nlm.nih.gov/books/NBK500017/, https://www.ncbi.nlm.nih.gov/books/NBK570163/, https://pmc.ncbi.nlm.nih.gov/articles/PMC9463428/. Revisar visualmente cada escena y validar anatomía con fuentes pertinentes antes de usarla en producción clínica. Para Anato Master, vincular el clip prerenderizado FHD como escena de una revisión abierta con sus dependencias, inventario y manifiesto; no modificar el guion ni QA.
+Pruebas locales: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -p test_anatomy_detail.py -v` (5 aprobadas); suite general sin VTK: 70 ejecutadas, 50 aprobadas, 20 omitidas. Dos clips FHD nativos de 96 fotogramas y comparativa FHD de 96 fotogramas decodificados. El orquestador completo no se ejecutó en esta fase.
