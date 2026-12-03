@@ -1,0 +1,8 @@
+{
+  "id": "knee_discomfort",
+  "seconds": 2,
+  "size": 480,
+  "camera": "full",
+  "action": "knee_discomfort",
+  "expression": "neutral"
+}

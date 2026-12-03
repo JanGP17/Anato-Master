@@ -17,9 +17,10 @@ def tint(c,amount):
 def build(config):
     import vtk
     import numpy as np
-    from vtk.util.numpy_support import numpy_to_vtk,vtk_to_numpy
+    from vtk.util.numpy_support import numpy_to_vtk,vtk_to_numpy,numpy_to_vtkIdTypeArray
     from scipy.interpolate import CubicSpline
-    N=config['size']
+    from motion_engine import ACTIONS, sample
+    N=config['size']; active=config['action'] in ACTIONS
     ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
     win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.SetSize(N,N);win.AddRenderer(ren)
     ren.AutomaticLightCreationOff()
@@ -30,16 +31,23 @@ def build(config):
     def actor(poly,c,group=None,spec=.18):
      m=vtk.vtkPolyDataMapper();m.SetInputData(poly);a=vtk.vtkActor();a.SetMapper(m);p=a.GetProperty();p.SetColor(*c);p.SetInterpolationToPhong();p.SetAmbient(.26);p.SetDiffuse(.76);p.SetSpecular(spec);p.SetSpecularPower(25);(group or ren).AddPart(a) if group else ren.AddActor(a);actors.append(a);return a
 
-    def mesh(P,F):
-     p=vtk.vtkPoints();p.SetData(numpy_to_vtk(np.asarray(P,dtype=np.float32),deep=True));cells=vtk.vtkCellArray();
-     for f in F: cells.InsertNextCell(len(f));[cells.InsertCellPoint(int(i)) for i in f]
-     poly=vtk.vtkPolyData();poly.SetPoints(p);poly.SetPolys(cells);norm=vtk.vtkPolyDataNormals();norm.SetInputData(poly);norm.SplittingOff();norm.ConsistencyOn();norm.AutoOrientNormalsOn();norm.Update();return norm.GetOutput()
+    topology_cache={}
+    def topology(nu,nv):
+     key=(nu,nv)
+     if key not in topology_cache:
+      i=np.arange(nu-1)[:,None];j=np.arange(nv)[None,:];k=(j+1)%nv
+      quads=np.stack([i*nv+j,i*nv+k,(i+1)*nv+k,(i+1)*nv+j],axis=-1).reshape(-1,4)
+      indices=np.concatenate([quads.ravel(),np.arange(nv-1,-1,-1),np.arange((nu-1)*nv,nu*nv)])
+      lengths=np.concatenate([np.full(len(quads),4),[nv,nv]])
+      offsets=np.concatenate([[0],np.cumsum(lengths)])
+      cells=vtk.vtkCellArray();cells.SetData(numpy_to_vtkIdTypeArray(offsets.astype(np.int64),deep=True),numpy_to_vtkIdTypeArray(indices.astype(np.int64),deep=True));topology_cache[key]=cells
+     return topology_cache[key]
+
+    def mesh(P,nu,nv):
+     p=vtk.vtkPoints();p.SetData(numpy_to_vtk(np.asarray(P,dtype=np.float32),deep=True));poly=vtk.vtkPolyData();poly.SetPoints(p);poly.SetPolys(topology(nu,nv));norm=vtk.vtkPolyDataNormals();norm.SetInputData(poly);norm.SplittingOff();norm.ConsistencyOn();norm.AutoOrientNormalsOn();norm.Update();return norm.GetOutput()
 
     def surf(fn,nu=56,nv=40):
-     P=[fn(i/(nu-1),2*np.pi*j/nv) for i in range(nu) for j in range(nv)];F=[]
-     for i in range(nu-1):
-      for j in range(nv):F.append((i*nv+j,i*nv+(j+1)%nv,(i+1)*nv+(j+1)%nv,(i+1)*nv+j))
-     F.extend([tuple(range(nv-1,-1,-1)),tuple((nu-1)*nv+j for j in range(nv))]);return mesh(P,F)
+     P=[fn(i/(nu-1),2*np.pi*j/nv) for i in range(nu) for j in range(nv)];return mesh(P,nu,nv)
 
     def ell(center,r,c,group=None,rot=None,spec=.17):
      s=vtk.vtkSphereSource();s.SetRadius(1);s.SetThetaResolution(40);s.SetPhiResolution(30);s.Update();a=actor(s.GetOutput(),c,group,spec);a.SetPosition(*center);a.SetScale(*r)
@@ -47,21 +55,14 @@ def build(config):
      return a
 
     def sweep_poly(pts,rads,nu=25,nv=20,depth=1.):
-     pts=np.array(pts,float);rads=np.array(rads,float);u=np.linspace(0,1,len(pts));t=np.linspace(0,1,nu);p=CubicSpline(u,pts,axis=0,bc_type='natural')(t);r=np.maximum(.001,CubicSpline(u,rads,bc_type='natural')(t));P=[];F=[]
-     for i in range(nu):
-      v=p[min(i+1,nu-1)]-p[max(0,i-1)];v/=max(1e-8,np.linalg.norm(v));ref=np.array([0.,1.,0.]);b=np.cross(v,ref)
-      if np.linalg.norm(b)<.08:b=np.cross(v,[1.,0.,0.])
-      b/=np.linalg.norm(b);q=np.cross(v,b)
-      for j in range(nv):
-       a=2*np.pi*j/nv;P.append(p[i]+r[i]*(np.cos(a)*b+depth*np.sin(a)*q))
-     for i in range(nu-1):
-      for j in range(nv):F.append((i*nv+j,i*nv+(j+1)%nv,(i+1)*nv+(j+1)%nv,(i+1)*nv+j))
-     F.extend([tuple(range(nv-1,-1,-1)),tuple((nu-1)*nv+j for j in range(nv))]);return mesh(P,F)
+     pts=np.array(pts,float);rads=np.array(rads,float);u=np.linspace(0,1,len(pts));t=np.linspace(0,1,nu);p=CubicSpline(u,pts,axis=0,bc_type='natural')(t);r=np.maximum(.001,CubicSpline(u,rads,bc_type='natural')(t))
+     i=np.arange(nu);v=p[np.minimum(i+1,nu-1)]-p[np.maximum(i-1,0)];v/=np.maximum(1e-8,np.linalg.norm(v,axis=1,keepdims=True));b=np.cross(v,[0.,1.,0.]);mask=np.linalg.norm(b,axis=1)<.08;b[mask]=np.cross(v[mask],[1.,0.,0.]);b/=np.maximum(1e-8,np.linalg.norm(b,axis=1,keepdims=True));q=np.cross(v,b);a=np.arange(nv)*2*np.pi/nv
+     P=p[:,None,:]+r[:,None,None]*(np.cos(a)[None,:,None]*b[:,None,:]+depth*np.sin(a)[None,:,None]*q[:,None,:]);return mesh(P.reshape(-1,3),nu,nv)
 
     def tube(pts,r,c,g=None):return actor(sweep_poly(pts,[r]*len(pts),max(20,len(pts)*5),12),c,g)
     def update(a,pts,r,nu=25,nv=20,depth=1.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth))
     def assembly():a=vtk.vtkAssembly();ren.AddActor(a);return a
-    body=assembly();head=assembly()
+    body=assembly();head=assembly();legs_group=assembly();legs=[]
     # Torso with continuous curved garment surface; front faces negative y.
     zv=np.array([1.30,1.43,1.8,2.15,2.55,2.8,3.02,3.12,3.20]); rx=np.array([.60,.66,.62,.61,.71,.79,.71,.46,.28]); ry=np.array([.34,.37,.34,.35,.38,.36,.32,.26,.22]);sx=CubicSpline(zv,rx);sy=CubicSpline(zv,ry)
     def torso(u,a):
@@ -81,8 +82,8 @@ def build(config):
     # waist and trousers
     ell((0,0,1.33),(.59,.34,.25),PANTS,body);ell((0,-.01,1.26),(.59,.35,.09),(.09,.075,.065),body);ell((0,-.357,1.26),(.09,.024,.055),(.57,.60,.59),body)
     for s in [-1,1]:
-     actor(sweep_poly([(s*.31,0,1.34),(s*.33,.015,.77),(s*.35,-.015,.20),(s*.36,-.02,.02)],[.31,.26,.20,.17],32,32,.98),PANTS,body)
-     ell((s*.36,-.10,-.07),(.22,.40,.13),(.12,.17,.22),body);ell((s*.36,-.12,-.14),(.23,.41,.06),(.72,.73,.70),body)
+     leg=actor(sweep_poly([(s*.31,0,1.34),(s*.33,.015,.77),(s*.35,-.015,.20),(s*.36,-.02,.02)],[.31,.26,.20,.17],32,32,.98),PANTS,legs_group if active else body)
+     shoe=ell((s*.36,-.10,-.07),(.22,.40,.13),(.12,.17,.22),legs_group if active else body);sole=ell((s*.36,-.12,-.14),(.23,.41,.06),(.72,.73,.70),legs_group if active else body);legs.append((leg,shoe,sole))
     ell((0,0,3.26),(.24,.22,.37),SK,body)
     # head in local coords z=0 around center. Sculpted front via gaussian nose and cheeks.
     head.SetOrigin(0,0,0)
@@ -137,29 +138,49 @@ def build(config):
 
     def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
     def pose(t):
+     state=sample(config['action'],config['seconds'],t) if active else None
      t=t*6/config['seconds']
      breath=.012*np.sin(2*np.pi*t/3.4);body.SetPosition(0,0,breath);body.SetOrientation(0,1.2*np.sin(t*1.1),2*np.sin(t*.7));head.SetPosition(0,0,3.79+breath);head.SetOrientation(1.5*np.sin(t*1.8),-3.2*np.sin(t*1.1),-8+6*smooth(t/1.8)-4*smooth((t-4.4)/1.1))
+     if state:
+      y=state['root_y'];drop=state['drop'];angle=state['lean'];rad=np.radians(angle);body.SetOrigin(0,0,1.34);body.SetPosition(0,y,-drop);body.SetOrientation(angle,0,0);legs_group.SetPosition(0,y,0);head.SetPosition(0,y-2.45*np.sin(rad),1.34-drop+2.45*np.cos(rad));head.SetOrientation(angle+state['head_pitch'],0,-5)
+      for i,side in enumerate((-1,1)):
+       leg,shoe,sole=legs[i];hip,kn,ank=map(np.array,state['legs'][side]);update(leg,[hip,hip*.55+kn*.45,kn,kn*.45+ank*.55,ank],[.30,.27,.235,.20,.17],32,30,.98);shoe.SetPosition(*(ank+[0,-.08,-.09]));sole.SetPosition(*(ank+[0,-.10,-.16]))
      blink=max(np.exp(-((t-1.1)/.078)**2),np.exp(-((t-4.3)/.075)**2));sm=(.15 if config['expression']=='neutral' else 1.)*smooth((t-.7)/1.2)*(1-.35*smooth((t-4.6)/1.0))
+     if state and config['action']=='knee_discomfort':sm*=1-state['discomfort']
+     pain=state['discomfort'] if state else 0.
      for g in E:g.SetScale(1,1,max(.035,1-.975*blink))
      for i,b in enumerate(B):b.SetPosition(0,0,.022*sm+.009*np.sin(t*2+i))
-     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+(.055+.026*sm)*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,[.012+.01*np.sin(np.pi*i/12) for i in range(13)],30,12)
-     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+(.06+.025*sm)*(abs(v)/.16)**1.6) for v in x];update(lower,pts2,[.007+.014*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+(.055+.026*sm-.105*pain)*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,[.012+.01*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+(.06+.025*sm-.105*pain)*(abs(v)/.16)**1.6) for v in x];update(lower,pts2,[.007+.014*np.sin(np.pi*i/12) for i in range(13)],30,12)
      for k,s in enumerate([-1,1]):
-      a,c,h,fs,ns,th,tn=arms[k];lift=smooth((t-.35-k*.45)/1.4)*(1-.70*smooth((t-4.1-k*.25)/1.45));lift*= {'idle':0.,'explain':1.,'present':float(s>0)}[config['action']];gesture=np.sin(3*t+k)*lift*.045
+      a,c,h,fs,ns,th,tn=arms[k];lift=smooth((t-.35-k*.45)/1.4)*(1-.70*smooth((t-4.1-k*.25)/1.45));lift*= {'idle':0.,'explain':1.,'present':float(s>0)}.get(config['action'],0.);gesture=np.sin(3*t+k)*lift*.045
       shoulder=np.array([s*.57,.015,2.83]);elbow=np.array([s*(.85+.16*lift),-.02-.15*lift,2.34+.03*lift]);wrist=np.array([s*(.91+.35*lift+gesture),-.10-.47*lift,1.83+1.02*lift]);
       # right hand lifted higher, left supports lower
       if s<0:wrist[2]-=.34*lift;wrist[0]+=.14*lift
+      if state:shoulder,elbow,wrist=map(np.array,state['arms'][s])
       center=[shoulder,shoulder*.52+elbow*.48,elbow,elbow*.48+wrist*.52,wrist];update(a,center,[.258,.247,.202,.178,.146],32,30,.94)
       direction=(wrist-elbow);direction/=np.linalg.norm(direction);update(c,[wrist-direction*.135,wrist-direction*.06,wrist+direction*.035],[.154,.157,.144],14,28,.96)
       h.SetPosition(*(wrist+direction*.015));# hand pose via local z oriented along forearm with wrist articulation
       # base palm vertical down when neutral, up and slightly outward during gesture; rotate about y
       h.SetOrientation(12+25*lift, s*(168-136*lift),s*(-10+17*lift));
+      if state:
+       # Align local hand axis with forearm, preserving a stable lateral palm axis.
+       z=direction; x=np.cross([0.,-1.,0.],z);x/=max(1e-9,np.linalg.norm(x));yy=np.cross(z,x);mat=vtk.vtkMatrix4x4()
+       for row in range(3):
+        for col,axis in enumerate((x,yy,z)):mat.SetElement(row,col,float(axis[row]))
+        mat.SetElement(row,3,float((wrist+direction*.015)[row]))
+       h.SetPosition(0,0,0);h.SetOrientation(0,0,0);h.SetUserMatrix(mat)
       flex=.32+.28*(.5+.5*np.sin(t*2.7+k))*(1-.6*lift)
       for j,(f,n) in enumerate(zip(fs,ns)):
-       xx=(-.105+j*.068);ln=[.18,.23,.216,.175][j];spread=(j-1.5)*.024*lift; bend=flex+(.11 if j==3 else 0);root=np.array([xx,-.002,.235]);mid=root+np.array([spread*.5,-bend*.045,ln*.48]);tip=mid+np.array([spread*.5,-bend*.095,ln*.46]);update(f,[root,root*.47+mid*.53,mid,tip],[.043,.039,.033,.023],22,16);n.SetPosition(*(tip+np.array([0,.019,-.025])));n.SetOrientation(-bend*38,0,0)
+       xx=(-.105+j*.068);ln=[.18,.23,.216,.175][j];spread=(j-1.5)*.024*lift; bend=flex+(.11 if j==3 else 0);bend=(bend*(1-state['pointing'])+(0.04 if j==0 else 1.9)*state['pointing']) if state and config['action']=='point' and s==1 else bend;root=np.array([xx,-.002,.235]);mid=root+np.array([spread*.5,-bend*.045,ln*.48]);tip=mid+np.array([spread*.5,-bend*.095,ln*.46]);
+       if state and config['action']=='point' and s==1:
+        ang=(0.04 if j==0 else 1.38)*state['pointing']+.24*(1-state['pointing']);mid=root+np.array([0,-ln*.48*np.sin(ang),ln*.48*np.cos(ang)]);tip=mid+np.array([0,-ln*.46*np.sin(ang*1.7),ln*.46*np.cos(ang*1.7)])
+       update(f,[root,root*.47+mid*.53,mid,tip],[.043,.039,.033,.023],22,16);n.SetPosition(*(tip+np.array([0,.019,-.025])));n.SetOrientation(-bend*38,0,0)
       sign=-1 if s>0 else 1;tr=np.array([sign*.10,-.005,.09]);tm=tr+np.array([sign*.085,-.024,.065]);tt=tm+np.array([sign*(.055+.03*lift),-.048,.072]);update(th,[tr,tm,tt],[.063,.047,.031],22,18);tn.SetPosition(*(tt+np.array([0,.02,-.015])));tn.SetOrientation(0,sign*42,0)
      cam.SetPosition(2.25+.45*np.cos(t*.55),-10,3.9);cam.SetFocalPoint(0,-.06,2.94)
      if config['camera']=='full':cam.SetParallelScale(2.65);cam.SetFocalPoint(0,0,2.22);cam.SetPosition(2.25+.45*np.cos(t*.55),-10,2.95)
+     if state:
+      y=state['root_y'];cam.SetPosition(7.3 if config['action'] in ('walk','limp') else 2.4,y-10,3.0 if config['camera']=='full' else 3.9);cam.SetFocalPoint(0,y,2.18 if config['camera']=='full' else 2.94)
 
     def frame(t):
      pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()

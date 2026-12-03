@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.2.0-dev
+# Anato Motion · 0.3.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -17,3 +17,6 @@ Solo composición prerenderizada con fondo fijo, no capas de video nativas de St
 
 ## Character Engine 0.2
 Para una animación de personaje nueva, usar `scripts/character.py PERFIL.json DIRECTORIO_NUEVO`. Consultar los perfiles sintéticos y `README.md`. Configurar cámara, acción, expresión, paleta, tamaño y duración. Mantener el R07 original intacto. La geometría es reutilizable y el motor crea instancias aisladas; no es un rig universal ni una biblioteca clínica completa. Preservar configuración, manifiesto, WebM, código del motor, geometría y puente en el proyecto privado. Añadir todos esos archivos a las dependencias de la escena en Anato Master. No confundir la aprobación de QA técnico con validación visual o anatómica.
+
+## Motion Engine 0.3
+Para caminar, marcha asimétrica, señalar o expresar molestia de rodilla, usar los perfiles `walk`, `limp`, `point`, `knee_discomfort` con el CLI de Character Engine. Recuperar también `models/motion_engine.py`. Mantener el código y todos los manifiestos privados al integrar la escena. Validar postura, manos, apoyo y encuadre visualmente; las acciones son aproximaciones cualitativas, no una simulación biomecánica ni una biblioteca clínica aprobada. Los perfiles de prueba son 480 x 480, 2 s, 24 FPS; el clip integrado es FHD. No sustituir recursos finales de alta calidad por perfiles de prueba. Sentarse, levantarse, colisiones e interacciones quedan pendientes.

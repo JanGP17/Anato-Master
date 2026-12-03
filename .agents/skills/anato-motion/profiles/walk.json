@@ -1,0 +1,8 @@
+{
+  "id": "walk",
+  "seconds": 2,
+  "size": 480,
+  "camera": "full",
+  "action": "walk",
+  "expression": "neutral"
+}
