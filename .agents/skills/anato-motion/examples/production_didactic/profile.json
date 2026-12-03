@@ -1,0 +1,42 @@
+{
+  "seconds": 14,
+  "character": {
+    "id": "motion-demo",
+    "palette": {
+      "jacket": "#326D75",
+      "pants": "#25384B"
+    }
+  },
+  "cues": [
+    {
+      "term": "cuádriceps",
+      "structure": "distal_quadriceps",
+      "frame": 136,
+      "end": 189
+    },
+    {
+      "term": "tendón cuadricipital",
+      "structure": "quadriceps_tendon",
+      "frame": 189,
+      "end": 236
+    },
+    {
+      "term": "patela",
+      "structure": "patella",
+      "frame": 236,
+      "end": 255
+    },
+    {
+      "term": "ligamento patelar",
+      "structure": "patellar_ligament",
+      "frame": 255,
+      "end": 304
+    },
+    {
+      "term": "tibia",
+      "structure": "tibia",
+      "frame": 304,
+      "end": 336
+    }
+  ]
+}

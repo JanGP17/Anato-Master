@@ -1,0 +1,43 @@
+{
+  "estado": "BLOQUEADO",
+  "tecnico": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "frames": 336,
+    "duration_s": 14.0,
+    "size_mb": 4.269,
+    "decode": "OK",
+    "pts": "OK",
+    "audio_codec": "aac",
+    "candidate_sha256": "69841860e512bb4449a92deaf4febc4d59346c9f961d5336a59bd12a580fdc15",
+    "input_sha256": "06e3b06443e2b3b4dea147061c83fd1d8a45a88351d9477bda30b5263c864695",
+    "nota_audio": "hash de pista AAC contra referencia; no certifica escucha ni igualdad PCM con narración"
+  },
+  "incumplimientos": [
+    "identidad no aprobada",
+    "C01: cue narrado sin validación auditiva: cuádriceps",
+    "C01: cue narrado sin validación auditiva: tendón cuadricipital",
+    "C01: cue narrado sin validación auditiva: patela",
+    "C01: cue narrado sin validación auditiva: ligamento patelar",
+    "C01: cue narrado sin validación auditiva: tibia",
+    "('Q01', None): PENDIENTE",
+    "('Q02', None): PENDIENTE",
+    "('Q03', None): PENDIENTE",
+    "('Q04', 'C01'): PENDIENTE",
+    "('Q05', 'C01'): PENDIENTE",
+    "('Q06', 'C01'): PENDIENTE",
+    "('Q07', 'C01'): PENDIENTE",
+    "('Q08', 'C01'): PENDIENTE",
+    "('Q09', 'C01'): PENDIENTE",
+    "('Q10', 'C01'): PENDIENTE",
+    "('Q11', 'C01'): PENDIENTE",
+    "('Q12', 'C01'): PENDIENTE",
+    "('Q13', 'C01'): PENDIENTE",
+    "('Q14', 'C01'): PENDIENTE",
+    "('Q15', None): PENDIENTE",
+    "('Q16', None): PENDIENTE",
+    "('Q17', None): PENDIENTE"
+  ],
+  "nota": "Validación automática de estructura, archivos, parámetros y presencia de evidencia; no certifica veracidad visual, anatómica, jurídica o auditiva. Cierre requiere aprobación explícita."
+}
