@@ -1,0 +1,166 @@
+"""R07 geometry refactored into an isolated procedural scene factory."""
+from types import SimpleNamespace
+
+
+def rgb(h):
+    return tuple(int(h[i:i+2],16)/255 for i in (1,3,5))
+
+
+def shade(c,*factors):
+    return tuple(x*f for x,f in zip(c,factors))
+
+
+def tint(c,amount):
+    return tuple(x+(1-x)*amount for x in c)
+
+
+def build(config):
+    import vtk
+    import numpy as np
+    from vtk.util.numpy_support import numpy_to_vtk,vtk_to_numpy
+    from scipy.interpolate import CubicSpline
+    N=config['size']
+    ren=vtk.vtkRenderer();ren.SetBackground(.10,.14,.20);ren.SetBackgroundAlpha(0)
+    win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.SetSize(N,N);win.AddRenderer(ren)
+    ren.AutomaticLightCreationOff()
+    for pos,col,intensity in [(( -4,-6,9),(1,.90,.83),.85),((5,-3,5),(.78,.88,1),.48),((1,4,7),(1,.91,.77),.65)]:
+     l=vtk.vtkLight();l.SetLightTypeToSceneLight();l.SetPosition(*pos);l.SetFocalPoint(0,0,3);l.SetColor(*col);l.SetIntensity(intensity);ren.AddLight(l)
+    SK, HAIR, J, DARK, GREEN, WHITE, PANTS = (rgb(config['palette'][k]) for k in ('skin','hair','jacket','trim','cuffs','shirt','pants')); LIP=shade(SK,.48,.31,.32)
+    actors=[]
+    def actor(poly,c,group=None,spec=.18):
+     m=vtk.vtkPolyDataMapper();m.SetInputData(poly);a=vtk.vtkActor();a.SetMapper(m);p=a.GetProperty();p.SetColor(*c);p.SetInterpolationToPhong();p.SetAmbient(.26);p.SetDiffuse(.76);p.SetSpecular(spec);p.SetSpecularPower(25);(group or ren).AddPart(a) if group else ren.AddActor(a);actors.append(a);return a
+
+    def mesh(P,F):
+     p=vtk.vtkPoints();p.SetData(numpy_to_vtk(np.asarray(P,dtype=np.float32),deep=True));cells=vtk.vtkCellArray();
+     for f in F: cells.InsertNextCell(len(f));[cells.InsertCellPoint(int(i)) for i in f]
+     poly=vtk.vtkPolyData();poly.SetPoints(p);poly.SetPolys(cells);norm=vtk.vtkPolyDataNormals();norm.SetInputData(poly);norm.SplittingOff();norm.ConsistencyOn();norm.AutoOrientNormalsOn();norm.Update();return norm.GetOutput()
+
+    def surf(fn,nu=56,nv=40):
+     P=[fn(i/(nu-1),2*np.pi*j/nv) for i in range(nu) for j in range(nv)];F=[]
+     for i in range(nu-1):
+      for j in range(nv):F.append((i*nv+j,i*nv+(j+1)%nv,(i+1)*nv+(j+1)%nv,(i+1)*nv+j))
+     F.extend([tuple(range(nv-1,-1,-1)),tuple((nu-1)*nv+j for j in range(nv))]);return mesh(P,F)
+
+    def ell(center,r,c,group=None,rot=None,spec=.17):
+     s=vtk.vtkSphereSource();s.SetRadius(1);s.SetThetaResolution(40);s.SetPhiResolution(30);s.Update();a=actor(s.GetOutput(),c,group,spec);a.SetPosition(*center);a.SetScale(*r)
+     if rot:a.SetOrientation(*rot)
+     return a
+
+    def sweep_poly(pts,rads,nu=25,nv=20,depth=1.):
+     pts=np.array(pts,float);rads=np.array(rads,float);u=np.linspace(0,1,len(pts));t=np.linspace(0,1,nu);p=CubicSpline(u,pts,axis=0,bc_type='natural')(t);r=np.maximum(.001,CubicSpline(u,rads,bc_type='natural')(t));P=[];F=[]
+     for i in range(nu):
+      v=p[min(i+1,nu-1)]-p[max(0,i-1)];v/=max(1e-8,np.linalg.norm(v));ref=np.array([0.,1.,0.]);b=np.cross(v,ref)
+      if np.linalg.norm(b)<.08:b=np.cross(v,[1.,0.,0.])
+      b/=np.linalg.norm(b);q=np.cross(v,b)
+      for j in range(nv):
+       a=2*np.pi*j/nv;P.append(p[i]+r[i]*(np.cos(a)*b+depth*np.sin(a)*q))
+     for i in range(nu-1):
+      for j in range(nv):F.append((i*nv+j,i*nv+(j+1)%nv,(i+1)*nv+(j+1)%nv,(i+1)*nv+j))
+     F.extend([tuple(range(nv-1,-1,-1)),tuple((nu-1)*nv+j for j in range(nv))]);return mesh(P,F)
+
+    def tube(pts,r,c,g=None):return actor(sweep_poly(pts,[r]*len(pts),max(20,len(pts)*5),12),c,g)
+    def update(a,pts,r,nu=25,nv=20,depth=1.):a.GetMapper().SetInputData(sweep_poly(pts,r,nu,nv,depth))
+    def assembly():a=vtk.vtkAssembly();ren.AddActor(a);return a
+    body=assembly();head=assembly()
+    # Torso with continuous curved garment surface; front faces negative y.
+    zv=np.array([1.30,1.43,1.8,2.15,2.55,2.8,3.02,3.12,3.20]); rx=np.array([.60,.66,.62,.61,.71,.79,.71,.46,.28]); ry=np.array([.34,.37,.34,.35,.38,.36,.32,.26,.22]);sx=CubicSpline(zv,rx);sy=CubicSpline(zv,ry)
+    def torso(u,a):
+     z=zv[0]+u*(zv[-1]-zv[0]);r=1+.008*np.cos(9*a+z*4)+.009*np.sin(5*a-z*8);return (sx(z)*np.cos(a)*r,sy(z)*np.sin(a)*r,z)
+    actor(surf(torso),J,body)
+    # Shirt visible in central opening as continuous sculpted inset surface.
+    def panel(u,a):
+     z=1.41+u*1.69; w=.15+.095*u; x=w*np.cos(a); y=-sy(z)*np.sqrt(max(.01,1-(x/sx(z))**2))-.018+.045*np.sin(a);return x,y,z
+    actor(surf(panel,40,36),WHITE,body)
+    for side in [-1,1]:
+     pts=[(side*(.15+.095*u),-sy(1.42+1.64*u)-.028,1.42+1.64*u) for u in np.linspace(0,1,12)];tube(pts,.018,DARK,body)
+     # collar softly folded
+     P=[(side*.20,-.23,3.19),(side*.39,-.20,3.10),(side*.43,-.33,2.94),(side*.29,-.40,2.83),(side*.22,-.39,2.98),(side*.14,-.27,3.13)]
+     # thick rounded collar with a smooth tapered sweep
+     actor(sweep_poly([(side*.20,-.22,3.17),(side*.32,-.29,3.06),(side*.37,-.35,2.89)],[.12,.115,.055],28,24,.45),DARK,body)
+     tube([(side*.34,-.32,1.76),(side*.43,-.31,1.86),(side*.50,-.28,1.97)],.022,DARK,body)
+    # waist and trousers
+    ell((0,0,1.33),(.59,.34,.25),PANTS,body);ell((0,-.01,1.26),(.59,.35,.09),(.09,.075,.065),body);ell((0,-.357,1.26),(.09,.024,.055),(.57,.60,.59),body)
+    for s in [-1,1]:
+     actor(sweep_poly([(s*.31,0,1.34),(s*.33,.015,.77),(s*.35,-.015,.20),(s*.36,-.02,.02)],[.31,.26,.20,.17],32,32,.98),PANTS,body)
+     ell((s*.36,-.10,-.07),(.22,.40,.13),(.12,.17,.22),body);ell((s*.36,-.12,-.14),(.23,.41,.06),(.72,.73,.70),body)
+    ell((0,0,3.26),(.24,.22,.37),SK,body)
+    # head in local coords z=0 around center. Sculpted front via gaussian nose and cheeks.
+    head.SetOrigin(0,0,0)
+    def face(u,a):
+     t=np.pi*u; z=.79*np.cos(t);x=.60*np.sin(t)*np.cos(a);y=.49*np.sin(t)*np.sin(a);front=max(0.,-np.sin(a))**8
+     # jaw slightly narrower, forehead broad
+     x*=.88+.14*np.exp(-((z-.13)/.46)**2); y-=front*(.15*np.exp(-(x/.13)**2-((z+.01)/.20)**2)+.075*np.exp(-(x/.20)**2-((z+.33)/.20)**2)+.042*np.exp(-((abs(x)-.30)/.14)**2-((z+.10)/.19)**2));return x,y,z
+    actor(surf(face,75,72),SK,head,.23)
+    # ears, inner cartilage and nasal tip integrated visually
+    for s in [-1,1]:
+     ell((s*.55,-.015,-.02),(.14,.105,.20),SK,head,rot=(0,s*12,0));ell((s*.61,-.079,-.025),(.073,.034,.125),shade(SK,.72,.58,.57),head)
+    ell((0,-.548,-.055),(.125,.104,.104),SK,head)
+    for s in [-1,1]:ell((s*.072,-.604,-.102),(.023,.013,.013),shade(SK,.30,.21,.23),head)
+    # hair cap with asymmetric hairline, raised quiff
+    # angular a=-pi/2 front. cap t varies with direction
+    def hair(u,a):
+     front=max(0.,-np.sin(a)); side=abs(np.cos(a)); limit=1.92-.89*front**3-.29*side; t=.002+u*limit; x=.626*np.sin(t)*np.cos(a);y=.525*np.sin(t)*np.sin(a)+.035;z=.81*np.cos(t)+.035;z+=.16*np.exp(-((x-.15)/.42)**2-((y+.21)/.35)**2)*np.sin(t+.35);return x,y,z
+    actor(surf(hair,60,72),HAIR,head,.29)
+    ell((.12,-.24,.68),(.48,.30,.20),HAIR,head,rot=(3,-15,-10),spec=.28)
+    # strands as broad sculpted ribbons (subtle)
+    for i in range(5):
+     x=-.26+i*.105;tube([(x,-.41,.63),(x+.11,-.47,.73),(x+.24,-.35,.81),(x+.29,-.19,.79)],.018,tint(HAIR,.045),head)
+    # eyes: globes, iris, pupil, highlights in local groups, independent blink
+    E=[];B=[]
+    for s in [-1,1]:
+     g=vtk.vtkAssembly();head.AddPart(g);g.SetPosition(s*.235,-.451,.16)
+     ell((0,0,0),(.117,.053,.142),(.95,.94,.87),g)
+     ell((-.013,-.049,.003),(.067,.021,.092),(.22,.12,.065),g);ell((-.013,-.067,.003),(.043,.012,.064),(.023,.018,.017),g);ell((-.034,-.079,.039),(.017,.006,.020),(1,1,.98),g);ell((.005,-.079,-.022),(.008,.004,.010),(.9,.9,.87),g)
+     E.append(g)
+     # lids follow curved eye socket; upper dark lash rim
+     tube([(s*.235+x,-.485-.022*np.cos(x/.12),.16+.135*np.sqrt(max(0,1-(x/.125)**2))) for x in np.linspace(-.122,.122,10)],.014,shade(SK,.44,.31,.30),head)
+     b=tube([(s*.235+x,-.44-.037*np.cos(x/.14),.37+.045*np.cos(x/.15*1.57)+s*x*.06) for x in np.linspace(-.15,.15,12)],.033,HAIR,head);B.append(b)
+    # cheek dimples, lips; animated smile via dynamic curve
+    mouth=tube([(-.16,-.48,-.32),(0,-.525,-.35),(.16,-.48,-.32)],.021,LIP,head)
+    lower=tube([(-.13,-.48,-.35),(0,-.53,-.38),(.13,-.48,-.35)],.022,shade(SK,.81,.60,.63),head)
+    # continuous arm geometry and hands. hand axes local: x across palm, y depth, z toward fingertips.
+    arms=[]
+    for s in [-1,1]:
+     a=actor(sweep_poly([(s*.65,0,2.86),(s*.90,0,2.34),(s*.95,-.05,1.84)],[.26,.20,.15]),J,body)
+     cuff=actor(sweep_poly([(s*.95,-.05,1.84),(s*.95,-.06,1.70)],[.16,.15]),GREEN,body)
+     h=vtk.vtkAssembly();body.AddPart(h)
+     ell((0,0,.12),(.137,.081,.18),SK,h);ell((s*.072,-.015,.13),(.073,.070,.115),SK,h)
+     fingers=[];nails=[]
+     for j in range(4):
+      f=actor(sweep_poly([(0,0,0),(0,0,.1),(0,0,.2)],[.044,.037,.025]),SK,h);fingers.append(f)
+      nail=ell((0,0,.2),(.026,.008,.043),tint(SK,.48),h,spec=.35);nails.append(nail)
+     thumb=actor(sweep_poly([(0,0,0),(.1,0,.1),(.15,0,.2)],[.061,.05,.033]),SK,h)
+     tn=ell((0,0,.2),(.027,.009,.037),tint(SK,.48),h)
+     arms.append((a,cuff,h,fingers,nails,thumb,tn))
+    # Camera: waist-up, close enough to inspect fingers and face, 3/4 view
+    cam=ren.GetActiveCamera();cam.ParallelProjectionOn();cam.SetParallelScale(1.92);cam.SetFocalPoint(0,0,2.91);cam.SetPosition(2.9,-10,4.05);cam.SetViewUp(0,0,1)
+
+    def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
+    def pose(t):
+     t=t*6/config['seconds']
+     breath=.012*np.sin(2*np.pi*t/3.4);body.SetPosition(0,0,breath);body.SetOrientation(0,1.2*np.sin(t*1.1),2*np.sin(t*.7));head.SetPosition(0,0,3.79+breath);head.SetOrientation(1.5*np.sin(t*1.8),-3.2*np.sin(t*1.1),-8+6*smooth(t/1.8)-4*smooth((t-4.4)/1.1))
+     blink=max(np.exp(-((t-1.1)/.078)**2),np.exp(-((t-4.3)/.075)**2));sm=(.15 if config['expression']=='neutral' else 1.)*smooth((t-.7)/1.2)*(1-.35*smooth((t-4.6)/1.0))
+     for g in E:g.SetScale(1,1,max(.035,1-.975*blink))
+     for i,b in enumerate(B):b.SetPosition(0,0,.022*sm+.009*np.sin(t*2+i))
+     x=np.linspace(-.16,.16,13);pts=[(v,-.492-.052*(1-(v/.17)**2),-.345+(.055+.026*sm)*(abs(v)/.16)**1.6) for v in x];update(mouth,pts,[.012+.01*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     pts2=[(v,-.493-.052*(1-(v/.17)**2),-.366+(.06+.025*sm)*(abs(v)/.16)**1.6) for v in x];update(lower,pts2,[.007+.014*np.sin(np.pi*i/12) for i in range(13)],30,12)
+     for k,s in enumerate([-1,1]):
+      a,c,h,fs,ns,th,tn=arms[k];lift=smooth((t-.35-k*.45)/1.4)*(1-.70*smooth((t-4.1-k*.25)/1.45));lift*= {'idle':0.,'explain':1.,'present':float(s>0)}[config['action']];gesture=np.sin(3*t+k)*lift*.045
+      shoulder=np.array([s*.57,.015,2.83]);elbow=np.array([s*(.85+.16*lift),-.02-.15*lift,2.34+.03*lift]);wrist=np.array([s*(.91+.35*lift+gesture),-.10-.47*lift,1.83+1.02*lift]);
+      # right hand lifted higher, left supports lower
+      if s<0:wrist[2]-=.34*lift;wrist[0]+=.14*lift
+      center=[shoulder,shoulder*.52+elbow*.48,elbow,elbow*.48+wrist*.52,wrist];update(a,center,[.258,.247,.202,.178,.146],32,30,.94)
+      direction=(wrist-elbow);direction/=np.linalg.norm(direction);update(c,[wrist-direction*.135,wrist-direction*.06,wrist+direction*.035],[.154,.157,.144],14,28,.96)
+      h.SetPosition(*(wrist+direction*.015));# hand pose via local z oriented along forearm with wrist articulation
+      # base palm vertical down when neutral, up and slightly outward during gesture; rotate about y
+      h.SetOrientation(12+25*lift, s*(168-136*lift),s*(-10+17*lift));
+      flex=.32+.28*(.5+.5*np.sin(t*2.7+k))*(1-.6*lift)
+      for j,(f,n) in enumerate(zip(fs,ns)):
+       xx=(-.105+j*.068);ln=[.18,.23,.216,.175][j];spread=(j-1.5)*.024*lift; bend=flex+(.11 if j==3 else 0);root=np.array([xx,-.002,.235]);mid=root+np.array([spread*.5,-bend*.045,ln*.48]);tip=mid+np.array([spread*.5,-bend*.095,ln*.46]);update(f,[root,root*.47+mid*.53,mid,tip],[.043,.039,.033,.023],22,16);n.SetPosition(*(tip+np.array([0,.019,-.025])));n.SetOrientation(-bend*38,0,0)
+      sign=-1 if s>0 else 1;tr=np.array([sign*.10,-.005,.09]);tm=tr+np.array([sign*.085,-.024,.065]);tt=tm+np.array([sign*(.055+.03*lift),-.048,.072]);update(th,[tr,tm,tt],[.063,.047,.031],22,18);tn.SetPosition(*(tt+np.array([0,.02,-.015])));tn.SetOrientation(0,sign*42,0)
+     cam.SetPosition(2.25+.45*np.cos(t*.55),-10,3.9);cam.SetFocalPoint(0,-.06,2.94)
+     if config['camera']=='full':cam.SetParallelScale(2.65);cam.SetFocalPoint(0,0,2.22);cam.SetPosition(2.25+.45*np.cos(t*.55),-10,2.95)
+
+    def frame(t):
+     pose(t);win.Render();f=vtk.vtkWindowToImageFilter();f.SetInput(win);f.SetInputBufferTypeToRGBA();f.ReadFrontBufferOff();f.Update();return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(N,N,4)[::-1].copy()
+    return SimpleNamespace(frame=frame, pose=pose, close=win.Finalize, renderer=ren, window=win)

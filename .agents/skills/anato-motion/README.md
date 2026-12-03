@@ -1,4 +1,4 @@
-# Anato Motion 0.1.0-dev
+# Anato Motion 0.2.0-dev
 
 Skill independiente dentro del repositorio de Anato Master. Ejecutable localmente, sin Codex, Remotion ni servicios generativos. El núcleo de composición requiere Python >=3.10 y FFmpeg/FFprobe con libvpx-vp9 y libx264. El prototipo de personaje R07 añade VTK, NumPy, SciPy, Pillow y un contexto OpenGL offscreen funcional.
 
@@ -26,3 +26,15 @@ python scripts/bridge.py /ruta/proyecto /ruta/spec.json
 La salida `clips/M01_motion.mp4` es una escena sin audio prerenderizada, compatible con el contrato de clips de Anato Master. `evidencias/M01_motion.json` contiene hashes y los objetos `recurso` y `escena` propuestos; comprobarlos y vincularlos a `recursos.json` y `escenas.json`, respetando IDs existentes, dependencias, cues y revisión. No se alteran manifiestos ni se certifica QA. Rechaza proyectos cerrados, candidatos existentes, QA existente, rutas externas, derechos no autorizados, duración incorrecta y falta de transparencia. No reutilizar bancos particulares de otros clientes.
 
 Fases futuras: API de acciones y rig reutilizable, expresiones y manos, cuerpo y ropa, biblioteca de acciones clínicas, escenarios y anatomía, composiciones con fondos dinámicos y capas nativas. No están implementadas en esta versión.
+
+## Character Engine 0.2
+
+```bash
+python scripts/character.py profiles/presenter.json demo/presenter_nuevo
+python scripts/character.py profiles/patient.json demo/patient_nuevo
+ANATO_TEST_VTK=1 python -m unittest discover -s tests -v
+```
+
+Los perfiles admiten `id`, `seconds` (2–12, entero), `size` (480/540/720/900/1080), `camera` (`waist`, `full`), `action` (`idle`, `explain`, `present`), `expression` (`neutral`, `friendly`) y `palette` (`skin`, `hair`, `jacket`, `trim`, `cuffs`, `shirt`, `pants`; #RRGGBB). Los valores omitidos reciben defaults. Las acciones derivan de la animación R07, escalada temporalmente a la duración solicitada; no hay locomoción ni IK. Se crea un directorio nuevo con WebM, tres muestras y manifiesto con configuración efectiva y SHA-256 del video y código. Se verifican FPS, duración exacta, PTS y alfa efectivo de cada frame. No hay escritura al importar. La geometría se crea una vez por instancia y puede renderizarse en cualquier instante; no cambia las geometrías del R07 conservado.
+
+Para integrar, copiar el WebM, ambos archivos de código, el perfil y manifiesto; usar `bridge.py` con el código de geometría como `code`. Tras revisar su informe, añadir el perfil, manifiesto, CLI y copia del puente a las dependencias de escena para que el hash de Anato Master cubra toda la receta. Mantener el material privado fuera de GitHub. El puente sigue limitado a fondo fijo. La paleta no cambia morfología; el rostro y manos conservan límites del modelo R07. Las pruebas VTK son optativas y requieren contexto offscreen; las demás no requieren VTK.

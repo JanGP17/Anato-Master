@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.1.0-dev
+# Anato Motion · 0.2.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -14,3 +14,6 @@ Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conse
 
 ## Límites de 0.1.0-dev
 Solo composición prerenderizada con fondo fijo, no capas de video nativas de Studio ni biblioteca clínica automatizada. El modelo R07 es experimental, no una certificación de anatomía ni de biomecánica. No publicar datos ni recursos privados de clientes. No promover a estable sin CI y producción real aprobada.
+
+## Character Engine 0.2
+Para una animación de personaje nueva, usar `scripts/character.py PERFIL.json DIRECTORIO_NUEVO`. Consultar los perfiles sintéticos y `README.md`. Configurar cámara, acción, expresión, paleta, tamaño y duración. Mantener el R07 original intacto. La geometría es reutilizable y el motor crea instancias aisladas; no es un rig universal ni una biblioteca clínica completa. Preservar configuración, manifiesto, WebM, código del motor, geometría y puente en el proyecto privado. Añadir todos esos archivos a las dependencias de la escena en Anato Master. No confundir la aprobación de QA técnico con validación visual o anatómica.
