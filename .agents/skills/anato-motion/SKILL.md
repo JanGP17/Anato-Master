@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.12.0-dev
+# Anato Motion · 0.13.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -48,3 +48,15 @@ Usar `detail: "portrait"` solo como opción experimental autorizada. Leer la sec
 
 ## Body Engine v0.12.0-dev
 Para un personaje aislado con prendas de superficie continua utilizar el perfil optativo `detail: "tailored"`, según `README.md`. Conserva geometría de cabeza y manos de `portrait`, fusiona torso/mangas y pelvis/piernas mediante campos implícitos dependientes de pose, y añade calzado con detalles geométricos. Mantener `classic` como valor por defecto y conservar perfiles anteriores. Ejecutar pruebas, revisar las uniones visibles, registrar todos los archivos fuente incluido `body_engine.py` y verificar alfa y PTS antes de componer mediante `bridge.py`. No declarar colisión física, ropa físicamente simulada ni validación clínica. No cambiar proyectos aprobados ni activar este perfil automáticamente en interacciones o escenas cinematográficas.
+
+## Material Engine 0.13 (experimental, optativo)
+
+Usar `material: "studio"` junto a cualquier perfil de personaje existente. El valor predeterminado `original` conserva el sombreado histórico. Los perfiles `profiles/material_original.json` y `profiles/material_studio.json` comparan la misma malla `tailored`, pose, paleta y cámara. `models/material_engine.py` aplica patrones procedurales GLSL en coordenadas locales de la malla, reflejos Phong diferenciados y una iluminación de tres puntos en el renderizador aislado. No utiliza imágenes externas, mapas UV, PBR, normal maps ni simulación de sombras físicas. Las superficies que se regeneran al animar pueden mostrar desplazamiento del patrón; inspeccionar el clip completo. El motor compartido conserva sus luces de escenario. La clasificación se basa en coincidencia exacta de colores de la paleta; usar colores distintos para materiales distintos. Se conservan la geometría y las poses. El canal alfa no se modifica deliberadamente. Mantener todos los módulos dependientes y el perfil en el respaldo.
+
+```bash
+python scripts/character.py profiles/material_original.json salida_original
+python scripts/character.py profiles/material_studio.json salida_studio
+python scripts/demo_material.py salida_original/personaje.webm salida_studio/personaje.webm comparativa.mp4 --frames 48
+```
+
+Pruebas: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -v` con VTK y OpenGL operativos. No declarar acabado fotorrealista, certificación física o validación clínica.

@@ -22,6 +22,8 @@ def build(config, shared=None):
     from motion_engine import ACTIONS, sample
     from expression_engine import sample_expression
     N=config['size']; active=config['action'] in ACTIONS
+    studio_material=config.get('material','original')=='studio'
+    if studio_material: from material_engine import apply, category, studio_lights
     tailored=config.get('detail')=='tailored'
     portrait=config.get('detail') in ('portrait','tailored')
     if tailored: from body_engine import jacket_mesh, pants_mesh, shoe_point
@@ -34,13 +36,19 @@ def build(config, shared=None):
      ren.AutomaticLightCreationOff()
      for pos,col,intensity in [(( -4,-6,9),(1,.90,.83),.85),((5,-3,5),(.78,.88,1),.48),((1,4,7),(1,.91,.77),.65)]:
       l=vtk.vtkLight();l.SetLightTypeToSceneLight();l.SetPosition(*pos);l.SetFocalPoint(0,0,3);l.SetColor(*col);l.SetIntensity(intensity);ren.AddLight(l)
+     if studio_material:studio_lights(ren)
     else:
      ren,win=shared
     root=vtk.vtkAssembly();ren.AddActor(root)
     SK, HAIR, J, DARK, GREEN, WHITE, PANTS = (rgb(config['palette'][k]) for k in ('skin','hair','jacket','trim','cuffs','shirt','pants')); LIP=shade(SK,.48,.31,.32)
     actors=[]
+    material_palette=dict(skin=SK,hair=HAIR,jacket=J,pants=PANTS,shirt=WHITE,cuffs=GREEN)
     def actor(poly,c,group=None,spec=.18):
-     m=vtk.vtkPolyDataMapper();m.SetInputData(poly);a=vtk.vtkActor();a.SetMapper(m);p=a.GetProperty();p.SetColor(*c);p.SetInterpolationToPhong();p.SetAmbient(.26);p.SetDiffuse(.76);p.SetSpecular(spec);p.SetSpecularPower(25);(group if group is not None else root).AddPart(a);actors.append(a);return a
+     m=vtk.vtkPolyDataMapper();m.SetInputData(poly);a=vtk.vtkActor();a.SetMapper(m);p=a.GetProperty();p.SetColor(*c);p.SetInterpolationToPhong();p.SetAmbient(.26);p.SetDiffuse(.76);p.SetSpecular(spec);p.SetSpecularPower(25);(group if group is not None else root).AddPart(a);actors.append(a)
+     if studio_material:
+      kind=category(c,material_palette)
+      if kind:apply(a,kind)
+     return a
 
     topology_cache={}
     def topology(nu,nv):
@@ -142,7 +150,7 @@ def build(config, shared=None):
       y+=front*.026*np.exp(-((abs(x)-.235)/.14)**2-((z-.16)/.125)**2)
      return x,y,z
     face_actor=actor(surf(face_point,120,112) if portrait else (surf(face,100,96) if detail else surf(face,75,72)),SK,head,.10 if portrait else (.13 if detail else .23))
-    if portrait:face_actor.GetProperty().SetAmbient(.44);face_actor.GetProperty().SetDiffuse(.66)
+    if portrait and not studio_material:face_actor.GetProperty().SetAmbient(.44);face_actor.GetProperty().SetDiffuse(.66)
     # ears, inner cartilage and nasal tip integrated visually
     for s in [-1,1]:
      ell((s*.55,-.015,-.02),(.14,.105,.20),SK,head,rot=(0,s*12,0));ell((s*.61,-.079,-.025),(.073,.034,.125),shade(SK,.72,.58,.57),head)
