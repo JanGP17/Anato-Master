@@ -23,3 +23,11 @@ python -m unittest discover -s tests -p test_asset_engine.py -v
 ```
 
 Four synthetic numerical tests passed locally, including 241 instants of movement. No licensed realistic mesh has yet been imported or visually approved. The feature does not replace the existing procedural character engine, nor does it claim realistic characters. The next acceptance milestone is an actual mapped, licensed human model and rendered animation. No dependencies on Anato Master for the NumPy engine.
+
+## Render
+
+```sh
+python scripts/production_asset.py exported_character/mesh.npz exported_character/asset.json demo/imported --size 720
+```
+
+The renderer uses vertex RGB, VTK, and FFmpeg with verified transparent WebM (240 frames, 24 FPS). The local synthetic triangle fixture completed the full export; this validates the pipeline only, not the appearance or motion quality of a human model. Candidate for the first real integration: MPFB (https://extensions.blender.org/add-ons/mpfb/), with core assets under CC0 (https://www.makehumancommunity.org/about/license.html). Third-party clothing, hair and assets must be reviewed separately. The add-on is not yet installed or tested in this environment.
