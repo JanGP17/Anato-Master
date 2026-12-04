@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.30.0-dev
+# Anato Motion · 0.30.1-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -97,3 +97,7 @@ Use `python scripts/production_composition.py SALIDA_NUEVA --size 480` for the t
 ## Character Asset Engine v0.30 (experimental, opt-in)
 
 The independent asset engine separates mesh appearance from v0.29 motion. Use the NPZ + provenance contract in `examples/character_assets/README.md`, the optional Blender exporter, and `python scripts/production_asset.py MESH MANIFEST NEW_OUTPUT`. Four numerical tests and a synthetic 240-frame alpha clip passed locally. No real human mesh, Blender exporter runtime, textures, facial rig or exact foot contact has been validated. MPFB is a candidate, not an installed dependency. Preserve prior procedural modes and verify each real asset, license, visual movement and clip before optional Anato Master integration.
+
+## MakeHuman integration v0.30.1 (experimental, opt-in)
+
+Use `scripts/import_makehuman.py` with the pinned official CC0 data described in `examples/makehuman/README.md`. This converter maps the actual hm08 body and source joint/weight data to the existing asset engine; it does not require Blender. The preview has a uniform neutral tint and no modeled clothes, hair or textures; only the reduced limb/core rig is supported. Check the real model render and motion visually before promoting. Anato Master and previous modes remain unchanged.
