@@ -1,0 +1,59 @@
+name: Anato Motion MakeHuman v0.30.1
+on:
+  push:
+    branches: [anato-motion-v0301]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  human-asset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: .agents/skills/anato-motion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install renderer and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb xauth libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri fonts-dejavu-core
+          python -m pip install -r ../anato-master/requirements.txt
+          python -m pip install 'numpy>=1.24,<3' 'scipy>=1.10,<2' 'vtk>=9.3,<10' 'Pillow>=10,<13' 'CairoSVG>=2.7,<3'
+      - name: Fetch pinned CC0 upstream assets
+        run: |
+          set -euo pipefail
+          mkdir -p demo/upstream
+          base=https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          curl -fL --retry 3 "$base/makehuman/data/3dobjs/base.obj" -o demo/upstream/base.obj
+          curl -fL --retry 3 "$base/makehuman/data/rigs/default.mhskel" -o demo/upstream/default.mhskel
+          curl -fL --retry 3 "$base/makehuman/data/rigs/default_weights.mhw" -o demo/upstream/default_weights.mhw
+          curl -fL --retry 3 "$base/LICENSE.ASSETS.md" -o demo/upstream/LICENSE.ASSETS.md
+          grep -q 'CC0' demo/upstream/base.obj
+          grep -q 'CC0 1.0' demo/upstream/LICENSE.ASSETS.md
+      - name: Validate importer and real source model
+        run: ANATO_MAKEHUMAN_DATA=demo/upstream python -m unittest discover -s tests -p test_makehuman_import.py -v
+      - name: Verify asset and composition regression
+        run: |
+          python -m unittest discover -s tests -p test_asset_engine.py -v
+          ANATO_TEST_VTK=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python -m unittest discover -s tests -p test_composition_engine.py -v
+      - name: Convert actual model and render transparent motion preview
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python scripts/import_makehuman.py demo/upstream/base.obj demo/upstream/default.mhskel demo/upstream/default_weights.mhw demo/human_asset
+          xvfb-run -a python scripts/production_asset.py demo/human_asset/mesh.npz demo/human_asset/asset.json demo/human_render --size 720
+          ffmpeg -v error -c:v libvpx-vp9 -i demo/human_render/character.webm -vf "fps=1/2,scale=480:480,tile=5x1" -frames:v 1 demo/human_render/contact_sheet.png
+          cp demo/upstream/LICENSE.ASSETS.md demo/human_asset/
+      - name: Upload character, provenance and verified preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: anato-motion-v0301-human
+          path: |
+            .agents/skills/anato-motion/demo/human_asset/
+            .agents/skills/anato-motion/demo/human_render/
+          if-no-files-found: error
+          retention-days: 14
