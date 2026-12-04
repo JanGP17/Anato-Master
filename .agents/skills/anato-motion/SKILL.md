@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.17.0-dev
+# Anato Motion · 0.25.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -73,3 +73,7 @@ Para un escenario refinado, usar `scripts/environment_studio.py` con uno de los 
 ## Anatomy Engine Studio v0.17
 Modelo didáctico opcional `detail: studio` de rodilla. El modelo anterior permanece intacto en `models/anatomy_engine.py`. Ejecutar `python scripts/anatomy_studio.py profiles/anatomy_studio_v017.json DIRECTORIO_NUEVO` para generar 96 fotogramas a 1920×1080 nativos, 24 FPS; `--preview` reduce la resolución nativa a 960×540. Para comparación, utilizar `profiles/anatomy_classic_v017.json`, con la misma cámara, iluminación y timeline. El modo Studio contiene 13 estructuras/grupos independientes, incluyendo colaterales medial y lateral y volumen distal del cuádriceps, refinamiento de huesos y meniscos redondeados con cuernos afinados. Los extremos de las fibras se actualizan con la transformación rígida tibial. No modela raíces meniscales, cartílago articular independiente, cápsula completa, inserciones métricas, contracción muscular ni contacto físico; no se certifica anatomía, biomecánica ni diagnóstico. Las referencias generales (no mallas copiadas) se registran en el manifiesto del render: https://www.ncbi.nlm.nih.gov/books/NBK500017/, https://www.ncbi.nlm.nih.gov/books/NBK570163/, https://pmc.ncbi.nlm.nih.gov/articles/PMC9463428/. Revisar visualmente cada escena y validar anatomía con fuentes pertinentes antes de usarla en producción clínica. Para Anato Master, vincular el clip prerenderizado FHD como escena de una revisión abierta con sus dependencias, inventario y manifiesto; no modificar el guion ni QA.
 Pruebas locales: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -p test_anatomy_detail.py -v` (5 aprobadas); suite general sin VTK: 70 ejecutadas, 50 aprobadas, 20 omitidas. Dos clips FHD nativos de 96 fotogramas y comparativa FHD de 96 fotogramas decodificados. El orquestador completo no se ejecutó en esta fase.
+
+## Layer Reveal Engine v0.25 (experimental)
+
+Use `python scripts/production_layer_reveal.py SALIDA_NUEVA` for the reversible five-layer demonstration; consult `examples/production_layer_reveal/README.md`. `--fhd` enables native FHD; `--opacity LAYER=VALUE` is repeatable for independent visibility. Preserve v0.24 and all previous modes. The superficial layers are schematic moving garment proxies, not segmented tissues; the deeper anatomy remains qualitative. Validate render, anatomy, registration and complete decoding before linking as a prerendered scene in an open Anato Master revision. Do not declare production approval on the basis of tests alone. Retain the source, manifest, frames and clip. No changes to client projects.
