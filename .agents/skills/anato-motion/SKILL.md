@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.25.0-dev
+# Anato Motion · 0.26.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -77,3 +77,7 @@ Pruebas locales: `ANATO_TEST_VTK=1 python -m unittest discover -s tests -p test_
 ## Layer Reveal Engine v0.25 (experimental)
 
 Use `python scripts/production_layer_reveal.py SALIDA_NUEVA` for the reversible five-layer demonstration; consult `examples/production_layer_reveal/README.md`. `--fhd` enables native FHD; `--opacity LAYER=VALUE` is repeatable for independent visibility. Preserve v0.24 and all previous modes. The superficial layers are schematic moving garment proxies, not segmented tissues; the deeper anatomy remains qualitative. Validate render, anatomy, registration and complete decoding before linking as a prerendered scene in an open Anato Master revision. Do not declare production approval on the basis of tests alone. Retain the source, manifest, frames and clip. No changes to client projects.
+
+## Surface Engine v0.26 (experimental, opt-in)
+
+Use `python scripts/production_surface_reveal.py SALIDA_NUEVA` for the six-layer demonstration; see `examples/production_surface_reveal/README.md`. The superficial layers are closed, schematic garment-derived shells with model-unit depths, not segmented tissues. Preserve v0.25 and all earlier modes. The default is native 720p, FHD output; `--fhd` selects native FHD. Validate each render and its anatomical accuracy before registering it in a new Anato Master revision; no automatic integration or claims of clinical validation. Keep code, manifest, and evidence with the project.
