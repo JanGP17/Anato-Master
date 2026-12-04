@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.29.0-dev
+# Anato Motion · 0.30.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -93,3 +93,7 @@ Anato Motion remains an autonomous motion module with Anato Master as an optiona
 ## Motion Composition Engine v0.29 (experimental, opt-in)
 
 Use `python scripts/production_composition.py SALIDA_NUEVA --size 480` for the ten-second walk-pause-turn-gesture sequence. See `examples/production_composition/README.md`. The independent controller reuses v0.28 IK and explicit world-space ankle targets. The fixed timeline is a prototype, not arbitrary scene composition, collision physics, dynamic balance or a photorealistic rig. Verify complete alpha render and visual naturalness before optional integration. Preserve prior modes and client projects.
+
+## Character Asset Engine v0.30 (experimental, opt-in)
+
+The independent asset engine separates mesh appearance from v0.29 motion. Use the NPZ + provenance contract in `examples/character_assets/README.md`, the optional Blender exporter, and `python scripts/production_asset.py MESH MANIFEST NEW_OUTPUT`. Four numerical tests and a synthetic 240-frame alpha clip passed locally. No real human mesh, Blender exporter runtime, textures, facial rig or exact foot contact has been validated. MPFB is a candidate, not an installed dependency. Preserve prior procedural modes and verify each real asset, license, visual movement and clip before optional Anato Master integration.
