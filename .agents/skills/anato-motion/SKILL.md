@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.27.0-dev
+# Anato Motion · 0.28.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -85,3 +85,7 @@ Use `python scripts/production_surface_reveal.py SALIDA_NUEVA` for the six-layer
 ## Dissection Engine v0.27 (experimental, opt-in)
 
 Use `python scripts/production_dissection.py SALIDA_NUEVA` for the reversible exploded teaching view; see `examples/production_dissection/README.md`. The variable aperture cuts the garment patch; superficial shells separate laterally while deeper anatomy stays registered. This is schematic geometry, not surgical dissection or clinically validated segmentation. Preserve earlier engines; validate the entire render, anatomy and integration before use in client scenes. Keep code, manifest and evidence with each project.
+
+## General-purpose Rig Engine v0.28 (experimental, opt-in)
+
+Anato Motion remains an autonomous motion module with Anato Master as an optional consumer. Prior anatomical features remain available but are not the current development focus. Use `python scripts/production_rig.py SALIDA_NUEVA --size 480` to render the in-place gesture demonstration; see `examples/production_rig/README.md`. The two-link IK solver is renderer-independent, and the legacy adapter preserves the existing character pipeline. This is stylized procedural geometry, not a skinned production rig, photorealistic human, contact simulation or speech animation. Verify the full transparent clip and inspect movement before optional integration via the existing bridge.
