@@ -1,0 +1,52 @@
+name: Anato Motion VTK v0.27
+on:
+  push:
+    branches: [anato-motion-v027]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install software renderer and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core xvfb xauth libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri
+          python -m pip install -r .agents/skills/anato-master/requirements.txt
+          python -m pip install 'numpy>=1.24,<3' 'scipy>=1.10,<2' 'vtk>=9.3,<10' 'Pillow>=10,<13' 'CairoSVG>=2.7,<3'
+      - name: Verify layer reveal with VTK
+        working-directory: .agents/skills/anato-motion
+        env:
+          ANATO_TEST_VTK: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a python -m unittest discover -s tests -p test_dissection_engine.py -v
+      - name: Verify v0.25 regression
+        working-directory: .agents/skills/anato-motion
+        env:
+          ANATO_TEST_VTK: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a python -m unittest discover -s tests -p test_layer_reveal.py -v
+      - name: Verify v0.26 regression
+        working-directory: .agents/skills/anato-motion
+        env:
+          ANATO_TEST_VTK: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a python -m unittest discover -s tests -p test_surface_engine.py -v
+      - name: Render and decode demo
+        working-directory: .agents/skills/anato-motion
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a python scripts/production_dissection.py demo/dissection
+      - name: Upload verified demo and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: anato-motion-v027-demo
+          path: .agents/skills/anato-motion/demo/dissection/
+          if-no-files-found: error
+          retention-days: 14
