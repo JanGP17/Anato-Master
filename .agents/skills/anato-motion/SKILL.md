@@ -2,7 +2,7 @@
 name: anato-motion
 description: Construye y anima personajes, anatomía y escenarios 3D mediante código, renderiza recursos transparentes e integra clips verificados en Anato Master Chat Native. No depende de Codex, Remotion ni generación de imágenes por fotogramas.
 ---
-# Anato Motion · 0.26.0-dev
+# Anato Motion · 0.27.0-dev
 
 Motor experimental independiente, compatible con Anato Master 0.12.0-rc.1. Conservar siempre código, versión, parámetros y originales. La referencia estética orienta el modelado, no sustituye la geometría. No usar IA generativa para simular el render programático.
 
@@ -81,3 +81,7 @@ Use `python scripts/production_layer_reveal.py SALIDA_NUEVA` for the reversible 
 ## Surface Engine v0.26 (experimental, opt-in)
 
 Use `python scripts/production_surface_reveal.py SALIDA_NUEVA` for the six-layer demonstration; see `examples/production_surface_reveal/README.md`. The superficial layers are closed, schematic garment-derived shells with model-unit depths, not segmented tissues. Preserve v0.25 and all earlier modes. The default is native 720p, FHD output; `--fhd` selects native FHD. Validate each render and its anatomical accuracy before registering it in a new Anato Master revision; no automatic integration or claims of clinical validation. Keep code, manifest, and evidence with the project.
+
+## Dissection Engine v0.27 (experimental, opt-in)
+
+Use `python scripts/production_dissection.py SALIDA_NUEVA` for the reversible exploded teaching view; see `examples/production_dissection/README.md`. The variable aperture cuts the garment patch; superficial shells separate laterally while deeper anatomy stays registered. This is schematic geometry, not surgical dissection or clinically validated segmentation. Preserve earlier engines; validate the entire render, anatomy and integration before use in client scenes. Keep code, manifest and evidence with each project.
