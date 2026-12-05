@@ -29,7 +29,10 @@ def sample(t,intensity=1.):
     return c
 
 def transforms(asset,t,intensity=1.):
-    c=sample(t,intensity);h=asset['head'];ix=asset['ix'];n=len(h);R=np.repeat(np.eye(3)[None],n,axis=0);d=np.zeros((n,3));local={};shift={};drive={};res={}
+    return pose_from_controls(asset,t,sample(t,intensity))
+
+def pose_from_controls(asset,t,controls):
+    c=dict(controls);h=asset['head'];ix=asset['ix'];n=len(h);R=np.repeat(np.eye(3)[None],n,axis=0);d=np.zeros((n,3));local={};shift={};drive={};res={}
     rot=rig.rotation
     for name,f in [('spine05',.15),('spine04',.20),('spine03',.20),('spine02',.25),('spine01',.20)]:
         local[name]=rot([0,0,1],c['yaw']*f)@rot([1,0,0],-(c['lean']+c['breath'])*f)
