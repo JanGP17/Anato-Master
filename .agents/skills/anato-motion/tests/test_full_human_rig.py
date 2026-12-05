@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'models'))
 import full_human_rig as rig
+@unittest.skipUnless((Path(os.environ.get('ANATO_MAKEHUMAN_DATA','upstream'))/'default.mhskel').is_file(),'requires pinned CC0 source data')
 class FullRigTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):cls.a=rig.load(os.environ.get('ANATO_MAKEHUMAN_DATA','upstream'))
