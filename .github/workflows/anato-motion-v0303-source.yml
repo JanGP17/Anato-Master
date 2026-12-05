@@ -1,0 +1,30 @@
+name: Pinned MakeHuman source bundle v0.30.3
+on:
+  push:
+    branches: [anato-motion-v0303]
+    paths: ['.github/workflows/anato-motion-v0303-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch CC0 model source
+        run: |
+          mkdir -p upstream
+          base=https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          curl -fL --retry 3 "$base/makehuman/data/3dobjs/base.obj" -o upstream/base.obj
+          curl -fL --retry 3 "$base/makehuman/data/rigs/default.mhskel" -o upstream/default.mhskel
+          curl -fL --retry 3 "$base/makehuman/data/rigs/default_weights.mhw" -o upstream/default_weights.mhw
+          curl -fL --retry 3 "$base/LICENSE.ASSETS.md" -o upstream/LICENSE.ASSETS.md
+          grep -q CC0 upstream/base.obj
+          sha256sum upstream/* > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-makehuman-source
+          path: |
+            upstream/
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
