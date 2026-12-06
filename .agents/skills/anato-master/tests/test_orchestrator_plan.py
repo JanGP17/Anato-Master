@@ -21,6 +21,12 @@ class PlannedWorkflow(unittest.TestCase):
             a.dump(root/'recursos.json',[dict(id='R',cliente='joemi',archivo='originales/fig.png',fuente='fixture',localizador='fixture',licencia='propia',atribucion='fixture',derechos='AUTORIZADO')]); a.dump(root/'escenas.json',[dict(id='B',inicio=0,fin=24,clip='clips/B.mp4',recursos=['R'],dependencias=[])]); a.dump(root/'cues.json',[dict(escena='B',frame=3,fin=24,texto='Figura',tipo='narrado',metodo='ESTIMADA',sfx=None)])
             a.dump(root/'planes.json',[dict(escena='B',capas=[dict(id='fig',tipo='imagen',recurso='R',archivo='originales/fig.png',auto_rect=True,entrada_frames=3)],rotulos=[dict(id='label',objetivo='fig',ancla_px=[40,100],texto='Figura',fuente='originales/font.ttf',evidencia_ancla='originales/ancla.txt',inicio=3)])])
             self.assertEqual(o.run(root),2); self.assertEqual(a.load(root/o.STATE)['etapa'],'planificacion'); self.assertFalse((root/'clips/B.mp4').exists())
+            self.assertEqual(o.run(root,apply_plans=True),2)
+            self.assertEqual(a.load(root/o.STATE)['etapa'],'quality_gate')
+            self.assertFalse((root/'clips/B.mp4').exists())
+            self.assertFalse((root/'output/candidato.mp4').exists())
+            # Synthetic fixture: model an explicit review transition, not real phonetic validation.
+            cues=a.load(root/'cues.json'); cues[0]['metodo']='ESCUCHA'; a.dump(root/'cues.json',cues)
             self.assertEqual(o.run(root,apply_plans=True),2); state=a.load(root/o.STATE); self.assertEqual(state['etapa'],'auditoria',state)
             for step in ('planificacion','composicion','render','muestras','evidencia'): self.assertEqual(state['etapas'][step]['estado'],'OK')
             candidate=root/'output/candidato.mp4'; a.video_ok(candidate,24,True); a.decode(candidate); before=a.sha(candidate)
