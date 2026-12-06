@@ -1,6 +1,8 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.8.3: advertencia de cobertura de lupa inferior al 90 % en un eje por incompatibilidad de proporciones; una nueva prueba. Piloto cardíaco R02: recorte compatible, fundido de márgenes en copia derivada, iluminación ajustada y crédito a 34 px. Render y CI pendientes. R01: 240 fotogramas FHD/24, 10 s, decodificación y SHA-256 verificados, 11 muestras sin hallazgos de píxel, advertencia de crédito pequeño, QA sin aprobar.
+
 - Studio 0.8.2: salida gradual opcional de conectores y focos transitorios, estado de caché exacto y exclusión de salidas intencionales del diagnóstico de color opaco. Dos pruebas nuevas. Ajuste de la distancia conector-rótulo y tiempos en la muestra técnica. CI y render de la nueva revisión pendientes.
 - CI de acabado profesional: 128 pruebas superadas (47700203954). Muestra técnica inicial (47700496650): 144 frames FHD/24, 6 s, hash y decodificación verificados; auditoría pendiente por diseño. No es una producción anatómica real.
 
