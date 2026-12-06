@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.7'
+VERSION='0.6.8'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -138,8 +138,14 @@ def delivery_record(w,compress):
         report_path=a.path(root,'output/compresion.json'); cr=a.load(report_path)
         if cr.get('master_sha256')!=master or cr.get('entrega_sha256')!=h or cr.get('archivo')!=rel:
             raise ValueError('compresión no vinculada a master y copia exactos')
-        result['comprimida']={'archivo':rel,'sha256':h,'informe_sha256':a.sha(report_path),
+        import delivery_quality as dq
+        report=a.path(root,dq.REPORT); data=a.load(report); rh=a.sha(report)
+        if data.get('master_sha256')!=master or data.get('copy_sha256')!=h or w.data.get('etapas',{}).get('delivery_quality',{}).get('outputs')!={dq.REPORT:rh}:
+            raise ValueError('diagnóstico de compresión ausente u obsoleto')
+        result['comprimida']={'archivo':rel,'sha256':h,'informe_sha256':a.sha(report_path),'diagnostico_sha256':rh,
                               'estado':'PENDIENTE_REVISION_VISUAL'}
+        try: result['comprimida'].update(dq.verify(root))
+        except (ValueError,KeyError,TypeError,OSError): pass
     return result
 
 
@@ -158,9 +164,12 @@ def verify_delivery(root,filename):
     record=w.data.get('entrega')
     if not isinstance(record,dict) or record!=delivery_record(w,'comprimida' in record):
         raise ValueError('registro de entrega ausente u obsoleto')
-    if a.sha(Path(filename))!=record['master']['sha256']:
-        raise ValueError('archivo distinto del master auditado; compresión requiere revisión independiente')
-    return record['master']
+    h=a.sha(Path(filename))
+    if h==record['master']['sha256']: return record['master']
+    copy=record.get('comprimida',{})
+    if h==copy.get('sha256') and copy.get('estado')=='LISTO_PARA_REVISION_USUARIO':
+        return copy
+    raise ValueError('archivo no autorizado; copia comprimida requiere revisión independiente')
 
 
 def archive(root):
@@ -168,7 +177,7 @@ def archive(root):
     dest=root/'revisiones'; dest.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest) as temp:
         stage=Path(temp)/'snapshot'; stage.mkdir()
-        paths=['qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/orquestador.json','output/composiciones.json','output/frame_quality.json','output/audio_quality.json','revision_evidencias.json','output/evidence_review.json']
+        paths=['qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/orquestador.json','output/composiciones.json','output/frame_quality.json','output/audio_quality.json','revision_evidencias.json','output/evidence_review.json','revision_compresion.json','output/delivery_quality.json','output/ssim.log']
         paths += [str(p.relative_to(root)) for p in (root/'evidencias').rglob('*') if p.is_file()]
         for rel in paths:
             src=root/rel
@@ -177,7 +186,7 @@ def archive(root):
             if a.sha(src)!=a.sha(out): raise ValueError('falló verificación de archivo histórico')
         name=dest/('revision-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')); stage.rename(name)
     # Remove only current review artifacts after verified copy; old candidate must not masquerade as current.
-    for rel in ('qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/frame_quality.json','output/audio_quality.json','revision_evidencias.json','output/evidence_review.json'):
+    for rel in ('qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/frame_quality.json','output/audio_quality.json','revision_evidencias.json','output/evidence_review.json','revision_compresion.json','output/delivery_quality.json','output/ssim.log'):
         (root/rel).unlink(missing_ok=True)
     print(f'ARCHIVADO: {name.relative_to(root)}')
 
@@ -282,9 +291,18 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
     except (ValueError,KeyError,TypeError,OSError) as e:
         return w.block('revision_evidencias',str(e))
     w.data['auditoria_evidencias']=snapshot
-    if compress and w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:['output/entrega_comprimida.mp4','output/compresion.json','output/ssim.log']): return 2
+    if compress:
+        import delivery_quality as dq
+        if (root/dq.REVIEW).exists():
+            cr=a.load(root/'output/compresion.json')
+            if cr.get('objetivo_mb')!=mb or cr.get('master_sha256')!=rr['candidate_sha256'] or cr.get('entrega_sha256')!=a.sha(a.path(root,dq.COPY)):
+                return w.block('compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
+        if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return 2
+        if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return 2
+        if not (root/dq.REVIEW).exists():
+            if w.step('preparar_compresion',[dq.REPORT],'delivery_quality.py',[root,'prepare'],lambda:[dq.REVIEW]): return 2
     w.data['entrega']=delivery_record(w,compress)
-    w.save('revision_usuario','LISTO_PARA_REVISION_USUARIO',candidate_sha256=rr['candidate_sha256'],nota='Solo master identificado; compresión pendiente de revisión visual independiente. No cierra ni aprueba automáticamente.'); return 0
+    w.save('revision_usuario','LISTO_PARA_REVISION_USUARIO',candidate_sha256=rr['candidate_sha256'],nota='Master y copia tienen autorizaciones independientes. No cierra ni aprueba automáticamente.'); return 0
 
 
 def main():
