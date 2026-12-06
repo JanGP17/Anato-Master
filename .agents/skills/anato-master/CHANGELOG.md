@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.10.2 — candidata de frecuencia configurable
+- Parámetro de proyecto fps (24 por defecto, 30/60 explícitos); composición nativa, preproducción, planificación, sincronía/SFX, render, caché, muestras, diagnósticos, auditoría y compresión parametrizados. Guard de revisiones verifica frecuencia constante y compatible.
+- Tolerancia de revisión y SFX máxima 125 ms cuantizada hacia abajo; entradas predeterminadas escaladas respecto de 24 FPS. Rechazo de clips y fondos dinámicos con frecuencia incompatible; no se certifica originalidad temporal de recursos externos por metadatos.
+- Tres pruebas nuevas, incluida prueba audiovisual sintética de 30/60 FPS y compresión a 60 FPS. CI pendiente. No hay migración automática de timelines. CI previo de Evidence Review: run 47696290934, éxito.
+
 ## 0.10.1 — candidata de recuperación independiente
 - Evidence Review 0.1, orquestador 0.6.6: manifiesto independiente por control, cue narrado e informe, intervalos, hashes, responsable y observaciones; bloquea omisiones, notas idénticas en un mismo ámbito, evidencia circular y desfases declarados superiores a tres frames. La entrega y el cierre de portfolio requieren esta revisión; no se sobrescribe ni se genera aprobación.
 - Diez pruebas nuevas y regresiones de orquestación y cierre. CI pendiente. El módulo comprueba consistencia documental, no veracidad de evidencia, escucha ni precisión anatómica. No garantiza que archivos genéricos con observaciones distintas sean pertinentes.
