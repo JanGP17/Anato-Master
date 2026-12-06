@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Export & Delivery Quality 0.2 y orquestador 0.6.9: tamaño opcional como referencia, modo CRF 17/14/11 por defecto, reintentos acotados con SSIM por escena, rechazo de nuevas copias que no superen los umbrales; mantener máster. Ocho pruebas de política y caso real sintético a 60 FPS sin objetivo MB.
+- CI de Export 0.1: 108/109 (run 47697614457). El rechazo de cambiar presupuesto sobre copia revisada sobrescribía el registro de compresión; se separó el bloqueo de revisión para permitir retomar la copia. CI nuevo pendiente.
+
 - Export & Delivery Quality 0.1, orquestador 0.6.8: comparación independiente de la copia con el máster (SSIM completo, diferencias RGB por región, FHD/FPS/PTS, AAC y decodificación). Registro de revisión por escena y verificación de copia exacta; preservación de copias con revisión existente. Diez pruebas nuevas y regresión integrada. CI pendiente; umbrales heurísticos y registros no certifican percepción.
 - CI de adaptación FPS confirmado: run 47697249003, éxito.
 
