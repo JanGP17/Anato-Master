@@ -1,6 +1,10 @@
 # Cambios
 
 ## 0.10.1 — candidata de recuperación independiente
+- Evidence Review 0.1, orquestador 0.6.6: manifiesto independiente por control, cue narrado e informe, intervalos, hashes, responsable y observaciones; bloquea omisiones, notas idénticas en un mismo ámbito, evidencia circular y desfases declarados superiores a tres frames. La entrega y el cierre de portfolio requieren esta revisión; no se sobrescribe ni se genera aprobación.
+- Diez pruebas nuevas y regresiones de orquestación y cierre. CI pendiente. El módulo comprueba consistencia documental, no veracidad de evidencia, escucha ni precisión anatómica. No garantiza que archivos genéricos con observaciones distintas sean pertinentes.
+- CI de Audio Quality 0.1 confirmado: run 47695806306.
+
 - Audio Quality 0.1 (audio_quality.py), orquestador 0.6.5: verificación de la pista AAC, diagnóstico PCM de narración, mezcla y máster, niveles, silencios, correlación temporal y energía al inicio de cues. Informe vinculado al máster, auditoría y entrega.
 - Nueve pruebas nuevas, con señales sintéticas y decodificación AAC; regresión integrada de integridad del informe acústico. CI nuevo pendiente. Los diagnósticos no certifican palabras, fonemas, inteligibilidad ni escucha real; no alteran el audio.
 - CI anterior de Visual Quality 0.2 confirmado: run 47691767938.
