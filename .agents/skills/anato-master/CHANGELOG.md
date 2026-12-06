@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.10.1 — candidata de recuperación independiente
+- Separación de Anato Motion y pruebas estáticas de aislamiento.
+- Orquestador 0.6.1: requiere huellas de insumos, motores y salidas de la etapa render; bloquea candidatos externos no registrados sin reemplazarlos automáticamente.
+- Registro del master auditado y verificador de entrega exacta; copia comprimida identificada y pendiente de revisión visual independiente.
+- Regresiones de procedencia, integridad del master y copia, modificación del registro de render y evidencias. CI de los nuevos cambios pendiente de confirmación; no se certifica producción real.
+
 ## 0.10.0-rc.1
 - Control de separadores visibles, con propuestas no destructivas y ocho pruebas unitarias nuevas.
 - Reglas de simbología selectiva y respaldo editable privado tras aprobación.
