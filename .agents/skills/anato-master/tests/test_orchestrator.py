@@ -1,4 +1,5 @@
 import contextlib, io, shutil, tempfile, unittest, wave, sys
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import orchestrator as o
@@ -54,6 +55,16 @@ class Orchestrator(unittest.TestCase):
         for row in review['cues']: row.update(estado='ESCUCHADO',voz_frame=0,rotulo_frame=0,responsable='fixture',observacion='fixture sintético',evidencia_sha256=refs)
         for row in review['diagnosticos']: row.update(estado='REVISADO',responsable='fixture',observacion='fixture sintético')
         a.dump(r/'revision_evidencias.json',review)
+        real_step=o.Workflow.step
+        def fail_compression(w,name,*args,**kwargs):
+            if name=='compresion': return w.block(name,'fixture: fallo de codificación')
+            return real_step(w,name,*args,**kwargs)
+        with patch.object(o.Workflow,'step',fail_compression):
+            self.assertEqual(self.invoke(compress=True,mb=.4),2)
+        state=a.load(r/o.STATE)
+        self.assertEqual(state['etapas']['compresion']['estado'],'BLOQUEADO')
+        self.assertNotIn('comprimida',state['entrega'])
+        self.assertEqual(o.verify_delivery(r,cand)['sha256'],first)
         self.assertEqual(self.invoke(compress=True,mb=.4),0); self.assertTrue((r/'output/entrega_comprimida.mp4').exists()); self.assertEqual(a.sha(cand),first); self.assertEqual(a.load(r/o.STATE)['estado'],'LISTO_PARA_REVISION_USUARIO'); self.assertFalse((r/'.anato-cerrado.json').exists())
         state=a.load(r/o.STATE); self.assertEqual(state['entrega']['master']['sha256'],first)
         self.assertEqual(state['entrega']['comprimida']['estado'],'PENDIENTE_REVISION_VISUAL')
@@ -89,9 +100,12 @@ class Orchestrator(unittest.TestCase):
         original=copy.read_bytes()
         copy.write_bytes(original+b' ')
         with self.assertRaises(ValueError): o.verify_delivery(r,copy)
+        self.assertEqual(o.verify_delivery(r,cand)['sha256'],first)
         copy.write_bytes(original)
         self.assertEqual(self.invoke(compress=True,mb=.5),2)
-        self.assertEqual(a.load(r/o.STATE)['etapa'],'revision_compresion')
+        self.assertEqual(a.load(r/o.STATE)['etapas']['revision_compresion']['estado'],'BLOQUEADO')
+        self.assertEqual(o.verify_delivery(r,cand)['sha256'],first)
+        with self.assertRaises(ValueError): o.verify_delivery(r,copy)
         self.assertEqual(copy.read_bytes(),original)
         self.assertEqual(self.invoke(compress=True,mb=.4),0)
         self.assertEqual(o.verify_delivery(r,cand)['sha256'],first)
