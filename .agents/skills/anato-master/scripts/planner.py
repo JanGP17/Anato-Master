@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 import anato as a
 import studio as s
 
-VERSION = '0.3.0'
+VERSION = '0.4.0'
 
 
 def active(x, y, n):
@@ -39,13 +39,14 @@ def overlap(r,t,pad=0):
 def segments(p): return list(zip(p,p[1:]))
 
 
-def route(start,end,boxes,lines):
+def route(start,end,boxes,lines,canvas=(a.W,a.H)):
+    W,H=canvas
     # Search finite orthogonal rails; prefer short, few-bend routes.
-    xs={start[0],end[0],(start[0]+end[0])//2,32,1887}
-    ys={start[1],end[1],(start[1]+end[1])//2,32,1047}
+    xs={start[0],end[0],(start[0]+end[0])//2,32,W-33}
+    ys={start[1],end[1],(start[1]+end[1])//2,32,H-33}
     for x,y,w,h in boxes:
-        xs.update((max(0,x-16),min(1919,x+w+16)))
-        ys.update((max(0,y-16),min(1079,y+h+16)))
+        xs.update((max(0,x-16),min(W-1,x+w+16)))
+        ys.update((max(0,y-16),min(H-1,y+h+16)))
     candidates=[[start,end]]
     candidates += [[start,(x,start[1]),(x,end[1]),end] for x in sorted(xs)]
     candidates += [[start,(start[0],y),(end[0],y),end] for y in sorted(ys)]
@@ -107,6 +108,7 @@ def size_text(root,t,width=440):
 
 def plan(root,spec,n):
     fps=a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS
+    canvas=a.root_canvas(root); W,H=canvas
     layers=copy.deepcopy(spec['capas']); labels=copy.deepcopy(spec.get('rotulos',[])); findings=[]
     if not layers: raise ValueError('faltan capas anatómicas')
     auto=[l for l in layers if l.pop('auto_rect',False)]
@@ -114,6 +116,12 @@ def plan(root,spec,n):
         if len(auto)>2 or any(l['tipo'] not in ('imagen','lupa') or l.get('persistente') for l in auto): raise ValueError('auto_rect admite 1 o 2 imágenes/lupas')
         # Reserve two lateral columns for callouts; keep the anatomical region central.
         positions=[[510,145,900,790]] if len(auto)==1 else [[520,155,430,770],[970,155,430,770]]
+        if canvas!=(a.W,a.H):
+            if H>=W:
+                # Portrait: upper/lower label bands, generous central anatomy.
+                positions=[[round(.16*W),round(.23*H),round(.68*W),round(.52*H)]] if len(auto)==1 else [[round(.16*W),round(.20*H),round(.68*W),round(.29*H)],[round(.16*W),round(.51*H),round(.68*W),round(.29*H)]]
+            else:
+                positions=[[round(.27*W),round(.14*H),round(.46*W),round(.73*H)]] if len(auto)==1 else [[round(.27*W),round(.14*H),round(.22*W),round(.73*H)],[round(.51*W),round(.14*H),round(.22*W),round(.73*H)]]
         for l,r in zip(auto,positions): l['rect']=r
         for l in auto:
             if any(o is not l and 'rect' in o and o['tipo'] in ('imagen','lupa','texto','tarjeta') and active(o,l,n) and overlap(o['rect'],l['rect'],8) for o in layers):
@@ -122,7 +130,7 @@ def plan(root,spec,n):
         if l['tipo'] in ('imagen','lupa') and not l.get('persistente',False) and 'entrada_frames' not in l:
             i,j,_=s.interval(l,n); l.setdefault('entrada','scale' if 'origen' in l else ('slide' if l.get('intencion')=='comparar' else 'fade')); l['entrada_frames']=min(a.frames_at(fps,12),j-i)
         if l.get('persistente') and l['tipo'] in ('imagen','lupa') and 'entrada_frames' not in l: l.update(entrada='none',entrada_frames=0)
-    errs,warnings=s.inspect_layout({'capas':layers},n)
+    errs,warnings=s.inspect_layout({'capas':layers},n,canvas)
     if errs: raise ValueError('; '.join(errs))
     findings.extend(warnings)
     ids={l['id']:l for l in layers}
@@ -143,8 +151,14 @@ def plan(root,spec,n):
         others=[o['rect'] for o in layers if 'rect' in o and o['tipo'] in ('imagen','lupa','texto','tarjeta') and o is not target and active(o,l,n)]
         lines=[o['puntos'] for o in layers if o['tipo']=='conector' and active(o,l,n)]
         candidates=[]
-        for x in (64,480-w,1440,1856-w):
-            for y in range(110,961-h,46):
+        if canvas==(a.W,a.H):
+            xs=(64,480-w,1440,1856-w); ys=range(110,961-h,46)
+        else:
+            margin=round(.06*W)
+            xs=range(margin,W-margin-w+1,max(30,round(.045*W)))
+            ys=range(round(.10*H),round(.86*H)-h+1,max(30,round(.035*H)))
+        for x in xs:
+            for y in ys:
                 r=[x,y,w,h]
                 if any(overlap(r,b,14) for b in obstacles): continue
                 if any(hit(p,q,r,8) for line in lines for p,q in segments(line)): continue
@@ -153,22 +167,22 @@ def plan(root,spec,n):
         for _,r in sorted(candidates):
             x,y,w,h=r; ports=[((x+w+10,y+h//2),(x+w,y+h//2)),((x-10,y+h//2),(x,y+h//2)),((x+w//2,y-10),(x+w//2,y)),((x+w//2,y+h+10),(x+w//2,y+h))]
             for port,edge in sorted(ports,key=lambda p:math.dist(p[0],end)):
-                if not (0<=port[0]<1920 and 0<=port[1]<1080): continue
-                p=route(port,end,others+[r],lines)
+                if not (0<=port[0]<W and 0<=port[1]<H): continue
+                p=route(port,end,others+[r],lines,canvas)
                 if p is None or any(hit(edge,port,b,8) for b in others) or any(s.seg_cross(edge,port,u,v) for line in lines for u,v in segments(line)): continue
                 l['rect']=r
                 c=dict(id=rid,tipo='conector',puntos=[list(v) for v in reversed([edge]+p)],ancla_extremo='inicio',marcador='punto',grosor=6,color=color,color_contorno=outline,inicio=start,fin=stop,entrada_frames=min(a.frames_at(fps,12),stop-start))
-                if s.inspect_layout({'capas':layers+[c,l]},n)[0]: continue
+                if s.inspect_layout({'capas':layers+[c,l]},n,canvas)[0]: continue
                 layers.extend([c,l]); ids.update({i:l,rid:c}); placed=True; break
             if placed: break
         if not placed: raise ValueError('sin espacio/ruta segura para '+i+'; dividir escena o ajustar capas fijas')
-    errs,w=s.inspect_layout({'capas':layers},n)
+    errs,w=s.inspect_layout({'capas':layers},n,canvas)
     if errs: raise ValueError('; '.join(errs))
     findings.extend(w)
     times=sorted({s.interval(l,n)[0] for l in layers}|{0})
     for f in times:
         boxes=[l['rect'] for l in layers if l['tipo'] in ('texto','tarjeta') and s.interval(l,n)[0]<=f<s.interval(l,n)[1]]
-        if len(boxes)>6 or sum(r[2]*r[3] for r in boxes)>1920*1080*.24: raise ValueError(f'frame {f}: límite preventivo de saturación; dividir escena')
+        if len(boxes)>6 or sum(r[2]*r[3] for r in boxes)>W*H*.24: raise ValueError(f'frame {f}: límite preventivo de saturación; dividir escena')
     return {'capas':layers},sorted(set(findings))
 
 
@@ -180,7 +194,7 @@ def run_plan(root,apply=False):
         seen.add(i); scene=byid[i]; rel='originales/planificados/'+i+'.json'
         try:
             if apply and scene.get('composicion') not in (None,'',rel): raise ValueError('composición manual existente; no sobrescribir')
-            layout,w=plan(root,spec,scene['fin']-scene['inicio']); layout['plan_origen']={'hash':a.digest(spec),'fps':a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS,'motor':a.sha(Path(__file__)),'fuentes':{p:a.sha(a.path(root,p)) for p in sorted({t['evidencia_ancla'] for t in spec.get('rotulos',[])} | {l[k] for l in layout['capas'] for k in ('archivo','fuente') if k in l})}}; outputs.append((scene,rel,layout)); report.append({'escena':i,'estado':'PROPUESTA','advertencias':w})
+            layout,w=plan(root,spec,scene['fin']-scene['inicio']); layout['plan_origen']={'hash':a.digest(spec),'fps':a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS,'canvas':list(a.root_canvas(root)),'motor':a.sha(Path(__file__)),'fuentes':{p:a.sha(a.path(root,p)) for p in sorted({t['evidencia_ancla'] for t in spec.get('rotulos',[])} | {l[k] for l in layout['capas'] for k in ('archivo','fuente') if k in l})}}; outputs.append((scene,rel,layout)); report.append({'escena':i,'estado':'PROPUESTA','advertencias':w})
         except (ValueError,KeyError,TypeError,OSError) as e: report.append({'escena':i,'estado':'BLOQUEADO','motivo':str(e)})
     if not specs: raise ValueError('planes vacíos')
     a.dump(root/'output/planificacion.json',report)
@@ -197,7 +211,7 @@ def verify(root,scene,layout):
     if not scene['composicion'].startswith('originales/planificados/'): return
     plans=[x for x in a.load(root/'planes.json') if x['escena']==scene['id']]
     origin=layout.get('plan_origen',{})
-    if len(plans)!=1 or origin.get('hash')!=a.digest(plans[0]) or origin.get('fps',a.FPS)!=(a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS) or origin.get('motor')!=a.sha(Path(__file__)) or any(a.sha(a.path(root,p))!=h for p,h in origin.get('fuentes',{}).items()):
+    if len(plans)!=1 or origin.get('hash')!=a.digest(plans[0]) or origin.get('fps',a.FPS)!=(a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS) or tuple(origin.get('canvas',(a.W,a.H)))!=a.root_canvas(root) or origin.get('motor')!=a.sha(Path(__file__)) or any(a.sha(a.path(root,p))!=h for p,h in origin.get('fuentes',{}).items()):
         raise ValueError('plan obsoleto: ejecutar planner.py --apply')
 
 
