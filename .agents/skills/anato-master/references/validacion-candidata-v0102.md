@@ -38,3 +38,6 @@ Criterio de promoción: CI íntegro, recorrido de producción completa real, con
 ## Muestra técnica de acabado previo al piloto
 
 Ejecutar `python .agents/skills/anato-master/tests/demo_visual_finish.py RUTA_NUEVA` desde la raíz del repositorio en Linux con DejaVuSans-Bold, FFmpeg y dependencias. El workflow `.github/workflows/visual-finish-demo.yml` ejecuta este caso y publica el candidato de seis segundos y sus informes como artefacto temporal. Es geometría sintética sin voz real, no una lámina anatómica. Los cues son complementarios, no se declara escucha. El flujo debe detenerse en auditoría y no autoriza ninguna entrega. Confirmar CI de 128 pruebas (47700203954) y luego inspeccionar el video real; la ejecución de la muestra es independiente de la aceptación científica de casos A/B.
+
+## Caso F — reproducción en diversas pantallas
+Comprobar horizontal 16:9 en teléfonos, tablets y monitores mediante ajuste sin recorte. Probar composición nativa 9:16 y 9:20 con anclas y texto recolocados y tamaños proyectados; probar variantes adicionales cuando sean solicitadas. Revisar reproducción real, zonas seguras específicas de la aplicación, contraste y legibilidad de rótulos/autoría, integridad de audio y exportación. No convertir un MP4 fijo en un supuesto layout adaptable. Registrar formato, dimensiones, FPS, dispositivo o simulación usada y limitaciones.
