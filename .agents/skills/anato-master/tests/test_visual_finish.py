@@ -75,6 +75,14 @@ class VisualFinish(unittest.TestCase):
                   dict(tipo="texto",salida_frames=2),dict(tipo="foco",salida_frames=-1)):
             with self.assertRaises(ValueError): s.interval(l,12)
 
+    def test_lens_aspect_warning(self):
+        lens=dict(id="L",tipo="lupa",archivo="fixture.png",rect=[100,100,420,420],crop=[0,0,230,360],entrada_frames=4)
+        _,warnings=s.inspect_layout({"capas":[lens]},24)
+        self.assertTrue(any("bandas vacías" in w for w in warnings))
+        lens["crop"]=[0,0,360,360]
+        _,warnings=s.inspect_layout({"capas":[lens]},24)
+        self.assertFalse(any("bandas vacías" in w for w in warnings))
+
     def test_zoom_validation(self):
         l=dict(id="F",tipo="foco",rect=[50,50,100,100],entrada="scale",zoom_inicio=2)
         with self.assertRaises(ValueError): s.inspect_layout({"capas":[l]},24)
