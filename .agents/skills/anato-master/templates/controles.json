@@ -37,25 +37,25 @@
   },
   {
     "id": "Q07",
-    "criterio": "Rótulos directos, jerarquía, sin subtítulos de narración",
+    "criterio": "Rótulos directos, jerarquía, legibilidad, sin subtítulos de narración ni aclaraciones editoriales innecesarias; conservar avisos científicos y atribuciones exigibles",
     "scope": "scene",
     "na_permitido": false
   },
   {
     "id": "Q08",
-    "criterio": "Cero cruces en toda la animación",
+    "criterio": "Conectores y trayectorias de acabado profesional, origen anatómico verificado, continuidad, grosor, bordes limpios y cero cruces en toda la animación",
     "scope": "scene",
     "na_permitido": false
   },
   {
     "id": "Q09",
-    "criterio": "Resalte focal no destructivo",
+    "criterio": "Resalte focal preciso, suave, no destructivo y sin ocultar detalle anatómico",
     "scope": "scene",
     "na_permitido": true
   },
   {
     "id": "Q10",
-    "criterio": "Entradas de recursos, continuidad y transiciones",
+    "criterio": "Entradas, ampliaciones, rutas, efectos y transiciones profesionales; continuidad, cadencia y propósito didáctico",
     "scope": "scene",
     "na_permitido": false
   },
