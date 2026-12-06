@@ -254,6 +254,7 @@ def sync(root,wordfile,termfile):
     report={'cues_propuestos':proposed,'ambiguos_o_ausentes':issues,'nota':'importación de marcas temporales externas, no transcripción ni certificación; verificar escucha; no sobrescribe cues.json'}; a.dump(root/'output/sync_propuestas.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
 
 def compress(root,mb):
+    if (root/'revision_compresion.json').exists(): raise ValueError('conservar la copia revisada; nueva compresión requiere revisión separada')
     if not math.isfinite(mb) or mb<=0: raise ValueError('objetivo MB inválido')
     src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; fps=a.project_fps(p); a.video_ok(src,n,True,fps); dur=n/fps; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000); rate=int(mb*1e6*8/dur*.985-abr)
     if rate<250000: raise ValueError('presupuesto demasiado bajo para FHD; aumentar objetivo')
