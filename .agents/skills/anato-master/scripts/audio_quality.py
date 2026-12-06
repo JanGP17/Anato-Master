@@ -99,6 +99,7 @@ def lag_probe(reference, target, rate=RATE):
 
 def evaluate(root):
     p,resources,scenes,cues=[a.load(root/f) for f in a.MANIFESTS]
+    fps=a.project_fps(p)
     paths={"narracion":p["narracion"],"mezcla":p["mezcla"],"master":"output/candidato.mp4",
            "referencia_aac":"output/mezcla.aac.m4a"}
     files={k:a.path(root,v) for k,v in paths.items()}
@@ -133,9 +134,9 @@ def evaluate(root):
     for i,c in enumerate(cues):
         if c.get("tipo")!="narrado":
             continue
-        start=int(c["frame"])*RATE//a.FPS
+        start=int(c["frame"])*RATE//fps
         # Check only the first half-second of the declared onset, not the entire persistent label interval.
-        stop=min(len(signals["narracion"]),start+RATE//2,int(c["fin"])*RATE//a.FPS)
+        stop=min(len(signals["narracion"]),start+RATE//2,int(c["fin"])*RATE//fps)
         level=db(rms(signals["narracion"][start:stop])) if 0<=start<stop else None
         cue_rows.append(dict(cue=i,escena=c["escena"],texto=c["texto"],inicio_frame=c["frame"],
                              rms_inicio_dbfs=level,metodo_declarado=c.get("metodo"),
@@ -145,7 +146,7 @@ def evaluate(root):
     if any(a.sha(files[k])!=h for k,h in hashes.items()):
         raise ValueError("insumos de audio cambiaron durante análisis")
     return dict(version=VERSION,candidate_sha256=hashes["master"],archivos_sha256=hashes,
-                estado="REVISION_MANUAL",metricas=measures,comparaciones=comparisons,
+                estado="REVISION_MANUAL",fps=fps,metricas=measures,comparaciones=comparisons,
                 cues=cue_rows,hallazgos=findings,
                 limite="PCM mono remuestreado a 16 kHz; niveles y correlación orientativos, no LUFS ni true peak. No reconoce palabras, certifica fonemas, evalúa inteligibilidad ni valida anclas. Silencios pueden ser intencionales. Escucha y QA obligatorias.")
 
