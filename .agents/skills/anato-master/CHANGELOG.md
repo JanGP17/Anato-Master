@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Validación de 137 pruebas y pilotos nativos 16:9, 9:16, 9:20 (47712520832 y 47712520835). Los tres MP4 de 10 s verificaron hashes y decodificación. Sin bloqueos de Quality Gate ni hallazgos de Frame Quality; advertencia de crédito pequeño en 16:9 y 9:20. QA y narración pendientes.
+- Visual Quality 0.2: proyecciones nominales por rótulo para 14 viewports, incluidos formatos alargados y plegables simulados; una regresión adicional. Piloto actualizado: crédito horizontal mayor, crédito 9:20 mayor y lupa ampliada para aprovechar altura. CI y render de estos cambios pendientes.
+
 - Studio 0.9.0, Planner 0.4.0 y orquestador 0.6.11: ocho lienzos nativos, formato por proyecto con 16:9 predeterminado; geometría, reflujo de rótulos, fondos, caché, render, diagnóstico, compresión y revisión parametrizados. Nuevo diagnóstico de tamaño nominal y márgenes en pantallas. Seis pruebas nuevas, incluidas exportaciones sintéticas a 9:16/24 y 9:20/60. CI pendiente; no hay adaptación dinámica del MP4 ni certificación de dispositivos reales.
 - CI anterior Studio 0.8.3: 131 pruebas superadas (47704983828); piloto cardíaco R02 completado (47704950765), inspección pendiente.
 
