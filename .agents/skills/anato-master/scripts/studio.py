@@ -8,16 +8,18 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.8.3'
+VERSION='0.9.0'
 W,H,FPS=a.W,a.H,a.FPS
 
-def rect(v):
+def rect(v,canvas=(W,H)):
+    W,H=canvas
     if not isinstance(v,list) or len(v)!=4 or any(type(x)!=int for x in v): raise ValueError('rect requiere [x,y,w,h] enteros')
     x,y,w,h=v
     if min(x,y)<0 or min(w,h)<=0 or x+w>W or y+h>H: raise ValueError(f'rect fuera del lienzo: {v}')
     return tuple(v)
 
-def point(v):
+def point(v,canvas=(W,H)):
+    W,H=canvas
     if not isinstance(v,list) or len(v)!=2 or any(type(x)!=int for x in v) or not (0<=v[0]<W and 0<=v[1]<H): raise ValueError(f'punto inválido: {v}')
     return tuple(v)
 
@@ -36,14 +38,14 @@ def seg_cross(a,b,c,d):
     x,y,z,t=o(a,b,c),o(a,b,d),o(c,d,a),o(c,d,b)
     return (x*y<0 and z*t<0) or (x==0 and on(a,c,b)) or (y==0 and on(a,d,b)) or (z==0 and on(c,a,d)) or (t==0 and on(c,b,d))
 
-def inspect_layout(layout,n):
+def inspect_layout(layout,n,canvas=(W,H)):
     if not isinstance(layout.get('capas'),list) or not layout['capas']: raise ValueError('capas vacías')
     ids=set(); connectors=[]; boxes=[]; findings=[]
     for l in layout['capas']:
         i=l.get('id'); t=l.get('tipo'); s,e,d=interval(l,n)
         if not a.nonempty(i) or i in ids: raise ValueError('id capa duplicado/vacío')
         ids.add(i)
-        if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'])
+        if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'],canvas)
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
         if t=='lupa':
             crop=l.get('crop');
@@ -62,7 +64,7 @@ def inspect_layout(layout,n):
             g=l.get('grosor',6)
             if type(g) is not int or not 1<=g<=32: raise ValueError('grosor de conector inválido')
             if l.get('ancla_extremo','fin') not in ('inicio','fin') or l.get('marcador','punto') not in ('punto','flecha','ninguno'): raise ValueError('estilo de conector inválido')
-            pts=[point(x) for x in l['puntos']];
+            pts=[point(x,canvas) for x in l['puntos']];
             if len(pts)<2 or any(x==y for x,y in zip(pts,pts[1:])): raise ValueError('conector degenerado')
             connectors.append((i,s,e,pts))
             if l.get('grosor',6)<3: findings.append(f'{i}: grosor bajo')
@@ -79,7 +81,7 @@ def inspect_layout(layout,n):
     return errors,findings
 
 def layout_data(root,s):
-    p=a.load(root/'proyecto.json'); rel=s['composicion']; l=a.load(a.path(root,rel)); n=s['fin']-s['inicio']; errors,warnings=inspect_layout(l,n)
+    p=a.load(root/'proyecto.json'); rel=s['composicion']; l=a.load(a.path(root,rel)); n=s['fin']-s['inicio']; errors,warnings=inspect_layout(l,n,a.project_canvas(p))
     if s['composicion'].startswith('originales/planificados/'):
         from planner import verify
         verify(root,s,l)
@@ -92,7 +94,7 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -110,7 +112,7 @@ def font(root,l): return ImageFont.truetype(str(a.path(root,l['fuente'])),l.get(
 def prep(root,l):
     t=l['tipo']
     if t=='conector': return None
-    x,y,w,h=rect(l['rect'])
+    x,y,w,h=rect(l['rect'],a.root_canvas(root))
     if t in ('imagen','lupa'):
         im=Image.open(a.path(root,l['archivo'])).convert('RGBA')
         if t=='lupa':
@@ -190,7 +192,7 @@ def frame(bg,layers,n,f,copy_background=True):
         k=ease(min(1,(f-s+1)/d)) if d else 1
         out=l.get('salida_frames',0); opacity=ease(min(1,(e-f-1)/out)) if out else 1
         if l['tipo']=='conector': draw_connector(im,l,k,opacity); continue
-        x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=tile
+        x,y,w,h=rect(l['rect'],im.size); mode=l.get('entrada','fade'); part=tile
         if mode=='scale' and k<1:
             initial=l.get('zoom_inicio',.35 if 'origen' in l else .82); z=initial+(1-initial)*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
@@ -205,18 +207,19 @@ class FrameReuse:
     Dynamic RGB is owned by the caller and converted only on cache miss.
     No changes to timeline, animation, encoder or visual quality.
     """
-    def __init__(self,layers,n,background=None):
+    def __init__(self,layers,n,background=None,canvas=(W,H)):
+        self.canvas=canvas
         self.layers=layers; self.n=n; self.background=background
         self.intervals=[interval(l,n) for l,_ in layers]
         self.previous_key=None; self.previous_raw=None; self.previous_rgb=None
         self.calculated=0; self.reused=0
-        if background is not None and (background.mode!='RGBA' or background.size!=(W,H)):
+        if background is not None and (background.mode!='RGBA' or background.size!=self.canvas):
             raise ValueError('fondo estático no RGBA FHD')
 
     def render(self,f,raw=None):
         if type(f)!=int or not 0<=f<self.n: raise ValueError('frame fuera de escena')
         if self.background is None:
-            if not isinstance(raw,bytes) or len(raw)!=W*H*3: raise ValueError('fondo dinámico incompleto')
+            if not isinstance(raw,bytes) or len(raw)!=math.prod(self.canvas)*3: raise ValueError('fondo dinámico incompleto')
         elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
         # Cache distinguishes entry, steady and exit states; never reuse a changing fade.
         key=tuple((-1,0) if not s<=f<e else (f-s+1 if d and f-s+1<d else 0,
@@ -225,7 +228,7 @@ class FrameReuse:
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
-            bg=Image.frombytes('RGB',(W,H),raw).convert('RGBA')
+            bg=Image.frombytes('RGB',self.canvas,raw).convert('RGBA')
             rgb=frame(bg,self.layers,self.n,f,copy_background=False).tobytes()
         else:
             rgb=frame(self.background,self.layers,self.n,f).tobytes()
@@ -236,20 +239,20 @@ def compose(root):
     scenes=a.load(root/'escenas.json'); logs=root/'output/composiciones.json'; results=a.load(logs) if logs.exists() else {}; count=0
     for s in scenes:
         if not s.get('composicion'): continue
-        p,l,n,deps,key,warnings=layout_data(root,s); fps=a.project_fps(p); dest=(root/s['clip']).resolve()
+        p,l,n,deps,key,warnings=layout_data(root,s); fps=a.project_fps(p); canvas=a.project_canvas(p); W,H=canvas; dest=(root/s['clip']).resolve()
         if not dest.is_relative_to((root/'clips').resolve()) or not dest.parent.is_dir() or dest.suffix!='.mp4' or dest in {a.path(root,x) for x in deps}: raise ValueError('ruta de clip inválida')
         hit=False; started=time.perf_counter()
-        if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True,fps); hit=True
+        if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True,fps,canvas); hit=True
         if not hit:
             layers=[(x,prep(root,x)) for x in l['capas']]; bp=a.path(root,p['fondo']); bgproc=None
             if bp.suffix.lower() in ('.png','.jpg','.jpeg','.webp'):
                 bg=Image.open(bp).convert('RGBA');
-                if bg.size!=(W,H): raise ValueError('fondo estático no nativo FHD')
+                if bg.size!=(W,H): raise ValueError('fondo estático no coincide con lienzo nativo')
             else:
                 meta=a.stream(a.probe(bp),'video');
-                if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=fps or a.Fraction(meta['r_frame_rate'])!=fps: raise ValueError(f'fondo dinámico debe ser FHD/{fps} nativo')
+                if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=fps or a.Fraction(meta['r_frame_rate'])!=fps: raise ValueError(f'fondo dinámico debe ser {W}x{H}/{fps} nativo')
                 bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/fps),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            renderer=FrameReuse(layers,n,None if bgproc else bg)
+            renderer=FrameReuse(layers,n,None if bgproc else bg,canvas)
             tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
             try:
                 for f in range(n):
@@ -258,7 +261,7 @@ def compose(root):
                 proc.stdin.close()
                 if proc.wait(): raise ValueError('error codificador de composición')
                 if bgproc and bgproc.wait(): raise ValueError('error decodificador de fondo')
-                a.video_ok(tmp,n,True,fps); tmp.replace(dest)
+                a.video_ok(tmp,n,True,fps,canvas); tmp.replace(dest)
             finally:
                 for pr in (proc,bgproc):
                     if pr and pr.poll() is None: pr.kill(); pr.wait()
@@ -268,7 +271,7 @@ def compose(root):
                         except OSError: pass
                 if tmp.exists(): tmp.unlink()
         s['dependencias']=sorted(set(s.get('dependencias',[]))|deps)
-        results[s['id']]={'key':key,'clip_sha256':a.sha(dest),'cache':hit,'advertencias':warnings,'frames':n,'fps':fps,'rendimiento':{'modo':'clip_cache' if hit else 'frame_cache','frames_calculados':0 if hit else renderer.calculated,'frames_reutilizados':0 if hit else renderer.reused,'segundos_etapa':round(time.perf_counter()-started,4)}}; count+=1
+        results[s['id']]={'key':key,'clip_sha256':a.sha(dest),'cache':hit,'advertencias':warnings,'frames':n,'fps':fps,'canvas':list(canvas),'rendimiento':{'modo':'clip_cache' if hit else 'frame_cache','frames_calculados':0 if hit else renderer.calculated,'frames_reutilizados':0 if hit else renderer.reused,'segundos_etapa':round(time.perf_counter()-started,4)}}; count+=1
         a.dump(logs,results); a.dump(root/'escenas.json',scenes)
     if not count: raise ValueError('ninguna escena con composicion')
     print(json.dumps(results,ensure_ascii=False,indent=2)); return 0
@@ -332,8 +335,8 @@ def compression_score(values,scenes):
 
 def compress(root,mb=None):
     if (root/'revision_compresion.json').exists(): raise ValueError('conservar la copia revisada; nueva compresión requiere revisión separada')
-    src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; fps=a.project_fps(p)
-    a.video_ok(src,n,True,fps); dur=n/fps; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000)
+    src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; fps=a.project_fps(p); canvas=a.project_canvas(p)
+    a.video_ok(src,n,True,fps,canvas); dur=n/fps; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000)
     passes=compression_passes(mb,dur,abr); scenes=a.load(root/'escenas.json')
     master_hash=a.sha(src); out=root/'output'; dest=out/'entrega_comprimida.mp4'
     tmp=out/'entrega_comprimida.tmp.mp4'; log=out/'passlog'; stats=out/'ssim.tmp.log'
@@ -347,7 +350,7 @@ def compress(root,mb=None):
                 a.run(args+['-pass','1','-an','-f','null',os.devnull]); a.run(args+['-pass','2','-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp])
             else:
                 a.run(base+['-crf',str(setting),'-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp])
-            a.video_ok(tmp,n,True,fps); a.decode(tmp)
+            a.video_ok(tmp,n,True,fps,canvas); a.decode(tmp)
             if a.audio_hash(src)!=a.audio_hash(tmp): raise ValueError('pista AAC alterada')
             subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(src),'-i',str(tmp),'-lavfi',f'[0:v][1:v]ssim=stats_file={stats.name}','-an','-f','null','-'],cwd=out,check=True,capture_output=True)
             vals=[float(x) for x in re.findall(r'All:([0-9.]+)',stats.read_text())]
@@ -362,7 +365,7 @@ def compress(root,mb=None):
             a.dump(out/'compresion_intentos.json',{'master_sha256':master_hash,'fps':fps,'objetivo_mb':mb,'intentos':attempts,'estado':'SIN_COPIA_RECOMENDADA'})
             raise ValueError('ningún intento cumple umbrales orientativos; entregar máster tras su verificación')
         tmp.replace(dest); stats.replace(out/'ssim.log')
-        report={'archivo':str(dest.relative_to(root)),'fps':fps,'master_sha256':master_hash,'entrega_sha256':a.sha(dest),'size_mb':dest.stat().st_size/1e6,'objetivo_mb':mb,'politica':'CALIDAD_PRIORITARIA','modo':chosen['modo'],'parametro':chosen['parametro'],'ssim_medio':chosen['ssim_medio'],'ssim_minimo':chosen['ssim_minimo'],'intentos':attempts,'estado':'REVISAR_VISUALMENTE','nota':'MB es referencia opcional; SSIM por escena orientativo, no certifica legibilidad. Conservar master y revisar copia completa.'}
+        report={'archivo':str(dest.relative_to(root)),'fps':fps,'canvas':list(canvas),'master_sha256':master_hash,'entrega_sha256':a.sha(dest),'size_mb':dest.stat().st_size/1e6,'objetivo_mb':mb,'politica':'CALIDAD_PRIORITARIA','modo':chosen['modo'],'parametro':chosen['parametro'],'ssim_medio':chosen['ssim_medio'],'ssim_minimo':chosen['ssim_minimo'],'intentos':attempts,'estado':'REVISAR_VISUALMENTE','nota':'MB es referencia opcional; SSIM por escena orientativo, no certifica legibilidad. Conservar master y revisar copia completa.'}
         a.dump(out/'compresion.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
     finally:
         tmp.unlink(missing_ok=True); stats.unlink(missing_ok=True)
