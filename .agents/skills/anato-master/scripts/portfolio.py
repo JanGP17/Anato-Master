@@ -42,10 +42,10 @@ def current(w,c):
     return p
 
 
-def new(w,c,v,theme,fps=a.FPS):
+def new(w,c,v,theme,fps=a.FPS,formato=a.DEFAULT_FORMAT):
     src=current(w,c); dest=project(w,c,v); dest.parent.mkdir(parents=True,exist_ok=True); dest.mkdir()
     try:
-        a.init(dest,c,theme,fps)
+        a.init(dest,c,theme,fps,formato)
         shutil.copyfile(src,dest/'identidad/perfil.json')
         p=a.load(dest/'proyecto.json'); p.update(sfx_aprobados=a.load(src)['sfx_aprobados'],perfil_sha256=a.sha(src)); a.dump(dest/'proyecto.json',p)
     except Exception:
@@ -168,7 +168,7 @@ def main():
     for cmd,args in [('profile',['cliente','source']),('new',['cliente','video','theme']),('bank',['cliente','source','source_note']),('use',['cliente','video','key']),('close',['cliente','video','approval']),('export',['cliente','video','dest']),('restore',['cliente','video','source']),('status',[])]:
         q=sub.add_parser(cmd)
         for name in args: q.add_argument(name)
-        if cmd=='new': q.add_argument('--fps',type=int,choices=a.SUPPORTED_FPS,default=a.FPS)
+        if cmd=='new': q.add_argument('--fps',type=int,choices=a.SUPPORTED_FPS,default=a.FPS); q.add_argument('--formato',choices=a.CANVASES,default=a.DEFAULT_FORMAT)
     z=p.parse_args(); w=z.workspace.resolve(); values=vars(z); args=[v for k,v in values.items() if k not in ('workspace','cmd')]
     try:
         result=globals()[z.cmd](w,*args); print(json.dumps(result,ensure_ascii=False,default=str,indent=2)); return 0
