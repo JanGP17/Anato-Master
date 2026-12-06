@@ -8,7 +8,7 @@ from PIL import Image, ImageColor
 import anato as a
 import studio
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 REPORT = "output/visual_quality.json"
 
 
@@ -99,7 +99,7 @@ def inspect_scene(scene, layout, cues, background=None):
 
 
 # Illustrative logical viewport sizes, not hardware-specific safe areas.
-VIEWPORTS=((320,568),(360,640),(390,844),(432,960),(640,360),(960,720),(768,1024),(1366,768),(1920,1080),(3840,2160))
+VIEWPORTS=((320,568),(360,640),(360,800),(390,844),(432,960),(640,360),(800,360),(600,720),(960,720),(768,1024),(1024,768),(1366,768),(1920,1080),(3840,2160))
 
 def screen_fit(canvas,viewport):
     scale=min(viewport[0]/canvas[0],viewport[1]/canvas[1])
@@ -114,7 +114,12 @@ def screen_review(scene,layout,canvas):
         if l["tipo"] not in ("texto","tarjeta"): continue
         x,y,w,h=studio.rect(l["rect"],canvas)
         size=l.get("tamano",52); projected=size*scale
-        rows.append(dict(escena=scene["id"],capa=l["id"],tamano_nominal=size,tamano_proyectado_px=round(projected,2),pantalla=list(view)))
+        projections=[]
+        for viewport in VIEWPORTS:
+            fit=screen_fit(canvas,viewport)
+            nominal=size*min(viewport[0]/W,viewport[1]/H)
+            projections.append(dict(pantalla=fit["pantalla"],tamano_proyectado_px=round(nominal,2),requiere_revision=nominal<12))
+        rows.append(dict(escena=scene["id"],capa=l["id"],tamano_nominal=size,tamano_proyectado_px=round(projected,2),pantalla=list(view),proyecciones=projections))
         if projected<12:
             findings.append(dict(codigo="TEXTO_PANTALLA_PEQUENA",estado="REVISION_MANUAL",escena=scene["id"],capa=l["id"],detalle="Tamaño nominal proyectado inferior a 12 px; inspeccionar legibilidad real",metrica=round(projected,2)))
         if H>W and (x<.05*W or x+w>.95*W or y<.08*H or y+h>.92*H):
