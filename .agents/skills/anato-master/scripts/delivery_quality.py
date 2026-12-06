@@ -47,13 +47,13 @@ def scene_plan(root,scenes):
 
 
 def evaluate(root):
-    p=a.load(root/"proyecto.json"); fps=a.project_fps(p); n=p["total_frames"]
+    p=a.load(root/"proyecto.json"); fps=a.project_fps(p); canvas=a.project_canvas(p); n=p["total_frames"]
     master=a.path(root,MASTER); copy=a.path(root,COPY)
     mh,ch=a.sha(master),a.sha(copy)
     cr=a.load(root/"output/compresion.json")
-    if cr.get("master_sha256")!=mh or cr.get("entrega_sha256")!=ch or cr.get("fps",a.FPS)!=fps:
+    if cr.get("master_sha256")!=mh or cr.get("entrega_sha256")!=ch or cr.get("fps",a.FPS)!=fps or tuple(cr.get("canvas",(a.W,a.H)))!=canvas:
         raise ValueError("registro de compresión obsoleto")
-    a.video_ok(master,n,True,fps); a.video_ok(copy,n,True,fps); a.decode(copy)
+    a.video_ok(master,n,True,fps,canvas); a.video_ok(copy,n,True,fps,canvas); a.decode(copy)
     if a.audio_hash(master)!=a.audio_hash(copy):
         raise ValueError("pista AAC alterada")
     for path in (master,copy):
@@ -74,7 +74,7 @@ def evaluate(root):
         if min(v)<.90 or float(np.mean(v))<.96:
             findings.append(dict(escena=s["id"],codigo="SSIM_BAJO",detalle="Revisar pérdida visual; aumentar tamaño o usar máster"))
     indices=sorted(plan)
-    left=f.decoded_frames(master,indices); right=f.decoded_frames(copy,indices)
+    left=f.decoded_frames(master,indices,canvas); right=f.decoded_frames(copy,indices,canvas)
     try:
         for (i,x),(j,y) in zip(left,right,strict=True):
             if i!=j: raise ValueError("muestras desalineadas")
@@ -85,9 +85,9 @@ def evaluate(root):
                 if not begin<=local<end: continue
                 if l["tipo"]=="conector":
                     pts=l["puntos"]; x0=max(0,min(t[0] for t in pts)-12); y0=max(0,min(t[1] for t in pts)-12)
-                    x1=min(a.W,max(t[0] for t in pts)+13); y1=min(a.H,max(t[1] for t in pts)+13)
+                    x1=min(canvas[0],max(t[0] for t in pts)+13); y1=min(canvas[1],max(t[1] for t in pts)+13)
                 else:
-                    x0,y0,w,h=studio.rect(l["rect"]); x1=x0+w; y1=y0+h
+                    x0,y0,w,h=studio.rect(l["rect"],canvas); x1=x0+w; y1=y0+h
                 metric=difference(x[y0:y1,x0:x1],y[y0:y1,x0:x1])
                 row["regiones"].append(dict(capa=l["id"],**metric))
                 if metric["mae"]>8 or metric["fraccion_error_32"]>.08:
@@ -98,7 +98,7 @@ def evaluate(root):
     if len(rows)!=len(indices) or a.sha(master)!=mh or a.sha(copy)!=ch:
         raise ValueError("muestras incompletas o archivos modificados")
     return dict(version=VERSION,estado="REVISION_VISUAL_REQUERIDA",master_sha256=mh,copy_sha256=ch,
-                fps=fps,frames=n,audio_identico=True,ssim_medio=round(float(np.mean(vals)),6),
+                fps=fps,canvas=list(canvas),frames=n,audio_identico=True,ssim_medio=round(float(np.mean(vals)),6),
                 ssim_minimo=min(vals),ssim_por_escena=[dict(escena=s["id"],medio=round(float(np.mean(vals[s["inicio"]:s["fin"]])),6),minimo=min(vals[s["inicio"]:s["fin"]])) for s in scenes],
                 muestras=rows,hallazgos=findings,objetivo_mb=cr["objetivo_mb"],size_mb=round(copy.stat().st_size/1e6,3),
                 limite="SSIM y diferencias RGB son heurísticas; regiones declaradas y muestras no certifican nitidez, anatomía ni percepción. Inspección audiovisual completa obligatoria.")
