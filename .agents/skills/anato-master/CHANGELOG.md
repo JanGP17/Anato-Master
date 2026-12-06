@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Acabado editorial AM-TEXT-03 y Studio 0.8.1: filtro de frases de proceso innecesarias (excepción justificada requiere revisión), conectores con antialias 3x y marcador de origen/ruta, planificador desde ancla anatómica, focos radiales suaves, contorno de lupa suavizado, escala moderada configurable. Q07/Q08/Q09/Q10 reforzados. Once pruebas nuevas. CI pendiente; no certifica texto incrustado, anatomía ni acabado perceptivo.
+- Consolidación previa confirmada: CI 47699270878, éxito.
+
 - Consolidación, orquestador 0.6.10: verificación del máster independiente de la copia; fallo de exportación opcional conserva máster verificable, devuelve 2 y registra motivo. Regresiones de fallo simulado de codificación, copia alterada y ausencia del informe. Protocolo de aceptación real añadido; CI de la nueva intervención pendiente.
 - CI previo de compresión flexible y corrección de reanudación: 117 pruebas superadas, run 47698617657.
 
