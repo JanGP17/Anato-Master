@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.8.1'
+VERSION='0.8.2'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -25,6 +25,8 @@ def interval(l,n):
     s,e,d=l.get('inicio',0),l.get('fin',n),l.get('entrada_frames',0)
     if any(type(x)!=int for x in (s,e,d)) or not 0<=s<e<=n or not 0<=d<=e-s: raise ValueError('intervalo de capa inválido')
     if l.get('entrada','fade') not in ('fade','scale','slide','none'): raise ValueError('entrada desconocida')
+    out=l.get('salida_frames',0)
+    if type(out) is not int or not 0<=out<=e-s-d or (out and l.get('tipo') not in ('conector','foco')): raise ValueError('salida gradual inválida; disponible para conectores y focos transitorios')
     return s,e,d
 
 def seg_cross(a,b,c,d):
@@ -143,7 +145,7 @@ def prep(root,l):
     return im
 
 def ease(x): return x*x*(3-2*x)
-def draw_connector(im,l,k):
+def draw_connector(im,l,k,opacity=1):
     """Distance-based progressive tracing; antialias a bounded region at 3x."""
     pts=[tuple(p) for p in l['puntos']]
     lengths=[math.dist(x,y) for x,y in zip(pts,pts[1:])]
@@ -175,7 +177,7 @@ def draw_connector(im,l,k):
             ux,uy=(x-u)/dist,(y-v)/dist; L=min(4*g*S,dist); B=min(1.7*g*S,L*.55)
             poly=[(x,y),(x-L*ux-B*uy,y-L*uy+B*ux),(x-L*ux+B*uy,y-L*uy-B*ux)]
             d.polygon(poly,fill=c,outline=outline,width=2*S)
-    im.alpha_composite(tile.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS),(x0,y0))
+    im.alpha_composite(alpha(tile.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS),opacity),(x0,y0))
 
 def frame(bg,layers,n,f,copy_background=True):
     im=bg.copy() if copy_background else bg
@@ -183,12 +185,13 @@ def frame(bg,layers,n,f,copy_background=True):
         s,e,d=interval(l,n)
         if not s<=f<e: continue
         k=ease(min(1,(f-s+1)/d)) if d else 1
-        if l['tipo']=='conector': draw_connector(im,l,k); continue
+        out=l.get('salida_frames',0); opacity=ease(min(1,(e-f-1)/out)) if out else 1
+        if l['tipo']=='conector': draw_connector(im,l,k,opacity); continue
         x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=tile
         if mode=='scale' and k<1:
             initial=l.get('zoom_inicio',.35 if 'origen' in l else .82); z=initial+(1-initial)*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
-        if mode!='none': part=alpha(part,k)
+        part=alpha(part,(k if mode!='none' else 1)*opacity)
         im.alpha_composite(part,(x,y))
     return im.convert('RGB')
 
@@ -212,8 +215,10 @@ class FrameReuse:
         if self.background is None:
             if not isinstance(raw,bytes) or len(raw)!=W*H*3: raise ValueError('fondo dinámico incompleto')
         elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
-        # -1 inactive, 0 settled; positive integer is exact entry progress.
-        key=tuple(-1 if not s<=f<e else (f-s+1 if d and f-s+1<d else 0) for s,e,d in self.intervals)
+        # Cache distinguishes entry, steady and exit states; never reuse a changing fade.
+        key=tuple((-1,0) if not s<=f<e else (f-s+1 if d and f-s+1<d else 0,
+                  e-f if l.get('salida_frames',0) and e-f<=l['salida_frames'] else 0)
+                  for (l,_),(s,e,d) in zip(self.layers,self.intervals))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
