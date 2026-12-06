@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.0, Planner 0.4.0 y orquestador 0.6.11: ocho lienzos nativos, formato por proyecto con 16:9 predeterminado; geometría, reflujo de rótulos, fondos, caché, render, diagnóstico, compresión y revisión parametrizados. Nuevo diagnóstico de tamaño nominal y márgenes en pantallas. Seis pruebas nuevas, incluidas exportaciones sintéticas a 9:16/24 y 9:20/60. CI pendiente; no hay adaptación dinámica del MP4 ni certificación de dispositivos reales.
+- CI anterior Studio 0.8.3: 131 pruebas superadas (47704983828); piloto cardíaco R02 completado (47704950765), inspección pendiente.
+
 - Studio 0.8.3: advertencia de cobertura de lupa inferior al 90 % en un eje por incompatibilidad de proporciones; una nueva prueba. Piloto cardíaco R02: recorte compatible, fundido de márgenes en copia derivada, iluminación ajustada y crédito a 34 px. Render y CI pendientes. R01: 240 fotogramas FHD/24, 10 s, decodificación y SHA-256 verificados, 11 muestras sin hallazgos de píxel, advertencia de crédito pequeño, QA sin aprobar.
 
 - Studio 0.8.2: salida gradual opcional de conectores y focos transitorios, estado de caché exacto y exclusión de salidas intencionales del diagnóstico de color opaco. Dos pruebas nuevas. Ajuste de la distancia conector-rótulo y tiempos en la muestra técnica. CI y render de la nueva revisión pendientes.
