@@ -43,8 +43,18 @@ class Orchestrator(unittest.TestCase):
         cand=r/'output/candidato.mp4'; first=a.sha(cand); qa=a.load(r/'qa.json'); qhash=a.sha(r/'qa.json'); render_time=state['etapas']['render']['fecha']
         self.assertEqual(self.invoke(),2); self.assertEqual(a.sha(r/'qa.json'),qhash); self.assertEqual(a.load(r/o.STATE)['etapas']['render']['fecha'],render_time)
         (r/'originales/evidencia_qa.txt').write_text('Fixture QA independiente')
-        for c in qa['checks']: c.update(estado='CONFORME',responsable='fixture',metodo='fixture',observacion='fixture',evidencia=['originales/evidencia_qa.txt'])
-        a.dump(r/'qa.json',qa); self.assertEqual(self.invoke(compress=True,mb=.4),0); self.assertTrue((r/'output/entrega_comprimida.mp4').exists()); self.assertEqual(a.sha(cand),first); self.assertEqual(a.load(r/o.STATE)['estado'],'LISTO_PARA_REVISION_USUARIO'); self.assertFalse((r/'.anato-cerrado.json').exists())
+        for c in qa['checks']: c.update(estado='CONFORME',responsable='fixture',metodo='fixture',observacion='fixture específico '+c['id']+str(c['escena']),evidencia=['originales/evidencia_qa.txt'])
+        a.dump(r/'qa.json',qa)
+        self.assertEqual(self.invoke(),2)
+        self.assertEqual(a.load(r/o.STATE)['etapa'],'revision_evidencias')
+        # Artificial records test the schema only, never real listening.
+        review=a.load(r/'revision_evidencias.json')
+        refs={'originales/evidencia_qa.txt':a.sha(r/'originales/evidencia_qa.txt')}
+        for row in review['controles']: row.update(estado='REVISADO',evidencia_sha256=refs)
+        for row in review['cues']: row.update(estado='ESCUCHADO',voz_frame=0,rotulo_frame=0,responsable='fixture',observacion='fixture sintético',evidencia_sha256=refs)
+        for row in review['diagnosticos']: row.update(estado='REVISADO',responsable='fixture',observacion='fixture sintético')
+        a.dump(r/'revision_evidencias.json',review)
+        self.assertEqual(self.invoke(compress=True,mb=.4),0); self.assertTrue((r/'output/entrega_comprimida.mp4').exists()); self.assertEqual(a.sha(cand),first); self.assertEqual(a.load(r/o.STATE)['estado'],'LISTO_PARA_REVISION_USUARIO'); self.assertFalse((r/'.anato-cerrado.json').exists())
         state=a.load(r/o.STATE); self.assertEqual(state['entrega']['master']['sha256'],first)
         self.assertEqual(state['entrega']['comprimida']['estado'],'PENDIENTE_REVISION_VISUAL')
         self.assertEqual(o.verify_delivery(r,cand)['sha256'],first)
