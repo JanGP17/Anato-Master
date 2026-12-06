@@ -76,7 +76,7 @@ def pilot(root,source=None,formato="16:9"):
       line("apex_line",[[1034,812],[1390,820],[1520,820]],108),
       text("apex","Ápice",[1440,770,310,100],108),
       dict(id="zoom",tipo="lupa",archivo="originales/heart.jpg",recurso="R",crop=[715,600,360,360],rect=[1420,320,420,420],origen=[1043,564],zoom_inicio=.35,entrada="scale",entrada_frames=26,inicio=155),
-      dict(id="credit",tipo="texto",texto="Patrick J. Lynch · C. Carl Jaffe | CC BY 2.5",fuente="originales/font.ttf",tamano=34,color="#E6CAD0",contorno=1,rect=[40,1000,1840,65],entrada="none",persistente=True)
+      dict(id="credit",tipo="texto",texto="Patrick J. Lynch · C. Carl Jaffe | CC BY 2.5",fuente="originales/font.ttf",tamano=40,color="#E6CAD0",contorno=1,rect=[40,1000,1840,65],entrada="none",persistente=True)
     ]
     # Titles and credit use direct, necessary wording; no editor-process notices.
     # The title and credit intentionally avoid decorative separators prohibited by the gate.
@@ -103,10 +103,14 @@ def pilot(root,source=None,formato="16:9"):
             line("apex_line",[p3,pt(854,1120),pt(854,1153)],108),
             text("apex","Ápice",rct(708,1138,292,96),108,tamano=62),
             dict(id="zoom",tipo="lupa",archivo="originales/heart.jpg",recurso="R",crop=[715,600,360,360],rect=rct(340,1245,400,400),zoom_inicio=.72,entrada="scale",entrada_frames=26,inicio=155),
-            dict(id="credit",tipo="texto",texto="Patrick J. Lynch y C. Carl Jaffe\nCC BY 2.5",fuente="originales/font.ttf",tamano=46 if H==1920 else 50,color="#E6CAD0",contorno=1,rect=[60,round(.90*H)-112,960,112],entrada="none",persistente=True)
+            dict(id="credit",tipo="texto",texto="Patrick J. Lynch y C. Carl Jaffe\nCC BY 2.5",fuente="originales/font.ttf",tamano=46 if H==1920 else 54,color="#E6CAD0",contorno=1,rect=[60,round(.90*H)-112,960,112],entrada="none",persistente=True)
         ]
         # Keep credit clear of the lens and preserve a comfortable lower margin.
         layers[-1]["rect"][1]=max(1652+offset,round(.90*H)-112)
+        if formato=="9:20":
+            # Use the extra height for a larger detail, not empty separation.
+            layers[-2]["rect"]=[290,1415,500,500]
+            layers[-1]["rect"]=[60,1955,960,132]
     elif formato!="16:9":
         raise ValueError("este piloto solo tiene composiciones autorizadas 16:9, 9:16 y 9:20")
     a.dump(orig/"layout.json",dict(capas=layers))
