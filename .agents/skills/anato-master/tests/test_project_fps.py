@@ -72,11 +72,15 @@ class ProjectFPS(unittest.TestCase):
                 self.assertEqual(a.audit(r),2) # review remains pending
                 self.assertEqual(a.load(r/"output/auditoria.json")["tecnico"]["fps"],fps)
                 if fps==60:
-                    self.assertEqual(studio.compress(r,.8),0)
+                    self.assertEqual(studio.compress(r),0)
                     copy=r/"output/entrega_comprimida.mp4"
                     a.video_ok(copy,60,True,60)
                     self.assertEqual(a.audio_hash(copy),a.audio_hash(master))
-                    self.assertEqual(a.load(r/"output/compresion.json")["fps"],60)
+                    report=a.load(r/"output/compresion.json")
+                    self.assertEqual(report["fps"],60)
+                    self.assertIsNone(report["objetivo_mb"])
+                    self.assertEqual(report["politica"],"CALIDAD_PRIORITARIA")
+                    self.assertTrue(report["intentos"][-1]["umbral_automatico"])
 
 
 if __name__=="__main__":
