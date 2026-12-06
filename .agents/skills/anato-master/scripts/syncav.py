@@ -83,7 +83,7 @@ def sound_events(root,p,scenes,cues,spec,events):
         i=e['cue']; name=e['archivo']; gain=float(e.get('ganancia_db',-22))
         if type(i)!=int or not 0<=i<len(cues) or i in seen or name not in p['sfx_aprobados'] or Path(name).name!=name or cues[i].get('sfx')!=name or not math.isfinite(gain) or not -36<=gain<=-18: raise ValueError('SFX no autorizado, duplicado o ganancia inválida')
         seen.add(i); rel='identidad/sonidos/'+name; a.path(root,rel); frame=cue_frames.get(i,cues[i]['frame']); offset=e.get('offset_frames',0); scene=by[cues[i]['escena']]
-        if type(offset)!=int or abs(offset)>a.frames_at(a.project_fps(p),3) or not scene['inicio']<=frame+offset<scene['fin']: raise ValueError('SFX fuera de escena o desfase excesivo')
+        if type(offset)!=int or abs(offset)>a.project_fps(p)*125//1000 or not scene['inicio']<=frame+offset<scene['fin']: raise ValueError('SFX fuera de escena o desfase excesivo')
         result.append((i,rel,frame+offset,gain))
     if seen!={i for i,c in enumerate(cues) if c.get('sfx')}: raise ValueError('faltan eventos de SFX declarados en cues')
     return result
