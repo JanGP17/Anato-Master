@@ -33,6 +33,15 @@ def pilot(root,source=None):
         raise ValueError("la imagen no coincide con la revisión licenciada")
     with Image.open(asset) as image:
         if image.size!=(1400,1280): raise ValueError("dimensiones inesperadas")
+    # Preserve the original; soften only the outer background edges of this specific image.
+    with Image.open(asset) as image:
+        rgba=image.convert("RGBA")
+    h,w=rgba.height,rgba.width
+    yy0,xx0=np.ogrid[0:h,0:w]
+    edge=np.minimum(np.minimum(xx0/72,(w-1-xx0)/72),np.minimum(yy0/10,(h-1-yy0)/32))
+    edge=np.clip(edge,0,1); edge=edge*edge*(3-2*edge)
+    rgba.putalpha(Image.fromarray(np.rint(edge*255).astype(np.uint8)))
+    rgba.save(orig/"heart_soft.png")
     shutil.copy("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",orig/"font.ttf")
     yy,xx=np.ogrid[0:1080,0:1920]
     glow=np.exp(-((xx-960)**2/850**2+(yy-500)**2/650**2))
@@ -40,14 +49,14 @@ def pilot(root,source=None):
     for i,(base,scale) in enumerate(((17,38),(11,8),(20,12))): bg[:,:,i]=base+scale*glow
     Image.fromarray(bg).save(orig/"background.png")
     (orig/"guion.txt").write_text("Vista anterior del corazón. Propuesta de rótulos: aorta, ventrículo derecho y ápice. Revisar recorrido visible y detalle antes de incorporar narración.",encoding="utf8")
-    (orig/"fuente.txt").write_text(CREDIT+"\n"+SOURCE+"\n"+LICENSE+"\nImagen original conservada; reencuadre, rótulos y ampliación agregados. Anclas propuestas por inspección visual; no certificadas.",encoding="utf8")
+    (orig/"fuente.txt").write_text(CREDIT+"\n"+SOURCE+"\n"+LICENSE+"\nImagen original conservada; copia derivada con fundido de márgenes, reencuadre, rótulos y ampliación agregados. Anclas propuestas por inspección visual; no certificadas.",encoding="utf8")
     with wave.open(str(orig/"silencio.wav"),"wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(b"\x00\x00"*48000*10)
     p=a.load(root/"proyecto.json")
     p.update(guion="originales/guion.txt",narracion="originales/silencio.wav",mezcla="originales/silencio.wav",fondo="originales/background.png",total_frames=n,objetivo_mb=None)
     a.dump(root/"proyecto.json",p)
-    a.dump(root/"recursos.json",[dict(id="R",cliente=p["cliente"],archivo="originales/heart.jpg",fuente=SOURCE,localizador=SHA1,licencia=LICENSE,atribucion=CREDIT,derechos="AUTORIZADO")])
-    a.dump(root/"escenas.json",[dict(id="B",inicio=0,fin=n,clip="clips/B.mp4",recursos=["R"],dependencias=[],composicion="originales/layout.json")])
+    a.dump(root/"recursos.json",[dict(id="R",cliente=p["cliente"],archivo="originales/heart.jpg",fuente=SOURCE,localizador=SHA1,licencia=LICENSE,atribucion=CREDIT,derechos="AUTORIZADO"),dict(id="R_SOFT",cliente=p["cliente"],archivo="originales/heart_soft.png",fuente=SOURCE,localizador=SHA1+": borde fundido, sin deformación",licencia=LICENSE,atribucion=CREDIT,derechos="AUTORIZADO")])
+    a.dump(root/"escenas.json",[dict(id="B",inicio=0,fin=n,clip="clips/B.mp4",recursos=["R","R_SOFT"],dependencias=["originales/heart.jpg","originales/fuente.txt"],composicion="originales/layout.json")])
     # Visual-only pilot. Do not label nonexistent spoken cues as ESCUCHA.
     cues=[dict(escena="B",frame=f,fin=n,texto=t,tipo="complementario",metodo="NO_APLICA",sfx=None) for f,t in [(24,"Aorta"),(65,"Ventrículo derecho"),(108,"Ápice")]]
     a.dump(root/"cues.json",cues)
@@ -55,18 +64,18 @@ def pilot(root,source=None):
     def text(i,t,r,start=0,**kw): return dict(common,id=i,tipo="texto",texto=t,rect=r,inicio=start,entrada="fade",entrada_frames=14,**kw)
     def line(i,points,start,**kw): return dict(id=i,tipo="conector",puntos=points,grosor=6,color="#FFE2AC",color_contorno="#45191D",ancla_extremo="inicio",inicio=start,entrada_frames=18,**kw)
     layers=[
-      dict(id="heart",tipo="imagen",archivo="originales/heart.jpg",recurso="R",rect=[500,90,850,777],entrada="fade",entrada_frames=18),
+      dict(id="heart",tipo="imagen",archivo="originales/heart_soft.png",recurso="R_SOFT",rect=[500,90,850,777],entrada="fade",entrada_frames=18),
       text("title","Corazón · vista anterior",[40,15,1840,70],tamano=50),
-      dict(id="f1",tipo="foco",rect=[847,222,157,160],color="#FFE2AC55",inicio=24,fin=64,entrada_frames=12,salida_frames=12),
+      dict(id="f1",tipo="foco",rect=[847,222,157,160],color="#FFF8D960",inicio=24,fin=64,entrada_frames=12,salida_frames=12),
       line("aorta_line",[[916,285],[1205,180],[1530,180]],24),
       text("aorta","Aorta",[1440,130,330,100],24),
-      dict(id="f2",tipo="foco",rect=[794,474,200,200],color="#FFE2AC55",inicio=65,fin=106,entrada_frames=12,salida_frames=12),
+      dict(id="f2",tipo="foco",rect=[794,474,200,200],color="#FFF8D960",inicio=65,fin=106,entrada_frames=12,salida_frames=12),
       line("rv_line",[[840,586],[465,567],[370,567]],65),
       text("rv","Ventrículo\nderecho",[55,493,350,148],65),
       line("apex_line",[[1034,812],[1390,820],[1520,820]],108),
       text("apex","Ápice",[1440,770,310,100],108),
-      dict(id="zoom",tipo="lupa",archivo="originales/heart.jpg",recurso="R",crop=[780,600,230,360],rect=[1420,320,420,420],origen=[1030,590],zoom_inicio=.35,entrada="scale",entrada_frames=26,inicio=155),
-      dict(id="credit",tipo="texto",texto="Patrick J. Lynch · C. Carl Jaffe | CC BY 2.5",fuente="originales/font.ttf",tamano=30,color="#E6CAD0",contorno=1,rect=[40,1000,1840,65],entrada="none",persistente=True)
+      dict(id="zoom",tipo="lupa",archivo="originales/heart.jpg",recurso="R",crop=[715,600,360,360],rect=[1420,320,420,420],origen=[1043,564],zoom_inicio=.35,entrada="scale",entrada_frames=26,inicio=155),
+      dict(id="credit",tipo="texto",texto="Patrick J. Lynch · C. Carl Jaffe | CC BY 2.5",fuente="originales/font.ttf",tamano=34,color="#E6CAD0",contorno=1,rect=[40,1000,1840,65],entrada="none",persistente=True)
     ]
     # Titles and credit use direct, necessary wording; no editor-process notices.
     # The title and credit intentionally avoid decorative separators prohibited by the gate.
