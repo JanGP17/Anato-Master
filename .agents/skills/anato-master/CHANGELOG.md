@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Consolidación, orquestador 0.6.10: verificación del máster independiente de la copia; fallo de exportación opcional conserva máster verificable, devuelve 2 y registra motivo. Regresiones de fallo simulado de codificación, copia alterada y ausencia del informe. Protocolo de aceptación real añadido; CI de la nueva intervención pendiente.
+- CI previo de compresión flexible y corrección de reanudación: 117 pruebas superadas, run 47698617657.
+
 - Export & Delivery Quality 0.2 y orquestador 0.6.9: tamaño opcional como referencia, modo CRF 17/14/11 por defecto, reintentos acotados con SSIM por escena, rechazo de nuevas copias que no superen los umbrales; mantener máster. Ocho pruebas de política y caso real sintético a 60 FPS sin objetivo MB.
 - CI de Export 0.1: 108/109 (run 47697614457). El rechazo de cambiar presupuesto sobre copia revisada sobrescribía el registro de compresión; se separó el bloqueo de revisión para permitir retomar la copia. CI nuevo pendiente.
 
