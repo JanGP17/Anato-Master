@@ -1,5 +1,7 @@
 # Línea de recuperación independiente de Anato Master
 
+24 FPS es el estándar de producción; usar 30 o 60 FPS solo si el usuario lo solicita. Configurar `proyecto.json.fps` al inicializar y antes de preparar escenas y cues. Mantener frecuencia nativa y FHD; no convertir mediante duplicación ni modificar proyectos cerrados. Las menciones de 24 FPS en referencias anteriores son el valor por defecto.
+
 Esta rama parte de v0.10.0-rc.1 (8c572a73461adca1e9ce042edb21645583d1a59a). Es candidata de recuperación; no equivale a certificación de producción.
 
 - Instalar exclusivamente la skill completa `.agents/skills/anato-master` de esta rama en un entorno separado. No cargar Anato Motion ni sus ramas, scripts, perfiles, dependencias o módulos experimentales. Las animaciones nativas de Master siguen disponibles.
