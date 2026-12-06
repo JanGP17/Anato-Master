@@ -9,7 +9,7 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 REPORT = "output/quality_gate.json"
 
 
@@ -43,6 +43,10 @@ def evaluate(root):
                     corrected = visual_text.normalize(raw)
                     if raw != corrected:
                         add("AM-TEXT-02", "BLOQUEANTE", "Separador decorativo; propuesta: " + corrected, sid, lid)
+                    editorial = visual_text.editorial_status(raw,layer.get("justificacion_aviso"))
+                    if editorial:
+                        status,hits=editorial
+                        add("AM-TEXT-03",status,"Texto editorial: "+", ".join(hits)+"; revisar necesidad y conservar avisos obligatorios",sid,lid)
                 # Render the individual tile to catch overflow and empty visual layers before encoding.
                 tile = studio.prep(root, layer)
                 if t in ("imagen", "lupa", "texto", "tarjeta") and tile.getchannel("A").getextrema()[1] == 0:
