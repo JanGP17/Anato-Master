@@ -1,0 +1,64 @@
+"""Synthetic visual fixture rendered by the actual orchestrator; never anatomy or clinical approval."""
+import argparse
+import shutil
+import sys
+import wave
+from pathlib import Path
+from PIL import Image, ImageDraw
+import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+import anato as a
+import orchestrator as o
+
+def demo(root):
+    fps=24; n=144
+    a.init(root,"visual-fixture","Demostración técnica",fps)
+    orig=root/"originales"
+    shutil.copy("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",orig/"font.ttf")
+    yy,xx=np.ogrid[0:1080,0:1920]
+    glow=np.exp(-((xx-920)**2/900**2+(yy-470)**2/650**2))
+    bg=np.zeros((1080,1920,3),dtype=np.uint8)
+    for i,(base,scale) in enumerate(((9,17),(18,31),(31,39))): bg[:,:,i]=base+scale*glow
+    Image.fromarray(bg).save(orig/"background.png")
+    # Authored abstract geometry, not a depiction of a named anatomical structure.
+    fig=Image.new("RGBA",(600,600)); d=ImageDraw.Draw(fig)
+    d.rounded_rectangle((110,50,490,550),radius=150,fill="#8EA9BA",outline="#C5D9E2",width=5)
+    d.rounded_rectangle((140,83,460,517),radius=125,fill="#46667F",outline="#7296AA",width=4)
+    route=[(245,460),(270,380),(330,315),(295,235),(345,140)]
+    d.line(route,fill="#D8E4E8",width=34,joint="curve")
+    for x,y in route: d.ellipse((x-17,y-17,x+17,y+17),fill="#D8E4E8")
+    fig.save(orig/"figure.png")
+    (orig/"script.txt").write_text("Demostración de trazado, enfoque y ampliación. Sin narración de producción.",encoding="utf8")
+    with wave.open(str(orig/"voice.wav"),"wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(b"\x00\x00"*48000*6)
+    p=a.load(root/"proyecto.json")
+    p.update(guion="originales/script.txt",narracion="originales/voice.wav",mezcla="originales/voice.wav",fondo="originales/background.png",total_frames=n)
+    a.dump(root/"proyecto.json",p)
+    a.dump(root/"recursos.json",[dict(id="R",cliente=p["cliente"],archivo="originales/figure.png",fuente="geometría sintética propia",localizador="demo_visual_finish.py",licencia="propia",atribucion="fixture técnica",derechos="AUTORIZADO")])
+    a.dump(root/"escenas.json",[dict(id="B",inicio=0,fin=n,clip="clips/B.mp4",recursos=["R"],dependencias=[],composicion="originales/layout.json")])
+    a.dump(root/"cues.json",[dict(escena="B",frame=18,fin=n,texto="Trayectoria",tipo="complementario",metodo="NO_APLICA",sfx=None)])
+    common=dict(fuente="originales/font.ttf",tamano=48,color="#F6FBFF",contorno=2,color_contorno="#0D1F34")
+    layers=[
+      dict(id="main",tipo="imagen",archivo="originales/figure.png",recurso="R",rect=[180,210,720,720],entrada="fade",entrada_frames=18),
+      dict(id="focus",tipo="foco",rect=[448,447,225,220],color="#52D7FF80",inicio=20,entrada="fade",entrada_frames=18),
+      dict(id="route",tipo="conector",puntos=[[474,762],[504,666],[576,588],[534,492],[594,378]],grosor=7,color="#65E1F7",color_contorno="#153044",marcador="flecha",inicio=24,entrada_frames=36),
+      dict(id="label",tipo="texto",texto="Trayectoria",rect=[945,240,430,110],inicio=30,entrada="fade",entrada_frames=12,**common),
+      dict(id="callout",tipo="conector",puntos=[[594,378],[790,295],[944,295]],grosor=6,color="#65E1F7",ancla_extremo="inicio",inicio=61,entrada_frames=18),
+      dict(id="zoom",tipo="lupa",archivo="originales/figure.png",recurso="R",crop=[190,180,240,240],rect=[1140,415,470,470],origen=[570,560],zoom_inicio=.35,entrada="scale",entrada_frames=24,inicio=80),
+      dict(id="detail",tipo="texto",texto="Ampliación",rect=[1140,890,470,92],inicio=101,entrada="fade",entrada_frames=12,**common)
+    ]
+    # Trace and callout intentionally share a geometric anchor but are never simultaneous.
+    # Preserve the route for the first part, then transition to the callout.
+    layers[2]["fin"]=61
+    a.dump(orig/"layout.json",dict(capas=layers))
+    rc=o.run(root)
+    state=a.load(root/o.STATE)
+    if rc!=2 or state["etapa"]!="auditoria": raise RuntimeError(str(state))
+    master=root/"output/candidato.mp4"
+    a.video_ok(master,n,True,fps); a.decode(master)
+    assert state["etapas"]["render"]["estado"]=="OK"
+    assert not (root/".anato-cerrado.json").exists()
+    a.dump(root/"output/demo_resultado.json",dict(estado="MUESTRA_TECNICA_NO_APROBADA",fps=fps,frames=n,duracion=6,sha256=a.sha(master),size_mb=master.stat().st_size/1e6,revision=state["etapa"],nota="Sin voz real ni anatomía certificada. QA pendiente de forma deliberada."))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument("root",type=Path); z=p.parse_args(); demo(z.root.resolve())
