@@ -2,7 +2,10 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.10.0-rc.1 (candidata)
+# Anato Master · recuperación independiente (candidata 0.10.1)
+
+## Control de procedencia y entrega (orquestador 0.6.1)
+Trabajar exclusivamente desde `anato-master-stable`, sin Anato Motion. Para producciones completas, ejecutar el orquestador desde el principio. Un render directo sin registro coincidente de la etapa render queda bloqueado; preservar candidato y QA anteriores, y archivar únicamente con autorización. Después de auditoría conforme, verificar el archivo que se entregará con `python scripts/orchestrator.py PROYECTO --verify-delivery RUTA_MP4` (rutas desde el directorio de la skill o absolutas). El verificador comprueba procedencia, dependencias, QA, evidencias, informe y hash del master. La copia comprimida queda `PENDIENTE_REVISION_VISUAL` y no pasa este verificador; no presentarla como entrega conforme. El estado LISTO_PARA_REVISION_USUARIO se refiere al master, no al cierre ni a la aprobación automática. El control es local y no resistente a quien manipule todos los registros; no certifica la semántica de las evidencias ni reemplaza revisión audiovisual.
 
 ## Controles de segunda producción real
 Leer `references/produccion-real-v010.md`. Ejecutar el control de textos visibles antes de composición y repetir antes de entregar. Aplicar el criterio selectivo de simbología y el respaldo privado posterior a aprobación. El control textual no reemplaza la auditoría visual. La candidata requiere CI conjunto.
@@ -13,7 +16,7 @@ Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios 
 ## Gestión multicliente
 Antes de iniciar un proyecto gestionado, leer `references/portfolio-v05.md`. Recuperar el perfil vigente del espacio privado con `portfolio.py`; crear una carpeta exclusiva por cliente y versión, conservando el hash de identidad. Para retomar otro chat, verificar el ZIP mediante `restore`, revisar los archivos y la constancia de estado; nunca subir proyectos o bancos privados al repositorio público. Los bancos son independientes y la reutilización requiere inventario y derechos comprobados. No alterar un proyecto cerrado; una nueva revisión requiere autorización y un nuevo ID. Cerrar únicamente con auditoría satisfactoria y constancia real de aprobación del candidato exacto. Los comandos CLI rechazan proyectos marcados como cerrados.
 
-## Orquestador central v0.6
+## Orquestador central v0.6.1
 Para una producción local completa, ejecutar `python <skill>/scripts/orchestrator.py <proyecto>` tras cargar el perfil y los insumos. Leer `references/orchestrator-v06.md`. Si la timeline está vacía, el motor genera propuestas y se detiene: revisar y aplicar preproducción, completar recursos/anclas/tiempos reales y continuar. Usar `--apply-plans` únicamente tras revisar planes declarativos; `--archive-stale` únicamente tras comprobar la revisión anterior y autorizar una nueva. `--compress` solicita compresión después de auditoría válida. Consultar `--status` y los logs para localizar bloqueos, corregir su causa y repetir el comando. No regenerar QA existente ni marcar controles ficticios. El estado LISTO_PARA_REVISION_USUARIO no equivale a cierre ni sustituye la inspección del video completo. No usar el orquestador para reabrir entregas cerradas. Los comandos individuales siguen disponibles para tareas puntuales.
 
 ## Sincronización audiovisual v0.7
