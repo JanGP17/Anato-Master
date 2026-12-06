@@ -1,6 +1,10 @@
 # Cambios
 
 ## 0.10.1 — candidata de recuperación independiente
+- Quality Gate 0.1 y orquestador 0.6.2: inspección previa a composición de capas y geometría declaradas, separadores de pantalla, visibilidad, máscaras explícitas y método declarado de cues. Informe por escena/capa; no se modifican los originales.
+- Diez pruebas unitarias nuevas del filtro y regresión integrada de bloqueo de cues estimados antes de renderizar. Las advertencias heurísticas y clips aplanados requieren revisión manual; no certifica contraste, sincronía real ni precisión anatómica.
+- CI de la fase anterior de procedencia y entrega confirmado: run 47690222863. CI del filtro nuevo pendiente de confirmación.
+
 - Separación de Anato Motion y pruebas estáticas de aislamiento.
 - Orquestador 0.6.1: requiere huellas de insumos, motores y salidas de la etapa render; bloquea candidatos externos no registrados sin reemplazarlos automáticamente.
 - Registro del master auditado y verificador de entrega exacta; copia comprimida identificada y pendiente de revisión visual independiente.
