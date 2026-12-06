@@ -1,6 +1,10 @@
 # Cambios
 
 ## 0.10.1 — candidata de recuperación independiente
+- Audio Quality 0.1 (audio_quality.py), orquestador 0.6.5: verificación de la pista AAC, diagnóstico PCM de narración, mezcla y máster, niveles, silencios, correlación temporal y energía al inicio de cues. Informe vinculado al máster, auditoría y entrega.
+- Nueve pruebas nuevas, con señales sintéticas y decodificación AAC; regresión integrada de integridad del informe acústico. CI nuevo pendiente. Los diagnósticos no certifican palabras, fonemas, inteligibilidad ni escucha real; no alteran el audio.
+- CI anterior de Visual Quality 0.2 confirmado: run 47691767938.
+
 - Visual Quality 0.2 (frame_quality.py), orquestador 0.6.4: diagnóstico de muestras RGB decodificadas del master, núcleos opacos de rótulos/conectores, contraste local y variación entre muestras. Informe ligado al hash del master, auditoría y registro de entrega. No modifica composición ni certifica oclusión/continuidad/anatomía.
 - Ocho pruebas nuevas e integración en escena con fondo dinámico; prueba de alteración del informe en verificación de entrega. CI nuevo pendiente.
 - CI anterior de Visual Quality 0.1 y corrección de planificación confirmado: runs 47691271443 y 47691141670.
