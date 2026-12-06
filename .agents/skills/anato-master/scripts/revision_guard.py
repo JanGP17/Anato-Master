@@ -33,7 +33,8 @@ def stream_info(path):
     streams=json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(path)]))['streams']
     v=[s for s in streams if s['codec_type']=='video']; a=[s for s in streams if s['codec_type']=='audio']
     if len(v)!=1 or len(a)!=1: raise ValueError('Expected one video and one audio stream')
-    if (v[0]['width'],v[0]['height'],Fraction(v[0]['avg_frame_rate']),Fraction(v[0]['r_frame_rate']))!=(1920,1080,Fraction(24),Fraction(24)): raise ValueError('Expected FHD/24')
+    fps=Fraction(v[0]['avg_frame_rate'])
+    if (v[0]['width'],v[0]['height'])!=(1920,1080) or fps not in (24,30,60) or Fraction(v[0]['r_frame_rate'])!=fps: raise ValueError('Expected FHD/24,30,60 CFR')
     return v[0],a[0]
 
 def audit(src,dst,intervals):
@@ -41,7 +42,7 @@ def audit(src,dst,intervals):
     for x,y,keys in [(v1,v2,('width','height','codec_name','pix_fmt','time_base','avg_frame_rate','r_frame_rate')),(a1,a2,('codec_name','time_base','sample_rate','channels'))]:
         for k in keys:
             if x[k]!=y[k]:raise ValueError(f'Stream parameter changed: {k}')
-    step=Fraction(1,24)/Fraction(v1['time_base'])
+    step=(1/Fraction(v1['avg_frame_rate']))/Fraction(v1['time_base'])
     if step.denominator!=1:raise ValueError('Noninteger frame step')
     a,b=packets(src,'v:0'),packets(dst,'v:0');count=verify(a,b,intervals,int(step))
     if packets(src,'a:0')!=packets(dst,'a:0'):raise ValueError('Audio altered')
