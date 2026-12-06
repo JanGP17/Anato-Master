@@ -25,6 +25,12 @@ class Orchestrator(unittest.TestCase):
     def test_resume_real_render_and_archive(self):
         r=self.root; a.run(['ffmpeg','-v','error','-f','lavfi','-i','color=c=navy:s=1920x1080:r=24','-frames:v','24','-an','-c:v','libx264','-threads','2','-pix_fmt','yuv420p',r/'clips/b.mp4'])
         a.dump(r/'recursos.json',[dict(id='R',cliente='joemi',archivo='clips/b.mp4',fuente='fixture',localizador='fixture',licencia='propia',atribucion='fixture',derechos='AUTORIZADO')]); a.dump(r/'escenas.json',[dict(id='B',inicio=0,fin=24,clip='clips/b.mp4',recursos=['R'],dependencias=[])]); a.dump(r/'cues.json',[dict(escena='B',frame=0,fin=24,texto='Prueba',tipo='narrado',metodo='ESCUCHA',sfx=None)])
+        cues=a.load(r/'cues.json'); cues[0]['metodo']='ESTIMADA'; a.dump(r/'cues.json',cues)
+        self.assertEqual(self.invoke(),2)
+        self.assertEqual(a.load(r/o.STATE)['etapa'],'quality_gate')
+        self.assertEqual(a.load(r/'output/quality_gate.json')['bloqueantes'],1)
+        self.assertFalse((r/'output/candidato.mp4').exists())
+        cues[0]['metodo']='ESCUCHA'; a.dump(r/'cues.json',cues)
         # A native CLI candidate alone is not proof of orchestration.
         with contextlib.redirect_stdout(io.StringIO()): a.render(r)
         external=a.sha(r/'output/candidato.mp4')
