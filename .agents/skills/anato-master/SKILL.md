@@ -4,6 +4,9 @@ description: Produce, edita, audita y exporta videos educativos de anatomía y b
 ---
 # Anato Master · recuperación independiente (candidata 0.10.2)
 
+## Consolidación (orquestador 0.6.10)
+La verificación del máster es independiente de la copia opcional. Si falla la solicitud de compresión, diagnóstico o revisión, conservar el estado verificable del máster y registrar el fallo de la copia; el comando devuelve 2 para señalar que la solicitud completa no terminó. No presentar la copia fallida. Consultar `references/validacion-candidata-v0102.md` antes de promover la candidata; las pruebas sintéticas no sustituyen producción y escucha reales.
+
 ## Export & Delivery Quality 0.2 (orquestador 0.6.9)
 La calidad prima sobre los MB. Usar `--compress` sin `--mb` para codificar por calidad variable (CRF 17, 14, 11, en intentos acotados). Si se solicita un tamaño aproximado, `--mb` lo usa solo como referencia de un primer intento viable; no es un límite. Cada intento conserva FHD, FPS nativo, todos los fotogramas y pista AAC; evalúa SSIM de cada fotograma y escena. Elegir el primer intento con SSIM medio por escena >= .96 y mínimo >= .90. Si ninguno cumple, no publicar una copia nueva: registrar intentos y conservar el máster para entrega tras verificación sin compresión. No se garantiza el mejor resultado perceptivo por SSIM; revisar todos los hallazgos locales y la copia completa. Una copia con revisión existente no se sobrescribe. El rechazo de cambiar su presupuesto no invalida el registro técnico válido de la etapa anterior. No imponer 75 MB ni otro tamaño por defecto. Los objetivos históricos de tamaño son orientativos, no requisitos.
  
