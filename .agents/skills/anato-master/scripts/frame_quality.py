@@ -113,6 +113,8 @@ def evaluate(root):
     initial = a.sha(candidate)
     if receipt["candidate_sha256"] != initial:
         raise ValueError("máster no coincide con registro de render")
+    fps = a.project_fps(a.load(root/"proyecto.json"))
+    if receipt.get('fps',a.FPS)!=fps: raise ValueError('frecuencia distinta del render registrado')
     scenes = a.load(root/"escenas.json")
     if not scenes:
         raise ValueError("sin escenas")
@@ -167,7 +169,7 @@ def evaluate(root):
         samples.append(row)
     if a.sha(candidate) != initial:
         raise ValueError("máster cambió durante inspección")
-    return dict(version=VERSION,candidate_sha256=initial,estado="REVISION_MANUAL" if findings else "SIN_HALLAZGOS_HEURISTICOS",
+    return dict(version=VERSION,fps=fps,candidate_sha256=initial,estado="REVISION_MANUAL" if findings else "SIN_HALLAZGOS_HEURISTICOS",
                 muestras=len(samples),hallazgos=findings,fotogramas=samples,
                 limite="Muestreo acotado, no inspección exhaustiva. Color y contraste heurísticos; no certifica oclusión, anclas, resalte focal, continuidad, anatomía ni escucha. Los clips aplanados solo tienen métricas globales. QA integral obligatoria.")
 
