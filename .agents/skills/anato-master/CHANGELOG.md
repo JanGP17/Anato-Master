@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Export & Delivery Quality 0.1, orquestador 0.6.8: comparación independiente de la copia con el máster (SSIM completo, diferencias RGB por región, FHD/FPS/PTS, AAC y decodificación). Registro de revisión por escena y verificación de copia exacta; preservación de copias con revisión existente. Diez pruebas nuevas y regresión integrada. CI pendiente; umbrales heurísticos y registros no certifican percepción.
+- CI de adaptación FPS confirmado: run 47697249003, éxito.
+
 - Parámetro de proyecto fps (24 por defecto, 30/60 explícitos); composición nativa, preproducción, planificación, sincronía/SFX, render, caché, muestras, diagnósticos, auditoría y compresión parametrizados. Guard de revisiones verifica frecuencia constante y compatible.
 - Tolerancia de revisión y SFX máxima 125 ms cuantizada hacia abajo; entradas predeterminadas escaladas respecto de 24 FPS. Rechazo de clips y fondos dinámicos con frecuencia incompatible; no se certifica originalidad temporal de recursos externos por metadatos.
 - Tres pruebas nuevas, incluida prueba audiovisual sintética de 30/60 FPS y compresión a 60 FPS. CI pendiente. No hay migración automática de timelines. CI previo de Evidence Review: run 47696290934, éxito.
