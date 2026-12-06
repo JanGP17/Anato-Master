@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.6'
+VERSION='0.6.7'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -100,7 +100,7 @@ def candidate_valid(root):
     try:
         p,r,s,c,errors,closing,deps=a.inspect(root,True)
         rr=a.load(root/'output/render.json'); cand=a.path(root,'output/candidato.mp4'); audio=a.path(root,'output/mezcla.aac.m4a')
-        return not errors and rr['input_sha256']==a.inputs_hash(root,deps) and rr['candidate_sha256']==a.sha(cand) and rr['audio_sha256']==a.sha(audio)
+        return not errors and rr.get('fps',a.FPS)==a.project_fps(p) and rr['input_sha256']==a.inputs_hash(root,deps) and rr['candidate_sha256']==a.sha(cand) and rr['audio_sha256']==a.sha(audio)
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError): return False
 
 
