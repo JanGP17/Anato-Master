@@ -1,3 +1,15 @@
+# Línea de recuperación independiente de Anato Master
+
+Esta rama parte de v0.10.0-rc.1 (8c572a73461adca1e9ce042edb21645583d1a59a). Es candidata de recuperación; no equivale a certificación de producción.
+
+- Instalar exclusivamente la skill completa `.agents/skills/anato-master` de esta rama en un entorno separado. No cargar Anato Motion ni sus ramas, scripts, perfiles, dependencias o módulos experimentales. Las animaciones nativas de Master siguen disponibles.
+- Las ramas experimentales y main se conservan intactas. No fusionarlas íntegramente en esta línea. Evaluar mejoras posteriores de forma individual, con regresiones y revisión de calidad.
+- Para un video completo, dirigir la producción mediante `scripts/orchestrator.py`. Las CLI auxiliares sirven para etapas puntuales y diagnóstico; no constituyen una ruta alternativa de entrega. Integrar los bloques en los manifiestos, conservar su procedencia y ejecutar la auditoría real.
+- No omitir controles aplicables, fabricar evidencias, validar rótulos por estimación ni aprobar automáticamente. Un pendiente o fallo bloquea la entrega conforme. Un borrador debe identificarse como tal.
+- Vincular la revisión al candidato exacto por hash; cualquier recodificación o cambio posterior exige verificación de esa salida antes de entregarla. Las pruebas de software no certifican calidad científica, visual o acústica.
+- Mantener intactos proyectos aprobados. No publicar material privado. No declarar una nueva versión estable sin CI y validación audiovisual real.
+- La prueba de aislamiento estático detecta la skill hermana y referencias explícitas a Anato Motion en scripts y dependencias; no es un sandbox ni demuestra por sí sola trazabilidad de ejecución.
+
 # Instrucciones de producción Anato Master
 
 Para toda tarea anatómica o biomecánica en este repositorio, cargar primero `.agents/skills/anato-master/SKILL.md` y leer completas las referencias obligatorias del flujo. Usar el perfil real del cliente; no inferir aprobaciones ni mezclar bancos. Los proyectos audiovisuales son locales y nunca se publican aquí.
