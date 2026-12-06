@@ -98,6 +98,29 @@ def inspect_scene(scene, layout, cues, background=None):
     return findings
 
 
+# Illustrative logical viewport sizes, not hardware-specific safe areas.
+VIEWPORTS=((320,568),(360,640),(390,844),(432,960),(640,360),(960,720),(768,1024),(1366,768),(1920,1080),(3840,2160))
+
+def screen_fit(canvas,viewport):
+    scale=min(viewport[0]/canvas[0],viewport[1]/canvas[1])
+    return dict(pantalla=list(viewport),video=[round(canvas[0]*scale,2),round(canvas[1]*scale,2)],escala=round(scale,6))
+
+def screen_review(scene,layout,canvas):
+    W,H=canvas; rows=[]; findings=[]
+    # In the intended orientation, identify small nominal fonts and edge proximity.
+    view=(320,568) if H>=W else (640,360)
+    scale=min(view[0]/W,view[1]/H)
+    for l in layout["capas"]:
+        if l["tipo"] not in ("texto","tarjeta"): continue
+        x,y,w,h=studio.rect(l["rect"],canvas)
+        size=l.get("tamano",52); projected=size*scale
+        rows.append(dict(escena=scene["id"],capa=l["id"],tamano_nominal=size,tamano_proyectado_px=round(projected,2),pantalla=list(view)))
+        if projected<12:
+            findings.append(dict(codigo="TEXTO_PANTALLA_PEQUENA",estado="REVISION_MANUAL",escena=scene["id"],capa=l["id"],detalle="Tamaño nominal proyectado inferior a 12 px; inspeccionar legibilidad real",metrica=round(projected,2)))
+        if H>W and (x<.05*W or x+w>.95*W or y<.08*H or y+h>.92*H):
+            findings.append(dict(codigo="MARGEN_VERTICAL",estado="REVISION_MANUAL",escena=scene["id"],capa=l["id"],detalle="Rótulo cerca del borde; comprobar interfaz, recortes y zona segura específica"))
+    return rows,findings
+
 def evaluate(root):
     project, resources, scenes, cues = [a.load(root / f) for f in a.MANIFESTS]
     background = None
@@ -106,17 +129,18 @@ def evaluate(root):
         with Image.open(bg) as im:
             if im.size == a.project_canvas(project):
                 background = im.convert("RGB")
-    rows = []
+    rows = []; screen_rows=[]; canvas=a.project_canvas(project)
     for scene in scenes:
         if not scene.get("composicion"):
             rows.append(dict(codigo="CLIP_SIN_CAPAS", estado="REVISION_MANUAL", escena=scene["id"], capa=None, detalle="Revisar píxeles, rótulos y anclas en clip aplanado"))
             continue
         layout = a.load(a.path(root, scene["composicion"]))
         rows.extend(inspect_scene(scene, layout, cues, background))
+        sizes,flags=screen_review(scene,layout,canvas); screen_rows.extend(sizes); rows.extend(flags)
     return dict(version=VERSION, estado="REVISION_MANUAL" if rows else "SIN_HALLAZGOS_HEURISTICOS",
-                revision_manual=len(rows), hallazgos=rows,
+                revision_manual=len(rows), hallazgos=rows,canvas=list(canvas),pantallas=[screen_fit(canvas,v) for v in VIEWPORTS],rotulos_pantalla=screen_rows,
                 fondo_estatico_muestreado=background is not None,
-                limite="Diagnóstico de colores declarados, fondo base y coincidencias textuales exactas. No analiza fotogramas finales, fondos dinámicos, oclusión, exactitud anatómica, sincronía acústica ni contraste de contornos reales. Los umbrales son orientativos; QA obligatoria.")
+                limite="Diagnóstico de colores declarados, fondo base y coincidencias textuales exactas. No analiza fotogramas finales, fondos dinámicos, oclusión, exactitud anatómica, sincronía acústica ni contraste de contornos reales. Las pantallas son simulaciones contain en píxeles lógicos, no modelos físicos ni zonas seguras de apps. Los umbrales son orientativos; QA obligatoria.")
 
 
 def main():
