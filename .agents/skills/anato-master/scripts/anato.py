@@ -7,6 +7,18 @@ from pathlib import Path
 SKILL=Path(__file__).resolve().parents[1]
 W,H,FPS=1920,1080,24  # legacy/default; production uses project_fps
 SUPPORTED_FPS=(24,30,60)
+CANVASES={'16:9':(1920,1080),'9:16':(1080,1920),'9:19.5':(1080,2340),'9:20':(1080,2400),'4:5':(1080,1350),'3:4':(1080,1440),'1:1':(1080,1080),'4:3':(1440,1080)}
+DEFAULT_FORMAT='16:9'
+
+def project_canvas(project):
+    fmt=project.get('formato',DEFAULT_FORMAT)
+    if not isinstance(fmt,str) or fmt not in CANVASES: raise ValueError('formato no admitido')
+    return CANVASES[fmt]
+
+def root_canvas(root):
+    p=root/'proyecto.json'
+    return project_canvas(load(p)) if p.exists() else (W,H)
+
 
 def project_fps(project):
     value=project.get('fps',FPS)
@@ -47,10 +59,10 @@ def stream(meta,t):
     return s[0]
 def audio_duration(p):
     m=probe(p); a=stream(m,'audio'); return float(a.get('duration') or m['format']['duration'])
-def video_ok(p,n,pts=False,fps=FPS):
+def video_ok(p,n,pts=False,fps=FPS,canvas=(W,H)):
     fps=project_fps({'fps':fps})
     m=probe(p,True); v=stream(m,'video')
-    if (v['width'],v['height'])!=(W,H) or Fraction(v['avg_frame_rate'])!=fps or Fraction(v['r_frame_rate'])!=fps: raise ValueError(f'{p.name}: parámetros no FHD/{fps} CFR')
+    if (v['width'],v['height'])!=canvas or Fraction(v['avg_frame_rate'])!=fps or Fraction(v['r_frame_rate'])!=fps: raise ValueError(f'{p.name}: parámetros no {canvas[0]}x{canvas[1]}/{fps} CFR')
     if int(v.get('nb_read_frames',-1))!=n: raise ValueError(f'{p.name}: número de frames incorrecto: {v.get("nb_read_frames")} vs {n}')
     if pts:
         raw=json.loads(run(['ffprobe','-v','error','-select_streams','v:0','-show_frames','-show_entries','frame=best_effort_timestamp_time','-of','json',p]))['frames']
@@ -65,7 +77,8 @@ def integer(v): return type(v) is int
 def guard_open(root):
     if (root/'.anato-cerrado.json').exists(): raise ValueError('proyecto cerrado: conservar entrega y crear nueva revisión separada')
 
-def init(root,cliente,tema,fps=FPS):
+def init(root,cliente,tema,fps=FPS,formato=DEFAULT_FORMAT):
+    project_canvas({'formato':formato})
     fps=project_fps({'fps':fps})
     guard_open(root)
     if not re.fullmatch('[a-z0-9][a-z0-9_-]*',cliente): raise ValueError('cliente: identificador ASCII en minúsculas')
@@ -74,7 +87,7 @@ def init(root,cliente,tema,fps=FPS):
     pp=SKILL/'profiles'/cliente/'perfil.json'; profile=load(pp) if pp.exists() else {}
     if profile:
         shutil.copytree(pp.parent,root/'identidad',dirs_exist_ok=True)
-    p={'cliente':cliente,'tema':tema,'guion':'','narracion':'','mezcla':'','fondo':'','firma':'','perfil_estado':'PROVISIONAL','aprobacion_identidad':'','total_frames':0,'fps':fps,'sfx_aprobados':profile.get('sfx_aprobados',[]),'objetivo_mb':75}
+    p={'cliente':cliente,'tema':tema,'guion':'','narracion':'','mezcla':'','fondo':'','firma':'','perfil_estado':'PROVISIONAL','aprobacion_identidad':'','total_frames':0,'fps':fps,'formato':formato,'sfx_aprobados':profile.get('sfx_aprobados',[]),'objetivo_mb':None}
     for n,data in zip(MANIFESTS,[p,[],[],[]]): dump(root/n,data)
     (root/'aprendizajes.md').write_text('# Aprendizajes\n\nRegistrar fecha, defecto, causa, corrección, criterio preventivo y evidencia.\n',encoding='utf-8')
     print(f'Proyecto inicializado: {root} (pendiente de completar; no aprobado)')
@@ -82,7 +95,7 @@ def init(root,cliente,tema,fps=FPS):
 def inspect(root,clips=False):
     p,resources,scenes,cues=[load(root/f) for f in MANIFESTS]
     errors=[]; closing=[]; deps=set(MANIFESTS)
-    fps=project_fps(p)
+    fps=project_fps(p); canvas=project_canvas(p)
     def need(rel,desc):
         try: path(root,rel); deps.add(rel); return True
         except ValueError as e: errors.append(f'{desc}: {e}'); return False
@@ -137,7 +150,7 @@ def inspect(root,clips=False):
                 verify_composed(root,s)
             except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as e: errors.append(str(e))
         if clips and need(s.get('clip'),f'{i} clip') and integer(start) and integer(fin) and fin>start:
-            try: video_ok(path(root,s['clip']),fin-start,True,fps)
+            try: video_ok(path(root,s['clip']),fin-start,True,fps,canvas)
             except (ValueError,subprocess.CalledProcessError) as e: errors.append(str(e))
     if valid_n and end!=n: errors.append('timeline no cubre total_frames')
     narrated=0
@@ -168,7 +181,7 @@ def preflight(root):
 def render(root):
     p,res,scenes,cues,errs,closing,deps=inspect(root,True)
     if errs: raise ValueError('\n'.join(errs))
-    fps=project_fps(p)
+    fps=project_fps(p); canvas=project_canvas(p)
     root.joinpath('cache').mkdir(exist_ok=True); out=root/'output'; out.mkdir(exist_ok=True)
     # Cache includes clip bytes, relevant dependencies, per-scene manifest, encoder and tool version.
     versions=run(['ffmpeg','-version']).decode().splitlines()[0]; byid={x['id']:x for x in res}; paths=[]; log=[]
@@ -177,28 +190,28 @@ def render(root):
         for i in s['recursos']:
             ds.append(byid[i]['archivo']);
             if byid[i].get('mascara'): ds.append(byid[i]['mascara'])
-        key=digest({'v':VERSION,'fps':fps,'ffmpeg':versions,'scene':s,'cues':[c for c in cues if c['escena']==s['id']],'files':{x:sha(path(root,x)) for x in sorted(set(ds))}})
+        key=digest({'v':VERSION,'fps':fps,'canvas':canvas,'ffmpeg':versions,'scene':s,'cues':[c for c in cues if c['escena']==s['id']],'files':{x:sha(path(root,x)) for x in sorted(set(ds))}})
         dest=root/'cache'/f'{key}.mp4'; count=s['fin']-s['inicio']; hit=False
         if dest.exists():
-            try: video_ok(dest,count,True,fps); hit=True
+            try: video_ok(dest,count,True,fps,canvas); hit=True
             except (ValueError,subprocess.CalledProcessError): dest.unlink()
         if not hit:
             tmp=dest.with_suffix('.tmp.mp4')
-            run(['ffmpeg','-v','error','-y','-i',path(root,s['clip']),'-map','0:v:0','-an','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-r',str(fps),'-fps_mode','cfr','-g',str(2*fps),'-keyint_min',str(2*fps),'-sc_threshold','0','-x264-params','open-gop=0','-video_track_timescale','24000',tmp]); video_ok(tmp,count,True,fps); tmp.replace(dest)
+            run(['ffmpeg','-v','error','-y','-i',path(root,s['clip']),'-map','0:v:0','-an','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-r',str(fps),'-fps_mode','cfr','-g',str(2*fps),'-keyint_min',str(2*fps),'-sc_threshold','0','-x264-params','open-gop=0','-video_track_timescale','24000',tmp]); video_ok(tmp,count,True,fps,canvas); tmp.replace(dest)
         paths.append(dest); log.append({'escena':s['id'],'cache':key,'reutilizado':hit,'frames':count})
     # Concatenation list uses only hashes and explicit durations, avoids filesystem quoting/injection.
     concat=root/'cache'/'concat.txt'; concat.write_text(''.join(f"file '{x.name}'\nduration {(s['fin']-s['inicio'])/fps:.9f}\n" for x,s in zip(paths,scenes)))
     audio=out/'mezcla.aac.m4a'; a_temp=out/'mezcla.tmp.m4a'
     run(['ffmpeg','-v','error','-y','-i',path(root,p['mezcla']),'-map','0:a:0','-vn','-c:a','aac','-b:a','192k','-ar','48000',a_temp]); a_temp.replace(audio)
     candidate=out/'candidato.mp4'; tmp=out/'candidato.tmp.mp4'
-    run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',concat,'-i',audio,'-map','0:v:0','-map','1:a:0','-c','copy','-movflags','+faststart',tmp]); video_ok(tmp,p['total_frames'],True,fps); decode(tmp)
+    run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',concat,'-i',audio,'-map','0:v:0','-map','1:a:0','-c','copy','-movflags','+faststart',tmp]); video_ok(tmp,p['total_frames'],True,fps,canvas); decode(tmp)
     if audio_hash(tmp)!=audio_hash(audio): raise ValueError('AAC muxado difiere de referencia')
     tmp.replace(candidate)
-    dump(out/'render.json',{'version':VERSION,'fps':fps,'input_sha256':inputs_hash(root,deps),'candidate_sha256':sha(candidate),'audio_sha256':sha(audio),'audio_streamhash':audio_hash(audio),'bloques':log,'pendientes_cierre':closing})
+    dump(out/'render.json',{'version':VERSION,'fps':fps,'canvas':list(canvas),'input_sha256':inputs_hash(root,deps),'candidate_sha256':sha(candidate),'audio_sha256':sha(audio),'audio_streamhash':audio_hash(audio),'bloques':log,'pendientes_cierre':closing})
     print(json.dumps({'archivo':str(candidate),'frames':p['total_frames'],'bloques_reutilizados':sum(x['reutilizado'] for x in log),'bloques':len(log),'pendientes_cierre':closing},ensure_ascii=False,indent=2)); return 0
 
 def samples(root):
-    p=load(root/'proyecto.json'); fps=project_fps(p); scenes=load(root/'escenas.json'); candidate=path(root,'output/candidato.mp4'); d=root/'evidencias'/'muestras'; d.mkdir(parents=True,exist_ok=True); records=[]
+    p=load(root/'proyecto.json'); fps=project_fps(p); canvas=project_canvas(p); scenes=load(root/'escenas.json'); candidate=path(root,'output/candidato.mp4'); d=root/'evidencias'/'muestras'; d.mkdir(parents=True,exist_ok=True); records=[]
     for j,s in enumerate(scenes):
         for tag,frame in [('inicio',s['inicio']),('medio',(s['inicio']+s['fin']-1)//2),('fin',s['fin']-1)]:
             dest=d/f'{j:03d}_{tag}.png'; run(['ffmpeg','-v','error','-y','-ss',f'{frame/fps:.9f}','-i',candidate,'-frames:v','1',dest]); records.append({'escena':s['id'],'frame':frame,'archivo':str(dest.relative_to(root))})
@@ -216,15 +229,15 @@ def evidence(root):
     dump(root/'qa.json',{'candidate_sha256':sha(cand),'input_sha256':h,'checks':[{'id':i,'escena':sid,'criterio':x['criterio'],'estado':'PENDIENTE','responsable':'','metodo':'','evidencia':[],'observacion':''} for (i,sid),x in expected_checks(s).items()]}); print('QA creada: todos los controles PENDIENTE'); return 0
 
 def audit(root):
-    p,r,s,c,errs,closing,deps=inspect(root,True); technical={}; issues=list(errs)+list(closing); fps=project_fps(p)
+    p,r,s,c,errs,closing,deps=inspect(root,True); technical={}; issues=list(errs)+list(closing); fps=project_fps(p); canvas=project_canvas(p)
     try:
         cand=path(root,'output/candidato.mp4'); ref=path(root,'output/mezcla.aac.m4a'); rr=load(root/'output/render.json'); ih=inputs_hash(root,deps); ch=sha(cand)
-        m=video_ok(cand,p['total_frames'],True,fps); a=stream(m,'audio'); decode(cand)
+        m=video_ok(cand,p['total_frames'],True,fps,canvas); a=stream(m,'audio'); decode(cand)
         if abs(audio_duration(cand)-p['total_frames']/fps)>1/fps+0.05: issues.append('duración de audio final incompatible')
         if abs(float(m['format']['duration'])-p['total_frames']/fps)>1/fps+0.05: issues.append('duración de archivo incompatible')
         if audio_hash(cand)!=audio_hash(ref) or sha(ref)!=rr['audio_sha256']: issues.append('audio muxado no coincide con referencia de render')
         if ch!=rr['candidate_sha256'] or ih!=rr['input_sha256']: issues.append('candidato o dependencias modificados después del render')
-        technical={'width':W,'height':H,'fps':fps,'frames':p['total_frames'],'duration_s':float(m['format']['duration']),'size_mb':round(cand.stat().st_size/1e6,3),'decode':'OK','pts':'OK','audio_codec':a['codec_name'],'candidate_sha256':ch,'input_sha256':ih,'nota_audio':'hash de pista AAC contra referencia; no certifica escucha ni igualdad PCM con narración'}
+        technical={'width':canvas[0],'height':canvas[1],'fps':fps,'frames':p['total_frames'],'duration_s':float(m['format']['duration']),'size_mb':round(cand.stat().st_size/1e6,3),'decode':'OK','pts':'OK','audio_codec':a['codec_name'],'candidate_sha256':ch,'input_sha256':ih,'nota_audio':'hash de pista AAC contra referencia; no certifica escucha ni igualdad PCM con narración'}
         qa=load(root/'qa.json')
         if qa.get('candidate_sha256')!=ch or qa.get('input_sha256')!=ih: issues.append('QA corresponde a candidato o insumos anteriores')
         exp=expected_checks(s); actual={}
@@ -249,11 +262,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__); sub=parser.add_subparsers(dest='cmd',required=True)
     for cmd in ['init','preflight','render','samples','evidence','audit']:
         x=sub.add_parser(cmd); x.add_argument('proyecto',type=Path)
-        if cmd=='init': x.add_argument('--cliente',required=True); x.add_argument('--tema',required=True); x.add_argument('--fps',type=int,choices=SUPPORTED_FPS,default=FPS)
+        if cmd=='init': x.add_argument('--cliente',required=True); x.add_argument('--tema',required=True); x.add_argument('--fps',type=int,choices=SUPPORTED_FPS,default=FPS); x.add_argument('--formato',choices=CANVASES,default=DEFAULT_FORMAT)
     a=parser.parse_args(); root=a.proyecto.resolve()
     try:
         guard_open(root)
-        if a.cmd=='init': init(root,a.cliente,a.tema,a.fps); return 0
+        if a.cmd=='init': init(root,a.cliente,a.tema,a.fps,a.formato); return 0
         return globals()[a.cmd](root)
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as ex:
         print(f'BLOQUEADO: {ex}',file=sys.stderr)
