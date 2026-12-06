@@ -17,8 +17,8 @@ RATE=48000
 
 def load_inputs(root):
     p=a.load(root/'proyecto.json'); scenes=a.load(root/'escenas.json'); cues=a.load(root/'cues.json'); spec=a.load(a.path(root,SPEC))
-    n=p['total_frames']; duration=a.audio_duration(a.path(root,p['narracion']))
-    if type(n)!=int or n<=0 or abs(n/a.FPS-duration)>1/a.FPS+.003: raise ValueError('timeline no coincide con narración')
+    n=p['total_frames']; fps=a.project_fps(p); duration=a.audio_duration(a.path(root,p['narracion']))
+    if type(n)!=int or n<=0 or abs(n/fps-duration)>1/fps+.003: raise ValueError('timeline no coincide con narración')
     text=pre.clean(a.path(root,p['guion']).read_text(encoding='utf-8-sig'))
     marks=pre.timestamps(root,spec['palabras'],pre.words(text),duration)
     if not marks: raise ValueError('faltan marcas de palabra externas; no inferir de pausas')
@@ -30,13 +30,13 @@ def load_inputs(root):
     return p,scenes,cues,spec,marks
 
 
-def occurrence(marks,phrase,scene,number=None):
+def occurrence(marks,phrase,scene,number=None,fps=a.FPS):
     tokens=pre.words(phrase); matches=[]
     if not tokens: raise ValueError('frase vacía')
     seq=[x[0] for x in marks]
     for i in range(len(seq)-len(tokens)+1):
         if seq[i:i+len(tokens)]==tokens:
-            f=round(marks[i][1]*a.FPS); stop=math.ceil(marks[i+len(tokens)-1][2]*a.FPS-1e-9)
+            f=round(marks[i][1]*fps); stop=math.ceil(marks[i+len(tokens)-1][2]*fps-1e-9)
             if scene['inicio']<=f<scene['fin'] and stop<=scene['fin']: matches.append((f,stop))
     if number is None and len(matches)==1: return matches[0]
     if type(number)==int and 1<=number<=len(matches): return matches[number-1]
@@ -44,7 +44,7 @@ def occurrence(marks,phrase,scene,number=None):
 
 
 def analyze(root):
-    p,scenes,cues,spec,marks=load_inputs(root); by={s['id']:s for s in scenes}; layouts={}; errors=[]; changes=[]; events=[]; covered=set(); layer_requests={}
+    p,scenes,cues,spec,marks=load_inputs(root); fps=a.project_fps(p); by={s['id']:s for s in scenes}; layouts={}; errors=[]; changes=[]; events=[]; covered=set(); layer_requests={}
     proposed=copy.deepcopy(cues)
     if len({s['composicion'] for s in scenes if s.get('composicion')})!=sum(bool(s.get('composicion')) for s in scenes): raise ValueError('usar composición independiente por escena')
     for b in spec['vinculos']:
@@ -53,7 +53,7 @@ def analyze(root):
         covered.add(idx); cue=cues[idx]; scene=by[cue['escena']]; sid=scene['id']; n=scene['fin']-scene['inicio']; rel=scene['composicion']; layout=layouts.setdefault(sid,a.load(a.path(root,rel))); ls={x['id']:x for x in layout['capas']}
         target=ls[b['objetivo']]; label=ls[b['rotulo']]; conn=ls[b['conector']]
         if target['tipo'] not in ('imagen','lupa') or label['tipo'] not in ('texto','tarjeta') or conn['tipo']!='conector' or pre.words(label['texto'])!=pre.words(cue['texto']): raise ValueError('tipos de capa o texto de rótulo incompatibles')
-        f,stop=occurrence(marks,b.get('frase',cue['texto']),scene,b.get('ocurrencia')); local=f-scene['inicio']; begin,finish,entry=st.interval(target,n)
+        f,stop=occurrence(marks,b.get('frase',cue['texto']),scene,b.get('ocurrencia'),fps=fps); local=f-scene['inicio']; begin,finish,entry=st.interval(target,n)
         if local<begin+entry or finish<n: errors.append(f'{sid}/{cue["texto"]}: objetivo no está estable y persistente hasta cambio de escena')
         for layer in (label,conn):
             key=(sid,layer['id']); old=layer_requests.get(key)
@@ -61,12 +61,12 @@ def analyze(root):
             layer_requests[key]=(min(local,old[0]) if old else local,pre.words(cue['texto']),target['id'])
         proposed[idx].update(frame=f,fin=scene['fin'])
         if (cue['frame'],cue['fin'])!=(f,scene['fin']): proposed[idx]['metodo']='ESTIMADA'; changes.append({'cue':idx,'actual':[cue['frame'],cue['fin']],'propuesto':[f,scene['fin']]})
-        events.append({'cue':idx,'escena':sid,'texto':cue['texto'],'inicio_frame':f,'fin_frase_frame':stop,'desfase_ms':round((cue['frame']-f)*1000/a.FPS,2),'metodo':'MARCAS_EXTERNAS_NO_CERTIFICADAS'})
+        events.append({'cue':idx,'escena':sid,'texto':cue['texto'],'inicio_frame':f,'fin_frase_frame':stop,'desfase_ms':round((cue['frame']-f)*1000/fps,2),'metodo':'MARCAS_EXTERNAS_NO_CERTIFICADAS'})
     if covered!={i for i,c in enumerate(cues) if c['tipo']=='narrado'} or not covered: raise ValueError('cada cue narrado debe tener vínculo explícito')
     for (sid,lid),(f,_,_) in layer_requests.items():
-        scene=by[sid]; n=scene['fin']-scene['inicio']; layer=next(x for x in layouts[sid]['capas'] if x['id']==lid); old=list(st.interval(layer,n)); d=min(old[2] or (8 if layer['tipo']!='conector' else 12),n-f)
+        scene=by[sid]; n=scene['fin']-scene['inicio']; layer=next(x for x in layouts[sid]['capas'] if x['id']==lid); old=list(st.interval(layer,n)); d=min(old[2] or a.frames_at(fps,8 if layer['tipo']!='conector' else 12),n-f)
         if old!=[f,n,d] or (layer['tipo']!='conector' and layer.get('entrada')=='none'):
-            changes.append({'escena':sid,'capa':lid,'actual':old,'propuesto':[f,n,d],'desfase_ms':round((old[0]-f)*1000/a.FPS,2)})
+            changes.append({'escena':sid,'capa':lid,'actual':old,'propuesto':[f,n,d],'desfase_ms':round((old[0]-f)*1000/fps,2)})
             layer.update(inicio=f,fin=n,entrada_frames=d)
             if layer.get('entrada')=='none': layer['entrada']='fade'
     for sid,l in layouts.items():
@@ -83,7 +83,7 @@ def sound_events(root,p,scenes,cues,spec,events):
         i=e['cue']; name=e['archivo']; gain=float(e.get('ganancia_db',-22))
         if type(i)!=int or not 0<=i<len(cues) or i in seen or name not in p['sfx_aprobados'] or Path(name).name!=name or cues[i].get('sfx')!=name or not math.isfinite(gain) or not -36<=gain<=-18: raise ValueError('SFX no autorizado, duplicado o ganancia inválida')
         seen.add(i); rel='identidad/sonidos/'+name; a.path(root,rel); frame=cue_frames.get(i,cues[i]['frame']); offset=e.get('offset_frames',0); scene=by[cues[i]['escena']]
-        if type(offset)!=int or abs(offset)>3 or not scene['inicio']<=frame+offset<scene['fin']: raise ValueError('SFX fuera de escena o desfase excesivo')
+        if type(offset)!=int or abs(offset)>a.frames_at(a.project_fps(p),3) or not scene['inicio']<=frame+offset<scene['fin']: raise ValueError('SFX fuera de escena o desfase excesivo')
         result.append((i,rel,frame+offset,gain))
     if seen!={i for i,c in enumerate(cues) if c.get('sfx')}: raise ValueError('faltan eventos de SFX declarados en cues')
     return result
@@ -92,7 +92,7 @@ def sound_events(root,p,scenes,cues,spec,events):
 def deps(root,p,spec,events):
     paths=[SPEC,'cues.json',p['narracion'],p['guion'],spec['palabras']]+[e[1] for e in events]
     result={r:a.sha(a.path(root,r)) for r in sorted(set(paths))}
-    result['@timeline']=a.digest([{k:s[k] for k in ('id','inicio','fin')} for s in a.load(root/'escenas.json')]); return result
+    result['@timeline']=a.digest({'fps':a.project_fps(p),'escenas':[{k:s[k] for k in ('id','inicio','fin')} for s in a.load(root/'escenas.json')]}); return result
 
 
 def pcm(root,rel,channels):
@@ -117,7 +117,7 @@ def mix(root):
     voice=pcm(root,p['narracion'],ch); fx=np.zeros_like(voice); intervals=[]; records=[]
     for i,rel,frame,gain in events:
         if a.audio_duration(a.path(root,rel))>10: raise ValueError('SFX demasiado largo')
-        clip=pcm(root,rel,ch); start=frame*(RATE//a.FPS); stop=start+len(clip)
+        clip=pcm(root,rel,ch); start=frame*(RATE//a.project_fps(p)); stop=start+len(clip)
         if stop>len(voice): raise ValueError('SFX excede narración; no truncar')
         intervals.append((start,stop)); fx[start:stop]+=clip*(10**(gain/20)); records.append({'cue':i,'archivo':rel,'frame':frame,'muestra_inicio':start,'muestra_fin':stop,'ganancia_db':gain})
     for f,_ in intervals:
