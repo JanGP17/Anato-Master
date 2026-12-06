@@ -1,3 +1,7 @@
+# Política de tamaño de exportación
+
+Calidad audiovisual prioritaria. No imponer tamaño fijo de MP4; 75 MB y otros objetivos anteriores son referencias opcionales. Usar compresión por calidad variable por defecto cuando se solicite comprimir; verificar copia y mantener máster. Si la copia no supera los controles, no sacrificar resolución, frecuencia, nitidez ni audio para reducir peso.
+
 # Línea de recuperación independiente de Anato Master
 
 24 FPS es el estándar de producción; usar 30 o 60 FPS solo si el usuario lo solicita. Configurar `proyecto.json.fps` al inicializar y antes de preparar escenas y cues. Mantener frecuencia nativa y FHD; no convertir mediante duplicación ni modificar proyectos cerrados. Las menciones de 24 FPS en referencias anteriores son el valor por defecto.
