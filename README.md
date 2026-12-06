@@ -1,4 +1,6 @@
-# Anato Master · v0.10.0-rc.1 (candidata)
+# Anato Master · v0.10.0-rc.1 (recuperación independiente)
+
+Esta rama de recuperación no depende de Anato Motion. Instalar en un entorno exclusivo, seguir `AGENTS.md` y usar el orquestador para producciones completas. No fusionar ramas experimentales sin revisión selectiva. La prueba de aislamiento estático se ejecuta con la suite; la estabilidad audiovisual y el endurecimiento del orquestador aún requieren validación.
 
 Skill reutilizable para producir, editar, auditar y exportar videos educativos de anatomía y biomecánica. Motor Python + FFmpeg: composición por capas, entradas animadas, lupas, geometría de conectores, inspección asistida de máscaras, sincronización propuesta, caché por bloques, auditoría y compresión. La v0.3 añadió planificación geométrica, diagnóstico multiescala y registro estructurado de correcciones. La v0.4 automatizó las propuestas de preproducción a partir del guion y la narración. La v0.5 incorporó gestión privada multicliente, perfiles versionados y transferencia verificable. La v0.6 coordinó las etapas mediante un orquestador local reanudable. La v0.7 sincroniza rótulos, conectores y efectos a partir de marcas externas revisables.
 
@@ -7,7 +9,7 @@ La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/an
 ## 1. Clonar e instalar dependencias
 
 ```bash
-git clone https://github.com/JanGP17/Anato-Master.git
+git clone --single-branch --branch anato-master-stable https://github.com/JanGP17/Anato-Master.git
 cd Anato-Master
 python -m pip install -r .agents/skills/anato-master/requirements.txt
 ```
