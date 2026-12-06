@@ -34,7 +34,7 @@ def stream_info(path):
     v=[s for s in streams if s['codec_type']=='video']; a=[s for s in streams if s['codec_type']=='audio']
     if len(v)!=1 or len(a)!=1: raise ValueError('Expected one video and one audio stream')
     fps=Fraction(v[0]['avg_frame_rate'])
-    if (v[0]['width'],v[0]['height'])!=(1920,1080) or fps not in (24,30,60) or Fraction(v[0]['r_frame_rate'])!=fps: raise ValueError('Expected FHD/24,30,60 CFR')
+    if (v[0]['width'],v[0]['height'])not in {(1920,1080),(1080,1920),(1080,2340),(1080,2400),(1080,1350),(1080,1440),(1080,1080),(1440,1080)} or fps not in (24,30,60) or Fraction(v[0]['r_frame_rate'])!=fps: raise ValueError('Expected supported native canvas / 24,30,60 CFR')
     return v[0],a[0]
 
 def audit(src,dst,intervals):
