@@ -106,6 +106,8 @@ def close(w,c,v,approval):
     approved=a.load(a.path(root,approval)); candidate=a.path(root,'output/candidato.mp4')
     if approved.get('estado')!='APROBADO_USUARIO' or approved.get('candidate_sha256')!=a.sha(candidate) or not a.nonempty(approved.get('constancia')): raise ValueError('aprobación explícita del candidato ausente')
     if a.audit(root)!=0: raise ValueError('auditoría bloqueada')
+    import orchestrator
+    orchestrator.verify_delivery(root,candidate)
     a.dump(root/MARKER,{'cliente':c,'video':v,'aprobacion':approval,'archivos':inventory(root)})
 
 
