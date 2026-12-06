@@ -57,6 +57,24 @@ class VisualFinish(unittest.TestCase):
             l=dict(id="L",tipo="conector",puntos=[[20,50],[220,50]],**bad)
             with self.assertRaises(ValueError): s.inspect_layout({"capas":[l]},24)
 
+    def test_transient_exit_and_cache(self):
+        bg=Image.new("RGBA",(1920,1080),"#000000")
+        l=dict(id="R",tipo="conector",puntos=[[100,100],[240,100]],marcador="ninguno",inicio=0,fin=12,entrada_frames=3,salida_frames=4,color="#FFFFFF")
+        cache=s.FrameReuse([(l,None)],14,bg)
+        levels=[]
+        for f in (7,8,9,10,11,12):
+            rgb=cache.render(f)
+            self.assertEqual(rgb,s.frame(bg,[(l,None)],14,f).tobytes())
+            levels.append(rgb[(100*1920+150)*3])
+        self.assertEqual(levels[0],255)
+        self.assertTrue(all(x>y for x,y in zip(levels[:4],levels[1:5])))
+        self.assertEqual(levels[-2:],[0,0])
+
+    def test_invalid_exit_rejected(self):
+        for l in (dict(tipo="conector",entrada_frames=8,salida_frames=5),
+                  dict(tipo="texto",salida_frames=2),dict(tipo="foco",salida_frames=-1)):
+            with self.assertRaises(ValueError): s.interval(l,12)
+
     def test_zoom_validation(self):
         l=dict(id="F",tipo="foco",rect=[50,50,100,100],entrada="scale",zoom_inicio=2)
         with self.assertRaises(ValueError): s.inspect_layout({"capas":[l]},24)
