@@ -1,0 +1,96 @@
+"""Pre-render checks for declared Master scenes; no semantic certification."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import anato as a
+import studio
+import visual_text
+from PIL import Image
+
+VERSION = "0.1.0"
+REPORT = "output/quality_gate.json"
+
+
+def evaluate(root):
+    project, resources, scenes, cues = [a.load(root / f) for f in a.MANIFESTS]
+    findings = []
+    def add(code, status, detail, scene=None, layer=None):
+        findings.append(dict(codigo=code, estado=status, escena=scene,
+                             capa=layer, detalle=detail))
+    by_scene = {s["id"]: s for s in scenes}
+    for c in cues:
+        if c.get("tipo") == "narrado" and c.get("metodo") not in ("ESCUCHA", "ALINEACION_REVISADA"):
+            add("SYNC_DECLARADA", "BLOQUEANTE", "Cue narrado sin escucha declarada: " + str(c.get("texto")), c.get("escena"))
+    for s in scenes:
+        sid = s["id"]
+        if not any(c.get("escena") == sid for c in cues):
+            add("CUES_AUSENTES", "BLOQUEANTE", "Escena sin cues registrados", sid)
+        if not s.get("composicion"):
+            add("CLIP_APLANADO", "REVISION_MANUAL", "Sin capas inspeccionables: revisar clip, textos, anclas y movimiento mediante QA", sid)
+            continue
+        try:
+            _, layout, n, _, _, warnings = studio.layout_data(root, s)
+            for warning in warnings:
+                # Existing heuristics are not objective failures in all identities.
+                add("GEOMETRIA_ADVERTENCIA", "REVISION_MANUAL", warning, sid)
+            for layer in layout["capas"]:
+                lid = layer["id"]
+                t = layer["tipo"]
+                if t in ("texto", "tarjeta"):
+                    raw = layer["texto"]
+                    corrected = visual_text.normalize(raw)
+                    if raw != corrected:
+                        add("AM-TEXT-02", "BLOQUEANTE", "Separador decorativo; propuesta: " + corrected, sid, lid)
+                # Render the individual tile to catch overflow and empty visual layers before encoding.
+                tile = studio.prep(root, layer)
+                if t in ("imagen", "lupa", "texto", "tarjeta") and tile.getchannel("A").getextrema()[1] == 0:
+                    add("CAPA_INVISIBLE", "BLOQUEANTE", "Capa completamente transparente", sid, lid)
+                if t in ("imagen", "lupa"):
+                    with Image.open(a.path(root, layer["archivo"])) as im:
+                        if t == "lupa":
+                            x, y, w, h = layer["crop"]
+                            im = im.crop((x, y, x+w, y+h))
+                        if im.convert("RGBA").getchannel("A").getextrema()[1] == 0:
+                            add("RECURSO_INVISIBLE", "BLOQUEANTE", "Imagen o recorte completamente transparente", sid, lid)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            add("COMPOSICION_INVALIDA", "BLOQUEANTE", str(exc), sid)
+    for r in resources:
+        if not r.get("mascara"):
+            continue
+        try:
+            with Image.open(a.path(root, r["mascara"])) as im:
+                mask = im.convert("RGBA").getchannel("A") if ("A" in im.getbands() or "transparency" in im.info) else im.convert("L")
+                if mask.getextrema()[1] == 0:
+                    add("MASCARA_VACIA", "BLOQUEANTE", "Máscara explícita totalmente vacía: " + r["id"])
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            add("MASCARA_INVALIDA", "BLOQUEANTE", str(exc))
+    blockers = sum(f["estado"] == "BLOQUEANTE" for f in findings)
+    review = len(findings) - blockers
+    return dict(version=VERSION, estado="BLOQUEADO" if blockers else "SIN_BLOQUEOS_AUTOMATICOS",
+                bloqueantes=blockers, revision_manual=review, hallazgos=findings,
+                limite="No certifica anatomía, anclas, contraste real, persistencia, movimiento, textos incrustados ni escucha. QA integral sigue siendo obligatoria.")
+
+
+def run(root):
+    a.guard_open(root)
+    result = evaluate(root)
+    a.dump(root / REPORT, result)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 2 if result["bloqueantes"] else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("proyecto", type=Path)
+    args = parser.parse_args()
+    try:
+        return run(args.proyecto.resolve())
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        print("BLOQUEADO:", exc, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
