@@ -36,10 +36,10 @@ def timestamps(root,rel,tokens,duration):
     return out
 
 
-def groups(text,frames,timed,target,protected=()):
+def groups(text,frames,timed,target,protected=(),fps=a.FPS):
     matches=list(WORD.finditer(text)); count=len(matches)
     if not count: raise ValueError('guion vacío')
-    bounds=[0]+[min(frames-1,max(0,round(timed[i][1]*a.FPS))) if timed else round(i*frames/count) for i in range(1,count)]+[frames]
+    bounds=[0]+[min(frames-1,max(0,round(timed[i][1]*fps))) if timed else round(i*frames/count) for i in range(1,count)]+[frames]
     ends={i for i in range(1,count) if re.search(r'[.!?;:]',text[matches[i-1].end():matches[i].start()])}
     result=[]; begin=0
     while begin<count:
@@ -106,12 +106,12 @@ def occurrences(tokens,cat):
 
 def prepare(root,wordfile=None,termfile=None,seconds=12):
     if not math.isfinite(seconds) or not 4<=seconds<=30: raise ValueError('objetivo de escena 4–30 segundos')
-    p=a.load(root/'proyecto.json'); raw=a.path(root,p['guion']).read_text(encoding='utf-8-sig'); text=clean(raw); ts=words(text)
-    audio=a.path(root,p['narracion']); duration=a.audio_duration(audio); frames=round(duration*a.FPS)
+    p=a.load(root/'proyecto.json'); fps=a.project_fps(p); raw=a.path(root,p['guion']).read_text(encoding='utf-8-sig'); text=clean(raw); ts=words(text)
+    audio=a.path(root,p['narracion']); duration=a.audio_duration(audio); frames=round(duration*fps)
     if not math.isfinite(duration) or frames<=0: raise ValueError('narración inválida')
     if p.get('total_frames',0) not in (0,frames): raise ValueError('duración de proyecto incompatible: no ajustar audio')
     timed=timestamps(root,wordfile,ts,duration); cat=catalog(root,termfile); hits=occurrences(ts,cat)
-    gs,bounds=groups(text,frames,timed,round(seconds*a.FPS),{k for u,v,_ in hits for k in range(u+1,v)})
+    gs,bounds=groups(text,frames,timed,round(seconds*fps),{k for u,v,_ in hits for k in range(u+1,v)},fps=fps)
     resources=a.load(root/'recursos.json'); scenes=[]; cues=[]; briefs=[]; issues=[]; counts={}
     for n,(i,j,start,end,fragment) in enumerate(gs,1):
         sid=f'B{n:03d}'; kind,types=intention(fragment); terms=[]; candidates=set()
@@ -119,17 +119,17 @@ def prepare(root,wordfile=None,termfile=None,seconds=12):
             if not i<=u<j: continue
             if v>j: issues.append({'escena':sid,'termino':t['id'],'motivo':'término cruza corte; revisar continuidad'}); continue
             counts[t['id']]=counts.get(t['id'],0)+1
-            f=max(start,min(end-1,round(timed[u][1]*a.FPS) if timed else bounds[u])); terms.append({'id':t['id'],'texto':t['texto'],'ocurrencia_global':counts[t['id']],'frame_propuesto':f,'ancla':'PENDIENTE'})
+            f=max(start,min(end-1,round(timed[u][1]*fps) if timed else bounds[u])); terms.append({'id':t['id'],'texto':t['texto'],'ocurrencia_global':counts[t['id']],'frame_propuesto':f,'ancla':'PENDIENTE'})
             cues.append(dict(escena=sid,frame=f,fin=end,texto=t['texto'],tipo='narrado',metodo='ESTIMADA',sfx=None))
             for r in resources:
                 if r.get('cliente')==p['cliente'] and r.get('derechos')=='AUTORIZADO' and t['id'] in r.get('terminos',[]):
                     a.path(root,r['archivo']); candidates.add(r['id'])
         scenes.append(dict(id=sid,inicio=start,fin=end,clip=f'clips/{sid}.mp4',recursos=[],dependencias=[]))
         briefs.append(dict(escena=sid,texto_narrado=fragment,inicio=start,fin=end,intencion_propuesta=kind,recursos_necesarios=types,terminos=terms,terminos_por_revisar=lexical_candidates(fragment),candidatos_banco=sorted(candidates),estado='REQUIERE_REVISION',composicion_propuesta='orientacion > detalle > mecanismo/correlato si aporta',animacion_propuesta={'movimiento':'trayectoria/arco','clinica':'secuencia progresiva','comparacion':'reencuadre comparativo'}.get(kind,'entrada suave y enfoque')))
-        if end-start>seconds*a.FPS*1.35: issues.append({'escena':sid,'motivo':'bloque largo sin corte seguro; revisar segmentación'})
+        if end-start>seconds*fps*1.35: issues.append({'escena':sid,'motivo':'bloque largo sin corte seguro; revisar segmentación'})
         if not terms: issues.append({'escena':sid,'motivo':'sin términos del catálogo; identificar manualmente; no implica ausencia de anatomía'})
     paths=[p['guion'],p['narracion'],'recursos.json']+[x for x in (wordfile,termfile) if x]
-    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
+    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
 
 
 def run(root,wordfile=None,termfile=None,seconds=12,apply=False):
