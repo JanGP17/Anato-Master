@@ -296,7 +296,7 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         if (root/dq.REVIEW).exists():
             cr=a.load(root/'output/compresion.json')
             if cr.get('objetivo_mb')!=mb or cr.get('master_sha256')!=rr['candidate_sha256'] or cr.get('entrega_sha256')!=a.sha(a.path(root,dq.COPY)):
-                return w.block('compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
+                return w.block('revision_compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
         if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return 2
         if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return 2
         if not (root/dq.REVIEW).exists():
