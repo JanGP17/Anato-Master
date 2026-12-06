@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.1 — candidata de recuperación independiente
+- Visual Quality 0.1 y orquestador 0.6.3: diagnóstico de contraste nominal, muestra del fondo estático, tamaño, transición y persistencia de rótulos. Diez pruebas nuevas; revisión manual obligatoria, sin modificación automática del diseño.
+- CI del Quality Gate original: 58/59, falla de expectativa en fixture de planificación con cue ESTIMADA (run 47690504145). Se añadió comprobación del bloqueo y transición explícita de revisión en fixture sintético, sin relajar el motor. CI de corrección y módulo visual pendiente de confirmación.
+
 - Quality Gate 0.1 y orquestador 0.6.2: inspección previa a composición de capas y geometría declaradas, separadores de pantalla, visibilidad, máscaras explícitas y método declarado de cues. Informe por escena/capa; no se modifican los originales.
 - Diez pruebas unitarias nuevas del filtro y regresión integrada de bloqueo de cues estimados antes de renderizar. Las advertencias heurísticas y clips aplanados requieren revisión manual; no certifica contraste, sincronía real ni precisión anatómica.
 - CI de la fase anterior de procedencia y entrega confirmado: run 47690222863. CI del filtro nuevo pendiente de confirmación.
