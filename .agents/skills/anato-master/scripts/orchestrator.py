@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.3'
+VERSION='0.6.4'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -118,8 +118,13 @@ def delivery_record(w,compress):
     audit=a.path(root,'output/auditoria.json'); report=a.load(audit)
     if report['estado']!='LISTO_PARA_REVISION_USUARIO' or report.get('incumplimientos') or report['tecnico']['candidate_sha256']!=master:
         raise ValueError('auditoría no vinculada al master conforme')
+    frame_report=a.path(root,'output/frame_quality.json')
+    fr=a.load(frame_report)
+    frame_hash=a.sha(frame_report)
+    if fr.get('candidate_sha256')!=master or not fr.get('muestras') or w.data.get('etapas',{}).get('frame_quality',{}).get('outputs')!={'output/frame_quality.json':frame_hash}:
+        raise ValueError('inspección de fotogramas ausente u obsoleta')
     result={'master':{'archivo':candidate,'sha256':master,'estado':'LISTO_PARA_REVISION_USUARIO'},
-            'auditoria_sha256':a.sha(audit)}
+            'auditoria_sha256':a.sha(audit),'frame_quality_sha256':frame_hash}
     if compress:
         rel='output/entrega_comprimida.mp4'; h=a.sha(a.path(root,rel))
         report_path=a.path(root,'output/compresion.json'); cr=a.load(report_path)
@@ -155,7 +160,7 @@ def archive(root):
     dest=root/'revisiones'; dest.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest) as temp:
         stage=Path(temp)/'snapshot'; stage.mkdir()
-        paths=['qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/orquestador.json','output/composiciones.json']
+        paths=['qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/orquestador.json','output/composiciones.json','output/frame_quality.json']
         paths += [str(p.relative_to(root)) for p in (root/'evidencias').rglob('*') if p.is_file()]
         for rel in paths:
             src=root/rel
@@ -164,7 +169,7 @@ def archive(root):
             if a.sha(src)!=a.sha(out): raise ValueError('falló verificación de archivo histórico')
         name=dest/('revision-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')); stage.rename(name)
     # Remove only current review artifacts after verified copy; old candidate must not masquerade as current.
-    for rel in ('qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4'):
+    for rel in ('qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/frame_quality.json'):
         (root/rel).unlink(missing_ok=True)
     print(f'ARCHIVADO: {name.relative_to(root)}')
 
@@ -233,6 +238,9 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         if w.step('render',inputs,'anato.py',['render',root],lambda:list(RENDER_OUTPUTS)): return 2
     if not candidate_valid(root) or not render_origin(w,inputs): return w.block('render','candidato o procedencia de render no verificable')
     candidate='output/candidato.mp4'; rr=a.load(root/'output/render.json')
+    if w.step('frame_quality',inputs|{candidate,'output/render.json'},'frame_quality.py',[root],lambda:['output/frame_quality.json']): return 2
+    if a.load(root/'output/frame_quality.json').get('candidate_sha256')!=rr['candidate_sha256']:
+        return w.block('frame_quality','informe de fotogramas obsoleto')
     def sample_outputs():
         rel='evidencias/muestras/indice.json'; file=root/rel
         if not file.exists(): return [rel]
@@ -252,7 +260,7 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
     snapshot={'qa':a.sha(q),'evidencias':hashes(root,evidence)}
     prior=w.data.get('auditoria_evidencias')
     if prior and prior['qa']==snapshot['qa'] and prior['evidencias']!=snapshot['evidencias']: return w.block('revision_evidencias','Evidencias alteradas tras auditoría; reinspeccionar y actualizar QA explícitamente')
-    if w.step('auditoria',inputs|{candidate,'qa.json','output/render.json','output/mezcla.aac.m4a'}|evidence,'anato.py',['audit',root],lambda:['output/auditoria.json']): return 2
+    if w.step('auditoria',inputs|{candidate,'qa.json','output/render.json','output/mezcla.aac.m4a','output/frame_quality.json'}|evidence,'anato.py',['audit',root],lambda:['output/auditoria.json']): return 2
     if a.load(root/'output/auditoria.json')['estado']!='LISTO_PARA_REVISION_USUARIO': return w.block('auditoria','auditoría no conforme')
     w.data['auditoria_evidencias']=snapshot
     if compress and w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:['output/entrega_comprimida.mp4','output/compresion.json','output/ssim.log']): return 2
