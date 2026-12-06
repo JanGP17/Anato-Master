@@ -36,7 +36,8 @@ def sample_indices(scene, layers):
     return sorted(basic | set(extra))
 
 
-def decoded_frames(candidate, indices):
+def decoded_frames(candidate, indices, canvas=(a.W,a.H)):
+    W,H=canvas
     """One decode pass; bounded memory, exact frame indices, no interpolation."""
     if not indices or indices != sorted(set(indices)) or indices[0] < 0:
         raise ValueError("índices de muestra inválidos")
@@ -44,7 +45,7 @@ def decoded_frames(candidate, indices):
     args = ["ffmpeg","-v","error","-xerror","-i",str(candidate),"-map","0:v:0",
             "-an","-vf","select="+select,"-fps_mode","passthrough",
             "-frames:v",str(len(indices)),"-pix_fmt","rgb24","-threads","1","-f","rawvideo","pipe:1"]
-    size = a.W*a.H*3
+    size = W*H*3
     with tempfile.TemporaryFile() as err:
         proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=err)
         try:
@@ -52,7 +53,7 @@ def decoded_frames(candidate, indices):
                 raw = proc.stdout.read(size)
                 if len(raw) != size:
                     raise ValueError(f"fotograma {i} incompleto")
-                yield i, np.frombuffer(raw, dtype=np.uint8).reshape(a.H,a.W,3)
+                yield i, np.frombuffer(raw, dtype=np.uint8).reshape(H,W,3)
             if proc.stdout.read(1) or proc.wait():
                 err.seek(0)
                 raise ValueError("falló decodificación de muestras: "+err.read().decode("utf-8","replace"))
@@ -64,6 +65,7 @@ def decoded_frames(candidate, indices):
 
 
 def layer_probe(root, layer):
+    canvas=a.root_canvas(root)
     """Expected opaque glyph/connector core, not the full bounding box."""
     t = layer["tipo"]
     if t not in ("texto", "tarjeta", "conector"):
@@ -73,7 +75,7 @@ def layer_probe(root, layer):
         return None
     probe = dict(layer, color="#FFFFFFFF", color_contorno="#00000000")
     if t == "conector":
-        tile = Image.new("RGBA", (a.W,a.H))
+        tile = Image.new("RGBA", canvas)
         studio.draw_connector(tile, probe, 1)
         bbox = tile.getbbox()
         if not bbox:
@@ -81,7 +83,7 @@ def layer_probe(root, layer):
         x,y,X,Y = bbox
         tile = tile.crop(bbox)
     else:
-        x,y,_,_ = studio.rect(layer["rect"])
+        x,y,_,_ = studio.rect(layer["rect"],canvas)
         if t == "tarjeta":
             probe.update(fondo="#00000000", borde="#00000000")
         tile = studio.prep(root, probe)
@@ -113,7 +115,8 @@ def evaluate(root):
     initial = a.sha(candidate)
     if receipt["candidate_sha256"] != initial:
         raise ValueError("máster no coincide con registro de render")
-    fps = a.project_fps(a.load(root/"proyecto.json"))
+    project=a.load(root/"proyecto.json"); fps=a.project_fps(project); canvas=a.project_canvas(project)
+    if tuple(receipt.get("canvas",(a.W,a.H)))!=canvas: raise ValueError("lienzo distinto del render registrado")
     if receipt.get('fps',a.FPS)!=fps: raise ValueError('frecuencia distinta del render registrado')
     scenes = a.load(root/"escenas.json")
     if not scenes:
@@ -130,14 +133,14 @@ def evaluate(root):
             plan[index] = (s["id"],f)
     findings, samples = [], []
     active_id, probes, previous = None, {}, None
-    for index, frame in decoded_frames(candidate, sorted(plan)):
+    for index, frame in decoded_frames(candidate, sorted(plan),canvas):
         sid, local = plan[index]
         s,layers = by_scene[sid]
         n = s["fin"]-s["inicio"]
         if sid != active_id:
             active_id, previous = sid, None
             probes = {l["id"]:layer_probe(root,l) for l in layers}
-        small = cv2.resize(frame,(160,90),interpolation=cv2.INTER_AREA)
+        small = cv2.resize(frame,(160,max(1,round(160*canvas[1]/canvas[0]))),interpolation=cv2.INTER_AREA)
         grey = cv2.cvtColor(small,cv2.COLOR_RGB2GRAY)
         row = dict(escena=sid,frame=index,frame_local=local,
                    desviacion_luma=round(float(grey.std()),3),
@@ -169,7 +172,7 @@ def evaluate(root):
         samples.append(row)
     if a.sha(candidate) != initial:
         raise ValueError("máster cambió durante inspección")
-    return dict(version=VERSION,fps=fps,candidate_sha256=initial,estado="REVISION_MANUAL" if findings else "SIN_HALLAZGOS_HEURISTICOS",
+    return dict(version=VERSION,fps=fps,canvas=list(canvas),candidate_sha256=initial,estado="REVISION_MANUAL" if findings else "SIN_HALLAZGOS_HEURISTICOS",
                 muestras=len(samples),hallazgos=findings,fotogramas=samples,
                 limite="Muestreo acotado, no inspección exhaustiva. Color y contraste heurísticos; no certifica oclusión, anclas, resalte focal, continuidad, anatomía ni escucha. Los clips aplanados solo tienen métricas globales. QA integral obligatoria.")
 
