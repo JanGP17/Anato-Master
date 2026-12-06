@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.8'
+VERSION='0.6.9'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -191,7 +191,7 @@ def archive(root):
     print(f'ARCHIVADO: {name.relative_to(root)}')
 
 
-def run(root,apply_plans=False,archive_stale=False,compress=False,mb=75,words=None,catalog=None):
+def run(root,apply_plans=False,archive_stale=False,compress=False,mb=None,words=None,catalog=None):
     a.guard_open(root)
     with lock(root):
         w=Workflow(root)
@@ -297,7 +297,7 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
             cr=a.load(root/'output/compresion.json')
             if cr.get('objetivo_mb')!=mb or cr.get('master_sha256')!=rr['candidate_sha256'] or cr.get('entrega_sha256')!=a.sha(a.path(root,dq.COPY)):
                 return w.block('revision_compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
-        if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return 2
+        if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root]+(['--mb',mb] if mb is not None else []),lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return 2
         if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return 2
         if not (root/dq.REVIEW).exists():
             if w.step('preparar_compresion',[dq.REPORT],'delivery_quality.py',[root,'prepare'],lambda:[dq.REVIEW]): return 2
@@ -306,7 +306,7 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('proyecto',type=Path); p.add_argument('--status',action='store_true'); p.add_argument('--verify-delivery',type=Path); p.add_argument('--apply-plans',action='store_true'); p.add_argument('--archive-stale',action='store_true'); p.add_argument('--compress',action='store_true'); p.add_argument('--mb',type=float,default=75); p.add_argument('--palabras'); p.add_argument('--catalogo'); z=p.parse_args(); root=z.proyecto.resolve()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('proyecto',type=Path); p.add_argument('--status',action='store_true'); p.add_argument('--verify-delivery',type=Path); p.add_argument('--apply-plans',action='store_true'); p.add_argument('--archive-stale',action='store_true'); p.add_argument('--compress',action='store_true'); p.add_argument('--mb',type=float,default=None); p.add_argument('--palabras'); p.add_argument('--catalogo'); z=p.parse_args(); root=z.proyecto.resolve()
     try:
         if z.verify_delivery:
             with lock(root): print(json.dumps(verify_delivery(root,z.verify_delivery),ensure_ascii=False,indent=2))
