@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.8.2: salida gradual opcional de conectores y focos transitorios, estado de caché exacto y exclusión de salidas intencionales del diagnóstico de color opaco. Dos pruebas nuevas. Ajuste de la distancia conector-rótulo y tiempos en la muestra técnica. CI y render de la nueva revisión pendientes.
+- CI de acabado profesional: 128 pruebas superadas (47700203954). Muestra técnica inicial (47700496650): 144 frames FHD/24, 6 s, hash y decodificación verificados; auditoría pendiente por diseño. No es una producción anatómica real.
+
 - Acabado editorial AM-TEXT-03 y Studio 0.8.1: filtro de frases de proceso innecesarias (excepción justificada requiere revisión), conectores con antialias 3x y marcador de origen/ruta, planificador desde ancla anatómica, focos radiales suaves, contorno de lupa suavizado, escala moderada configurable. Q07/Q08/Q09/Q10 reforzados. Once pruebas nuevas. CI pendiente; no certifica texto incrustado, anatomía ni acabado perceptivo.
 - Consolidación previa confirmada: CI 47699270878, éxito.
 
