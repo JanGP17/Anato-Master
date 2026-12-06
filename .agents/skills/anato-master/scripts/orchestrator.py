@@ -303,17 +303,22 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
                compresion_estado='NO_DISPONIBLE',compresion_motivo=reason,
                nota='Máster conforme en registros; solicitud de copia no completada. No autoriza una copia.')
         return 2
-    if compress:
-        import delivery_quality as dq
-        if (root/dq.REVIEW).exists():
-            cr=a.load(root/'output/compresion.json')
-            if cr.get('objetivo_mb')!=mb or cr.get('master_sha256')!=rr['candidate_sha256'] or cr.get('entrega_sha256')!=a.sha(a.path(root,dq.COPY)):
-                w.block('revision_compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
-                return master_only('cambio de presupuesto rechazado; copia previa conservada')
-        if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root]+(['--mb',mb] if mb is not None else []),lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return master_only('compresión fallida; consultar registro de etapa')
-        if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return master_only('diagnóstico de copia fallido')
-        if not (root/dq.REVIEW).exists():
-            if w.step('preparar_compresion',[dq.REPORT],'delivery_quality.py',[root,'prepare'],lambda:[dq.REVIEW]): return master_only('preparación de revisión de copia fallida')
+    try:
+        if compress:
+            import delivery_quality as dq
+            if (root/dq.REVIEW).exists():
+                cr=a.load(root/'output/compresion.json')
+                if cr.get('objetivo_mb')!=mb or cr.get('master_sha256')!=rr['candidate_sha256'] or cr.get('entrega_sha256')!=a.sha(a.path(root,dq.COPY)):
+                    w.block('revision_compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
+                    return master_only('cambio de presupuesto rechazado; copia previa conservada')
+            if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root]+(['--mb',mb] if mb is not None else []),lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return master_only('compresión fallida; consultar registro de etapa')
+            if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return master_only('diagnóstico de copia fallido')
+            if not (root/dq.REVIEW).exists():
+                if w.step('preparar_compresion',[dq.REPORT],'delivery_quality.py',[root,'prepare'],lambda:[dq.REVIEW]): return master_only('preparación de revisión de copia fallida')
+    except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as exc:
+        if not compress: raise
+        w.block('revision_compresion',str(exc))
+        return master_only('fallo de copia opcional: '+str(exc))
     try: w.data['entrega']=delivery_record(w,compress)
     except (ValueError,KeyError,TypeError,OSError) as exc:
         if not compress: raise
