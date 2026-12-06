@@ -35,7 +35,11 @@ class Portfolio(unittest.TestCase):
         candidate=self.project/'output/candidato.mp4'; candidate.write_bytes(b'fixture not real video'); approval=self.project/'aprobacion.json'; a.dump(approval,{'estado':'APROBADO_USUARIO','candidate_sha256':a.sha(candidate),'constancia':'fixture'})
         with patch.object(a,'audit',return_value=2): self.assertRaises(ValueError,p.close,self.w,'alfa','v01','aprobacion.json')
         self.assertFalse((self.project/p.MARKER).exists())
-        with patch.object(a,'audit',return_value=0): p.close(self.w,'alfa','v01','aprobacion.json')
+        with patch.object(a,'audit',return_value=0), patch('orchestrator.verify_delivery',side_effect=ValueError('sin revisión')):
+            self.assertRaises(ValueError,p.close,self.w,'alfa','v01','aprobacion.json')
+        self.assertFalse((self.project/p.MARKER).exists())
+        with patch.object(a,'audit',return_value=0), patch('orchestrator.verify_delivery',return_value={'sha256':a.sha(candidate)}):
+            p.close(self.w,'alfa','v01','aprobacion.json')
         self.assertTrue(p.closed(self.project)); self.assertRaises(ValueError,a.guard_open,self.project)
         for script,extra in [('anato.py',['render',str(self.project)]),('studio.py',['compose',str(self.project)]),('preproduce.py',[str(self.project)]),('planner.py',[str(self.project)]),('quality.py',['masks',str(self.project)])]:
             r=subprocess.run([sys.executable,str(a.SKILL/'scripts'/script),*extra],capture_output=True,text=True); self.assertEqual(r.returncode,2); self.assertIn('proyecto cerrado',r.stderr)
