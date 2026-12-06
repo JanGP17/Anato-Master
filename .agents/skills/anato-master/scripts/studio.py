@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.8.0'
+VERSION='0.8.1'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -50,7 +50,13 @@ def inspect_layout(layout,n):
             if not a.nonempty(l.get('texto')) or not a.nonempty(l.get('fuente')): raise ValueError('texto/fuente ausente')
             boxes.append((i,s,e,r))
             if l.get('tamano',52)<32: findings.append(f'{i}: texto pequeño, inspeccionar legibilidad')
+        if l.get('entrada')=='scale':
+            z=l.get('zoom_inicio',.35 if 'origen' in l else .82)
+            if type(z) not in (int,float) or not .1<=z<=1: raise ValueError('zoom_inicio debe estar entre .1 y 1')
         if t=='conector':
+            g=l.get('grosor',6)
+            if type(g) is not int or not 1<=g<=32: raise ValueError('grosor de conector inválido')
+            if l.get('ancla_extremo','fin') not in ('inicio','fin') or l.get('marcador','punto') not in ('punto','flecha','ninguno'): raise ValueError('estilo de conector inválido')
             pts=[point(x) for x in l['puntos']];
             if len(pts)<2 or any(x==y for x,y in zip(pts,pts[1:])): raise ValueError('conector degenerado')
             connectors.append((i,s,e,pts))
@@ -109,13 +115,27 @@ def prep(root,l):
         im=ImageOps.contain(im,(w,h),Image.Resampling.LANCZOS)
         tile=Image.new('RGBA',(w,h)); tile.alpha_composite(im,((w-im.width)//2,(h-im.height)//2))
         if t=='lupa':
-            mask=Image.new('L',(w,h)); ImageDraw.Draw(mask).ellipse((3,3,w-4,h-4),fill=255)
+            mask=Image.new('L',(w*2,h*2)); ImageDraw.Draw(mask).ellipse((6,6,w*2-8,h*2-8),fill=255)
+            mask=mask.resize((w,h),Image.Resampling.LANCZOS)
             tile.putalpha(Image.fromarray(np.minimum(np.array(tile.getchannel('A')),np.array(mask))))
-            ImageDraw.Draw(tile).ellipse((3,3,w-4,h-4),outline=l.get('color','#F5F8FF'),width=5)
+            border=Image.new('RGBA',(w*2,h*2)); ImageDraw.Draw(border).ellipse((6,6,w*2-8,h*2-8),outline=l.get('color','#F5F8FF'),width=8)
+            tile.alpha_composite(border.resize((w,h),Image.Resampling.LANCZOS))
         return tile
     im=Image.new('RGBA',(w,h)); d=ImageDraw.Draw(im)
     if t=='foco':
-        d.ellipse((12,12,w-13,h-13),fill=l.get('color','#007AFF35'),outline=l.get('borde','#007AFF'),width=4); return im.filter(ImageFilter.GaussianBlur(l.get('blur',4)))
+        # Soft elliptical emphasis; no opaque fill or compulsory decorative ring.
+        from PIL import ImageColor
+        color=ImageColor.getcolor(l.get('color','#007AFF35'),'RGBA')
+        yy,xx=np.ogrid[-1:1:complex(0,h),-1:1:complex(0,w)]
+        radius=np.sqrt(xx*xx+yy*yy)
+        strength=np.clip((1-radius)/.55,0,1)
+        strength=strength*strength*(3-2*strength)
+        mask=Image.fromarray(np.rint(strength*min(color[3],96)).astype(np.uint8))
+        im=Image.new('RGBA',(w,h),color[:3]+(0,)); im.putalpha(mask)
+        if 'borde' in l and min(w,h)>26:
+            ring=Image.new('RGBA',(w,h)); ImageDraw.Draw(ring).ellipse((12,12,w-13,h-13),outline=l['borde'],width=3)
+            im.alpha_composite(ring.filter(ImageFilter.GaussianBlur(l.get('blur',3))))
+        return im
     f=font(root,l); text=l['texto']; sw=l.get('contorno',2); b=d.multiline_textbbox((0,0),text,font=f,stroke_width=sw,spacing=8)
     if b[2]-b[0]>w-24 or b[3]-b[1]>h-12: raise ValueError(f"{l['id']}: texto no cabe")
     if t=='tarjeta': d.rounded_rectangle((3,3,w-4,h-4),radius=l.get('radio',24),fill=l.get('fondo','#FFFFFFE8'),outline=l.get('borde','#D8DFE8'),width=2)
@@ -124,12 +144,38 @@ def prep(root,l):
 
 def ease(x): return x*x*(3-2*x)
 def draw_connector(im,l,k):
-    pts=l['puntos']; lengths=[math.dist(x,y) for x,y in zip(pts,pts[1:])]; remaining=sum(lengths)*k; pp=[tuple(pts[0])]
-    for (x,y), (u,v), le in zip(pts,pts[1:],lengths):
-        if remaining<=0: break
-        f=min(1,remaining/le); pp.append((round(x+(u-x)*f),round(y+(v-y)*f))); remaining-=le
+    """Distance-based progressive tracing; antialias a bounded region at 3x."""
+    pts=[tuple(p) for p in l['puntos']]
+    lengths=[math.dist(x,y) for x,y in zip(pts,pts[1:])]
+    remaining=sum(lengths)*max(0,min(1,k)); pp=[pts[0]]
+    for (x,y),(u,v),le in zip(pts,pts[1:],lengths):
+        if remaining<=0 or le<=0: break
+        f=min(1,remaining/le); pp.append((x+(u-x)*f,y+(v-y)*f)); remaining-=le
     if len(pp)<2: return
-    d=ImageDraw.Draw(im); g=l.get('grosor',6); c=l.get('color','#F7F8FC'); d.line(pp,fill=l.get('color_contorno','#20242B'),width=g+4,joint='curve'); d.line(pp,fill=c,width=g,joint='curve'); x,y=pp[-1]; r=g+2; d.ellipse((x-r,y-r,x+r,y+r),fill=c,outline=l.get('color_contorno','#20242B'),width=2)
+    g=l.get('grosor',6); c=l.get('color','#F7F8FC'); outline=l.get('color_contorno','#20242B')
+    style=l.get('marcador','punto'); at=l.get('ancla_extremo','fin')
+    pad=5*g+12; x0=max(0,math.floor(min(p[0] for p in pp))-pad); y0=max(0,math.floor(min(p[1] for p in pp))-pad)
+    x1=min(im.width,math.ceil(max(p[0] for p in pp))+pad+1); y1=min(im.height,math.ceil(max(p[1] for p in pp))+pad+1)
+    if x1<=x0 or y1<=y0: return
+    S=3; tile=Image.new('RGBA',((x1-x0)*S,(y1-y0)*S)); d=ImageDraw.Draw(tile)
+    path=[(round((x-x0)*S),round((y-y0)*S)) for x,y in pp]
+    def dot(p,r,fill):
+        x,y=p; d.ellipse((x-r,y-r,x+r,y+r),fill=fill)
+    def stroke(width,color):
+        w=width*S; d.line(path,fill=color,width=w,joint='curve')
+        for p in path: dot(p,w//2,color)
+    stroke(g+4,outline); stroke(g,c)
+    if style=='punto':
+        anchor=path[0] if at=='inicio' else path[-1]
+        dot(anchor,(g+2)*S,outline); dot(anchor,g*S,c)
+    elif style=='flecha':
+        # Arrow head follows the authored trajectory, not an inferred anatomy route.
+        x,y=path[-1]; u,v=path[-2]; dist=math.hypot(x-u,y-v)
+        if dist>0:
+            ux,uy=(x-u)/dist,(y-v)/dist; L=min(4*g*S,dist); B=min(1.7*g*S,L*.55)
+            poly=[(x,y),(x-L*ux-B*uy,y-L*uy+B*ux),(x-L*ux+B*uy,y-L*uy-B*ux)]
+            d.polygon(poly,fill=c,outline=outline,width=2*S)
+    im.alpha_composite(tile.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS),(x0,y0))
 
 def frame(bg,layers,n,f,copy_background=True):
     im=bg.copy() if copy_background else bg
@@ -140,7 +186,7 @@ def frame(bg,layers,n,f,copy_background=True):
         if l['tipo']=='conector': draw_connector(im,l,k); continue
         x,y,w,h=rect(l['rect']); mode=l.get('entrada','fade'); part=tile
         if mode=='scale' and k<1:
-            z=.12+.88*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
+            initial=l.get('zoom_inicio',.35 if 'origen' in l else .82); z=initial+(1-initial)*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         if mode!='none': part=alpha(part,k)
         im.alpha_composite(part,(x,y))
