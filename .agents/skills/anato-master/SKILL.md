@@ -4,6 +4,9 @@ description: Produce, edita, audita y exporta videos educativos de anatomía y b
 ---
 # Anato Master · recuperación independiente (candidata 0.10.1)
 
+## Audio Quality 0.1 (orquestador 0.6.5)
+Después del render, ejecutar mediante el orquestador `scripts/audio_quality.py PROYECTO`. El informe `output/audio_quality.json` comprueba hash del máster y pista AAC, mide niveles RMS y picos, silencios y correlación temporal entre narración, mezcla y máster, y señala inicios de cues con poca energía. Revisar por escucha cada cue narrado y su rótulo/conector; conservar evidencia Q11 por escena. Los umbrales son orientativos; el PCM mono a 16 kHz no mide LUFS ni true peak ni reconoce palabras. Una etiqueta ESCUCHA no demuestra que se escuchó. El informe es obligatorio y queda vinculado al máster y a la entrega; no certifica fonemas ni sustituye QA. Alcance máximo de 30 minutos por pista.
+
 ## Visual Quality 0.2 (orquestador 0.6.4)
 Después del ensamblaje y antes de QA, el orquestador ejecuta `scripts/frame_quality.py PROYECTO` y registra `output/frame_quality.json` con hash del máster. Muestrea inicio, centro, fin y hasta ocho estados adicionales de entrada asentada por escena; analiza los píxeles RGB decodificados del MP4, incluyendo fondo dinámico. En rótulos, tarjetas y conectores opacos compara núcleos declarados con colores observados y contraste local; registra variación luminosa y diferencias entre muestras. Los umbrales son heurísticos y los hallazgos requieren revisión: no equivalen a oclusión demostrada, contraste WCAG, continuidad completa, ancla correcta ni precisión científica. El informe es obligatorio y se vincula al registro de entrega; revisar cada hallazgo y conservar evidencia real. No certificar escenas por ausencia de hallazgos ni sustituir QA, escucha y revisión de movimiento integral.
 
@@ -25,7 +28,7 @@ Leer `references/produccion-real-v09.md` antes de editar. Aplicar los criterios 
 ## Gestión multicliente
 Antes de iniciar un proyecto gestionado, leer `references/portfolio-v05.md`. Recuperar el perfil vigente del espacio privado con `portfolio.py`; crear una carpeta exclusiva por cliente y versión, conservando el hash de identidad. Para retomar otro chat, verificar el ZIP mediante `restore`, revisar los archivos y la constancia de estado; nunca subir proyectos o bancos privados al repositorio público. Los bancos son independientes y la reutilización requiere inventario y derechos comprobados. No alterar un proyecto cerrado; una nueva revisión requiere autorización y un nuevo ID. Cerrar únicamente con auditoría satisfactoria y constancia real de aprobación del candidato exacto. Los comandos CLI rechazan proyectos marcados como cerrados.
 
-## Orquestador central v0.6.4
+## Orquestador central v0.6.5
 Para una producción local completa, ejecutar `python <skill>/scripts/orchestrator.py <proyecto>` tras cargar el perfil y los insumos. Leer `references/orchestrator-v06.md`. Si la timeline está vacía, el motor genera propuestas y se detiene: revisar y aplicar preproducción, completar recursos/anclas/tiempos reales y continuar. Usar `--apply-plans` únicamente tras revisar planes declarativos; `--archive-stale` únicamente tras comprobar la revisión anterior y autorizar una nueva. `--compress` solicita compresión después de auditoría válida. Consultar `--status` y los logs para localizar bloqueos, corregir su causa y repetir el comando. No regenerar QA existente ni marcar controles ficticios. El estado LISTO_PARA_REVISION_USUARIO no equivale a cierre ni sustituye la inspección del video completo. No usar el orquestador para reabrir entregas cerradas. Los comandos individuales siguen disponibles para tareas puntuales.
 
 ## Sincronización audiovisual v0.7
