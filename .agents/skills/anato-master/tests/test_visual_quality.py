@@ -30,7 +30,7 @@ class VisualQualityTests(unittest.TestCase):
         self.assertEqual({f["codigo"] for f in flags},{"TEXTO_PANTALLA_PEQUENA","MARGEN_VERTICAL"})
 
     def test_all_screen_projections(self):
-        self.label.update(rect=[60,165,500,90],tamano=54)
+        self.label.update(rect=[60,210,500,90],tamano=54)
         rows,flags=v.screen_review(self.scene,{"capas":[self.label]},(1080,2400))
         projected={tuple(p["pantalla"]):p for p in rows[0]["proyecciones"]}
         self.assertEqual(len(projected),len(v.VIEWPORTS))
