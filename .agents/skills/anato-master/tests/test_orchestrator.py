@@ -91,7 +91,7 @@ class Orchestrator(unittest.TestCase):
         with self.assertRaises(ValueError): o.verify_delivery(r,copy)
         copy.write_bytes(original)
         self.assertEqual(self.invoke(compress=True,mb=.5),2)
-        self.assertEqual(a.load(r/o.STATE)['etapa'],'compresion')
+        self.assertEqual(a.load(r/o.STATE)['etapa'],'revision_compresion')
         self.assertEqual(copy.read_bytes(),original)
         self.assertEqual(self.invoke(compress=True,mb=.4),0)
         self.assertEqual(o.verify_delivery(r,cand)['sha256'],first)
