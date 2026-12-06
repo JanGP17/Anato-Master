@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.1'
+VERSION='0.6.2'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -216,6 +216,9 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
             data=a.load(file); rows=data if isinstance(data,list) else data['recursos']
             return [rel]+[x['muestra'] for x in rows if x.get('muestra')]
         if w.step(name,inputs,script,['masks',root],outputs): return 2
+    if w.step('quality_gate',inputs,'quality_gate.py',[root],lambda:['output/quality_gate.json']): return 2
+    if a.load(root/'output/quality_gate.json')['estado']!='SIN_BLOQUEOS_AUTOMATICOS':
+        return w.block('quality_gate','existen defectos previos al render')
     if any(x.get('composicion') for x in s):
         import studio
         try:
