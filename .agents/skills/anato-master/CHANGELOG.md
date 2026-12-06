@@ -1,6 +1,10 @@
 # Cambios
 
 ## 0.10.1 — candidata de recuperación independiente
+- Visual Quality 0.2 (frame_quality.py), orquestador 0.6.4: diagnóstico de muestras RGB decodificadas del master, núcleos opacos de rótulos/conectores, contraste local y variación entre muestras. Informe ligado al hash del master, auditoría y registro de entrega. No modifica composición ni certifica oclusión/continuidad/anatomía.
+- Ocho pruebas nuevas e integración en escena con fondo dinámico; prueba de alteración del informe en verificación de entrega. CI nuevo pendiente.
+- CI anterior de Visual Quality 0.1 y corrección de planificación confirmado: runs 47691271443 y 47691141670.
+
 - Visual Quality 0.1 y orquestador 0.6.3: diagnóstico de contraste nominal, muestra del fondo estático, tamaño, transición y persistencia de rótulos. Diez pruebas nuevas; revisión manual obligatoria, sin modificación automática del diseño.
 - CI del Quality Gate original: 58/59, falla de expectativa en fixture de planificación con cue ESTIMADA (run 47690504145). Se añadió comprobación del bloqueo y transición explícita de revisión en fixture sintético, sin relajar el motor. CI de corrección y módulo visual pendiente de confirmación.
 
