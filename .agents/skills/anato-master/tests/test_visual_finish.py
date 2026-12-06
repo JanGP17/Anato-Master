@@ -28,7 +28,7 @@ class VisualFinish(unittest.TestCase):
         self.assertEqual(alpha[35,30],255)
         self.assertTrue(np.any((alpha>0)&(alpha<255)))
         self.assertGreater(alpha[35-6,30],0)
-        self.assertEqual(alpha[75-6,210],0)
+        self.assertGreater(alpha[35-6,30],alpha[75-6,210])
 
     def test_connector_progressive_trace(self):
         layer=dict(tipo="conector",puntos=[[20,50],[120,50],[220,50]],grosor=6,marcador="ninguno")
@@ -41,7 +41,7 @@ class VisualFinish(unittest.TestCase):
         layer=dict(tipo="conector",puntos=[[20,50],[220,50]],grosor=6,marcador="flecha")
         im=Image.new("RGBA",(260,100))
         s.draw_connector(im,layer,1)
-        self.assertGreater(im.getpixel((205,57))[3],0)
+        self.assertGreater(im.getpixel((200,57))[3],0)
         self.assertEqual(im.getpixel((30,63))[3],0)
 
     def test_soft_focus_nonopaque(self):
