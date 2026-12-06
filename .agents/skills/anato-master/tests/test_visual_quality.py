@@ -29,6 +29,16 @@ class VisualQualityTests(unittest.TestCase):
         self.assertLess(rows[0]["tamano_proyectado_px"],12)
         self.assertEqual({f["codigo"] for f in flags},{"TEXTO_PANTALLA_PEQUENA","MARGEN_VERTICAL"})
 
+    def test_all_screen_projections(self):
+        self.label.update(rect=[60,165,500,90],tamano=54)
+        rows,flags=v.screen_review(self.scene,{"capas":[self.label]},(1080,2400))
+        projected={tuple(p["pantalla"]):p for p in rows[0]["proyecciones"]}
+        self.assertEqual(len(projected),len(v.VIEWPORTS))
+        self.assertFalse(projected[(320,568)]["requiere_revision"])
+        self.assertTrue(projected[(640,360)]["requiere_revision"])
+        self.assertEqual(projected[(360,800)]["tamano_proyectado_px"],18)
+        self.assertFalse(flags)
+
     def test_contrast_endpoints(self):
         self.assertAlmostEqual(v.palette_ratio("#000000", "#FFFFFF"), 21)
         self.assertAlmostEqual(v.palette_ratio("#FFFFFF", "#FFFFFF"), 1)
