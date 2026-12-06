@@ -152,7 +152,7 @@ def evaluate(root):
             if l["tipo"] not in ("texto","tarjeta","conector"):
                 continue
             start,end,d = studio.interval(l,n)
-            if not start <= local < end or local < start+max(0,d-1):
+            if not start <= local < end or local < start+max(0,d-1) or (l.get('salida_frames',0) and local>=end-l['salida_frames']):
                 continue
             probe = probes[l["id"]]
             if probe is None:
