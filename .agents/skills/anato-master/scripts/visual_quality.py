@@ -45,7 +45,7 @@ def static_background_ratio(background, layer):
     fg = rgba(layer.get("color", "#FFFFFF"))
     if fg[3] != 255 or layer["tipo"] != "texto":
         return None
-    x, y, w, h = studio.rect(layer["rect"])
+    x, y, w, h = studio.rect(layer["rect"],background.size)
     crop = background.crop((x, y, x+w, y+h)).convert("RGB")
     crop.thumbnail((96, 96))
     return float(np.percentile(contrast(fg[:3], np.asarray(crop)), 10))
@@ -104,7 +104,7 @@ def evaluate(root):
     bg = a.path(root, project["fondo"])
     if bg.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
         with Image.open(bg) as im:
-            if im.size == (a.W, a.H):
+            if im.size == a.project_canvas(project):
                 background = im.convert("RGB")
     rows = []
     for scene in scenes:
