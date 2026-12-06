@@ -19,9 +19,10 @@ SHA1="ebf920b7e86d25abe01b0870314826d913bd7344"
 CREDIT="Patrick J. Lynch, medical illustrator; C. Carl Jaffe, MD, cardiologist"
 LICENSE="https://creativecommons.org/licenses/by/2.5/"
 
-def pilot(root,source=None):
+def pilot(root,source=None,formato="16:9"):
     fps=24; n=240
-    a.init(root,"heart-pilot","Corazón: vista anterior",fps)
+    a.init(root,"heart-pilot","Corazón: vista anterior",fps,formato)
+    W,H=a.root_canvas(root)
     orig=root/"originales"; asset=orig/"heart.jpg"
     if source:
         shutil.copyfile(source,asset)
@@ -43,9 +44,9 @@ def pilot(root,source=None):
     rgba.putalpha(Image.fromarray(np.rint(edge*255).astype(np.uint8)))
     rgba.save(orig/"heart_soft.png")
     shutil.copy("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",orig/"font.ttf")
-    yy,xx=np.ogrid[0:1080,0:1920]
-    glow=np.exp(-((xx-960)**2/850**2+(yy-500)**2/650**2))
-    bg=np.zeros((1080,1920,3),dtype=np.uint8)
+    yy,xx=np.ogrid[0:H,0:W]
+    glow=np.exp(-((xx-W/2)**2/(.44*W)**2+(yy-.46*H)**2/(.60*H)**2))
+    bg=np.zeros((H,W,3),dtype=np.uint8)
     for i,(base,scale) in enumerate(((17,38),(11,8),(20,12))): bg[:,:,i]=base+scale*glow
     Image.fromarray(bg).save(orig/"background.png")
     (orig/"guion.txt").write_text("Vista anterior del corazón. Propuesta de rótulos: aorta, ventrículo derecho y ápice. Revisar recorrido visible y detalle antes de incorporar narración.",encoding="utf8")
@@ -81,13 +82,40 @@ def pilot(root,source=None):
     # The title and credit intentionally avoid decorative separators prohibited by the gate.
     layers[1]["texto"]="Corazón: vista anterior"
     layers[-1]["texto"]="Patrick J. Lynch y C. Carl Jaffe | CC BY 2.5"
+    if formato in ("9:16","9:20"):
+        # Recompose from source coordinates, never from a cropped horizontal MP4.
+        offset=round((H-1920)*.27)
+        def rct(x,y,w,h): return [x,y+offset,w,h]
+        def pt(x,y): return [x,y+offset]
+        def anchor(x,y):
+            # Map the prior source-relative point into the new uniformly fitted image.
+            return pt(round(135+(x-500)*810/850),round(365+(y-90)*741/777))
+        p1=anchor(916,285); p2=anchor(840,586); p3=anchor(1034,812)
+        layers=[
+            dict(id="heart",tipo="imagen",archivo="originales/heart_soft.png",recurso="R_SOFT",rect=rct(135,365,810,741),entrada="fade",entrada_frames=18),
+            text("title","Corazón: vista anterior",rct(60,165,960,86),tamano=58),
+            dict(id="f1",tipo="foco",rect=[p1[0]-77,p1[1]-77,154,154],color="#FFF8D960",inicio=24,fin=64,entrada_frames=12,salida_frames=12),
+            line("aorta_line",[p1,pt(755,363),pt(755,352)],24),
+            text("aorta","Aorta",rct(565,262,380,90),24,tamano=62),
+            dict(id="f2",tipo="foco",rect=[p2[0]-92,p2[1]-92,184,184],color="#FFF8D960",inicio=65,fin=106,entrada_frames=12,salida_frames=12),
+            line("rv_line",[p2,pt(182,1020),pt(182,1125),pt(318,1125)],65),
+            text("rv","Ventrículo derecho",rct(58,1138,600,96),65,tamano=56),
+            line("apex_line",[p3,pt(854,1120),pt(854,1134)],108),
+            text("apex","Ápice",rct(708,1138,292,96),108,tamano=62),
+            dict(id="zoom",tipo="lupa",archivo="originales/heart.jpg",recurso="R",crop=[715,600,360,360],rect=rct(340,1245,400,400),zoom_inicio=.72,entrada="scale",entrada_frames=26,inicio=155),
+            dict(id="credit",tipo="texto",texto="Patrick J. Lynch y C. Carl Jaffe\nCC BY 2.5",fuente="originales/font.ttf",tamano=46 if H==1920 else 50,color="#E6CAD0",contorno=1,rect=[60,round(.90*H)-112,960,112],entrada="none",persistente=True)
+        ]
+        # Keep credit clear of the lens and preserve a comfortable lower margin.
+        layers[-1]["rect"][1]=max(1652+offset,round(.90*H)-112)
+    elif formato!="16:9":
+        raise ValueError("este piloto solo tiene composiciones autorizadas 16:9, 9:16 y 9:20")
     a.dump(orig/"layout.json",dict(capas=layers))
     rc=o.run(root)
     state=a.load(root/o.STATE)
     if rc!=2 or state["etapa"]!="auditoria": raise RuntimeError(str(state))
-    master=root/"output/candidato.mp4"; a.video_ok(master,n,True,fps); a.decode(master)
+    master=root/"output/candidato.mp4"; a.video_ok(master,n,True,fps,(W,H)); a.decode(master)
     assert not (root/".anato-cerrado.json").exists()
-    a.dump(root/"output/piloto_resultado.json",dict(estado="PILOTO_VISUAL_NO_APROBADO",fps=fps,frames=n,duracion=10,sha256=a.sha(master),size_mb=master.stat().st_size/1e6,fuente=SOURCE,licencia=LICENSE,atribucion=CREDIT,revision=state["etapa"],nota="Anclas propuestas; silencio deliberado; no certifica anatomía ni sincronía."))
+    a.dump(root/"output/piloto_resultado.json",dict(estado="PILOTO_VISUAL_NO_APROBADO",fps=fps,formato=formato,canvas=[W,H],frames=n,duracion=10,sha256=a.sha(master),size_mb=master.stat().st_size/1e6,fuente=SOURCE,licencia=LICENSE,atribucion=CREDIT,revision=state["etapa"],nota="Anclas propuestas; silencio deliberado; no certifica anatomía ni sincronía."))
 
 if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("root",type=Path); parser.add_argument("--source",type=Path); z=parser.parse_args(); pilot(z.root.resolve(),z.source)
+    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("root",type=Path); parser.add_argument("--source",type=Path); parser.add_argument("--formato",choices=["16:9","9:16","9:20"],default="16:9"); z=parser.parse_args(); pilot(z.root.resolve(),z.source,z.formato)
