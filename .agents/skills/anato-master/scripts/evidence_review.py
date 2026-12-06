@@ -11,7 +11,10 @@ REVIEW = "revision_evidencias.json"
 REPORT = "output/evidence_review.json"
 DIAGNOSTICS = ("output/quality_gate.json", "output/visual_quality.json",
                "output/frame_quality.json", "output/audio_quality.json")
-TOLERANCE_FRAMES = 3
+TOLERANCE_FRAMES = 3  # 125 ms at 24 fps
+
+def tolerance(project):
+    return a.project_fps(project)*125//1000
 
 
 def context(root):
@@ -103,6 +106,7 @@ def verify(root):
             evidence_map(root,row.get("evidencia_sha256"),q.get("evidencia",[]))
         elif row.get("evidencia_sha256")!={}:
             raise ValueError("NO_APLICA con registro de evidencia inconsistente")
+    limit=tolerance(p)
     narrated={i:c for i,c in enumerate(cues) if c["tipo"]=="narrado"}
     listened=indexed(data["cues"],lambda x:x["cue"])
     if set(narrated)!=set(listened):
@@ -116,7 +120,7 @@ def verify(root):
         voice,label=row.get("voz_frame"),row.get("rotulo_frame")
         if any(type(f) is not int or not s["inicio"]<=f<s["fin"] for f in (voice,label)):
             raise ValueError("marcas observadas fuera de escena: "+str(i))
-        if abs(voice-c["frame"])>TOLERANCE_FRAMES or abs(voice-label)>TOLERANCE_FRAMES:
+        if abs(voice-c["frame"])>limit or abs(voice-label)>limit:
             raise ValueError("desfase declarado excede tolerancia de revisión: "+str(i))
         evidence_map(root,row.get("evidencia_sha256"))
     reviewed=indexed(data["diagnosticos"],lambda x:x["archivo"])
@@ -128,7 +132,7 @@ def verify(root):
             raise ValueError("informe sin revisión específica o modificado: "+rel)
     return dict(version=VERSION,estado="REGISTROS_COMPLETOS",candidate_sha256=master,
                 revision_sha256=a.sha(a.path(root,REVIEW)),controles=len(reviews),cues=len(listened),
-                diagnosticos=len(reviewed),tolerancia_frames=TOLERANCE_FRAMES,
+                diagnosticos=len(reviewed),tolerancia_frames=limit,fps=a.project_fps(p),tolerancia_ms=125,
                 limite="Verifica registros, hashes, cobertura y marcas declaradas; no prueba que se escuchó, ni certifica fonemas, anatomía, derechos o veracidad de observaciones.")
 
 
