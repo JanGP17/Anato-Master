@@ -4,7 +4,8 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.0'
+VERSION='0.6.1'
+RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
 
@@ -54,6 +55,7 @@ class Workflow:
         self.engines['controles']=a.sha(a.SKILL/'templates/controles.json')
 
     def save(self,stage,status,**kw):
+        if stage!='revision_usuario': self.data.pop('entrega',None)
         self.data['etapas'][stage]={'estado':status,'fecha':stamp(),**kw}
         self.data.update(etapa=stage,estado=status,fecha=stamp()); a.dump(self.file,self.data)
 
@@ -102,6 +104,52 @@ def candidate_valid(root):
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError): return False
 
 
+def render_origin(w,inputs):
+    record=w.data.get('etapas',{}).get('render',{})
+    current=hashes(w.root,RENDER_OUTPUTS)
+    key=signature(w.root,inputs,[w.engines,'anato.py',['render',str(w.root)]])
+    return (record.get('estado')=='OK' and record.get('input')==key
+            and None not in current.values() and record.get('outputs')==current)
+
+
+def delivery_record(w,compress):
+    root=w.root; candidate=RENDER_OUTPUTS[0]
+    master=a.sha(a.path(root,candidate))
+    audit=a.path(root,'output/auditoria.json'); report=a.load(audit)
+    if report['estado']!='LISTO_PARA_REVISION_USUARIO' or report.get('incumplimientos') or report['tecnico']['candidate_sha256']!=master:
+        raise ValueError('auditoría no vinculada al master conforme')
+    result={'master':{'archivo':candidate,'sha256':master,'estado':'LISTO_PARA_REVISION_USUARIO'},
+            'auditoria_sha256':a.sha(audit)}
+    if compress:
+        rel='output/entrega_comprimida.mp4'; h=a.sha(a.path(root,rel))
+        report_path=a.path(root,'output/compresion.json'); cr=a.load(report_path)
+        if cr.get('master_sha256')!=master or cr.get('entrega_sha256')!=h or cr.get('archivo')!=rel:
+            raise ValueError('compresión no vinculada a master y copia exactos')
+        result['comprimida']={'archivo':rel,'sha256':h,'informe_sha256':a.sha(report_path),
+                              'estado':'PENDIENTE_REVISION_VISUAL'}
+    return result
+
+
+def verify_delivery(root,filename):
+    w=Workflow(root)
+    if w.data.get('estado')!='LISTO_PARA_REVISION_USUARIO':
+        raise ValueError('orquestador no listo para revisión')
+    p,r,s,c=[a.load(root/f) for f in a.MANIFESTS]
+    if not candidate_valid(root) or not render_origin(w,rels(root,p,r,s,clips=True)):
+        raise ValueError('candidato o procedencia de render obsoletos')
+    qa=a.load(root/'qa.json')
+    evidence={rel for x in qa.get('checks',[]) for rel in x.get('evidencia',[])}
+    snapshot={'qa':a.sha(root/'qa.json'),'evidencias':hashes(root,evidence)}
+    if snapshot!=w.data.get('auditoria_evidencias') or None in snapshot['evidencias'].values():
+        raise ValueError('QA o evidencias modificadas')
+    record=w.data.get('entrega')
+    if not isinstance(record,dict) or record!=delivery_record(w,'comprimida' in record):
+        raise ValueError('registro de entrega ausente u obsoleto')
+    if a.sha(Path(filename))!=record['master']['sha256']:
+        raise ValueError('archivo distinto del master auditado; compresión requiere revisión independiente')
+    return record['master']
+
+
 def archive(root):
     # Preserve the previous review candidate and its QA before any replacement, never delete originals.
     dest=root/'revisiones'; dest.mkdir(exist_ok=True)
@@ -139,9 +187,9 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         return w.block('revision_preproduccion','Revisar y aplicar propuesta con preproduce --apply; completar recursos y anclas')
     has_candidate=(root/'output/candidato.mp4').exists() or (root/'qa.json').exists()
     valid=candidate_valid(root) if has_candidate else False
-    if has_candidate and not valid:
-        if not archive_stale: return w.block('revision_anterior','Candidato o QA obsoletos; usar --archive-stale tras comprobar la revisión anterior')
-        archive(root)
+    if has_candidate and (not valid or not render_origin(w,rels(root,p,r,s,clips=True))):
+        if not archive_stale: return w.block('revision_anterior','Candidato o QA obsoletos o render sin procedencia del orquestador; usar --archive-stale tras comprobar la revisión anterior')
+        archive(root); valid=False
     inputs=rels(root,p,r,s)
     if w.step('preflight',inputs,'anato.py',['preflight',root],lambda:['output/preflight.json']): return 2
     if (root/'planes.json').exists():
@@ -178,8 +226,8 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         s=a.load(root/'escenas.json')
     inputs=rels(root,p,r,s,clips=True)
     if not candidate_valid(root):
-        if w.step('render',inputs,'anato.py',['render',root],lambda:['output/candidato.mp4','output/render.json','output/mezcla.aac.m4a']): return 2
-    if not candidate_valid(root): return w.block('render','candidato no verificable')
+        if w.step('render',inputs,'anato.py',['render',root],lambda:list(RENDER_OUTPUTS)): return 2
+    if not candidate_valid(root) or not render_origin(w,inputs): return w.block('render','candidato o procedencia de render no verificable')
     candidate='output/candidato.mp4'; rr=a.load(root/'output/render.json')
     def sample_outputs():
         rel='evidencias/muestras/indice.json'; file=root/rel
@@ -204,12 +252,16 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
     if a.load(root/'output/auditoria.json')['estado']!='LISTO_PARA_REVISION_USUARIO': return w.block('auditoria','auditoría no conforme')
     w.data['auditoria_evidencias']=snapshot
     if compress and w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:['output/entrega_comprimida.mp4','output/compresion.json','output/ssim.log']): return 2
-    w.save('revision_usuario','LISTO_PARA_REVISION_USUARIO',candidate_sha256=rr['candidate_sha256'],nota='No cierra ni aprueba automáticamente; revisar edición completa y compresión si existe'); return 0
+    w.data['entrega']=delivery_record(w,compress)
+    w.save('revision_usuario','LISTO_PARA_REVISION_USUARIO',candidate_sha256=rr['candidate_sha256'],nota='Solo master identificado; compresión pendiente de revisión visual independiente. No cierra ni aprueba automáticamente.'); return 0
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('proyecto',type=Path); p.add_argument('--status',action='store_true'); p.add_argument('--apply-plans',action='store_true'); p.add_argument('--archive-stale',action='store_true'); p.add_argument('--compress',action='store_true'); p.add_argument('--mb',type=float,default=75); p.add_argument('--palabras'); p.add_argument('--catalogo'); z=p.parse_args(); root=z.proyecto.resolve()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('proyecto',type=Path); p.add_argument('--status',action='store_true'); p.add_argument('--verify-delivery',type=Path); p.add_argument('--apply-plans',action='store_true'); p.add_argument('--archive-stale',action='store_true'); p.add_argument('--compress',action='store_true'); p.add_argument('--mb',type=float,default=75); p.add_argument('--palabras'); p.add_argument('--catalogo'); z=p.parse_args(); root=z.proyecto.resolve()
     try:
+        if z.verify_delivery:
+            with lock(root): print(json.dumps(verify_delivery(root,z.verify_delivery),ensure_ascii=False,indent=2))
+            return 0
         if z.status:
             print(json.dumps(a.load(root/STATE),ensure_ascii=False,indent=2)); return 0
         return run(root,z.apply_plans,z.archive_stale,z.compress,z.mb,z.palabras,z.catalogo)
