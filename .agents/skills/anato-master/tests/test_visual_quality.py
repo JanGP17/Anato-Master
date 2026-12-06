@@ -18,6 +18,17 @@ class VisualQualityTests(unittest.TestCase):
     def codes(self, bg=None):
         return {r["codigo"] for r in v.inspect_scene(self.scene, {"capas":[self.label]}, [self.cue], bg)}
 
+    def test_screen_fit_preserves_aspect(self):
+        self.assertEqual(v.screen_fit((1920,1080),(360,800))["video"],[360,202.5])
+        self.assertEqual(v.screen_fit((1080,2400),(360,800))["video"],[360,800])
+        self.assertEqual(v.screen_fit((1080,1920),(360,800))["video"],[360,640])
+
+    def test_small_portrait_text_and_edge_warning(self):
+        self.label.update(rect=[0,10,500,80],tamano=24)
+        rows,flags=v.screen_review(self.scene,{"capas":[self.label]},(1080,1920))
+        self.assertLess(rows[0]["tamano_proyectado_px"],12)
+        self.assertEqual({f["codigo"] for f in flags},{"TEXTO_PANTALLA_PEQUENA","MARGEN_VERTICAL"})
+
     def test_contrast_endpoints(self):
         self.assertAlmostEqual(v.palette_ratio("#000000", "#FFFFFF"), 21)
         self.assertAlmostEqual(v.palette_ratio("#FFFFFF", "#FFFFFF"), 1)
