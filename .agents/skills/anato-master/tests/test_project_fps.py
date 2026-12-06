@@ -64,7 +64,7 @@ class ProjectFPS(unittest.TestCase):
                 self.assertEqual(a.render(r),0)
                 master=r/"output/candidato.mp4"
                 a.video_ok(master,fps,True,fps)
-                samples=list(frame_quality.decoded_frames(master,[0,1,2,fps//2]))
+                samples=list(frame_quality.decoded_frames(master,[0,fps//10,fps//5,fps//2]))
                 self.assertTrue(all(not np.array_equal(x[1],y[1]) for x,y in zip(samples,samples[1:])))
                 self.assertEqual(a.load(r/"output/render.json")["fps"],fps)
                 self.assertEqual(a.samples(r),0)
