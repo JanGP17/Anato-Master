@@ -28,8 +28,12 @@ class PlannedWorkflow(unittest.TestCase):
             # Synthetic fixture: model an explicit review transition, not real phonetic validation.
             cues=a.load(root/'cues.json'); cues[0]['metodo']='ESCUCHA'; a.dump(root/'cues.json',cues)
             self.assertEqual(o.run(root,apply_plans=True),2); state=a.load(root/o.STATE); self.assertEqual(state['etapa'],'auditoria',state)
-            for step in ('planificacion','composicion','render','muestras','evidencia'): self.assertEqual(state['etapas'][step]['estado'],'OK')
+            for step in ('planificacion','composicion','render','frame_quality','muestras','evidencia'): self.assertEqual(state['etapas'][step]['estado'],'OK')
             candidate=root/'output/candidato.mp4'; a.video_ok(candidate,24,True); a.decode(candidate); before=a.sha(candidate)
+            report=a.load(root/'output/frame_quality.json')
+            self.assertEqual(report['candidate_sha256'],before)
+            self.assertGreaterEqual(report['muestras'],3)
+            self.assertTrue(any(f['capas'] for f in report['fotogramas']))
             self.assertEqual(o.run(root),2); self.assertEqual(a.sha(candidate),before); self.assertEqual(a.load(root/o.STATE)['etapa'],'auditoria')
 
 if __name__=='__main__': unittest.main()
