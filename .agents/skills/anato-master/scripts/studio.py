@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Motor de composición y controles asistidos. No determina exactitud anatómica."""
+import os
 import argparse, json, math, re, subprocess, sys, unicodedata, shutil, time
 from pathlib import Path
 import anato as a
@@ -253,22 +254,64 @@ def sync(root,wordfile,termfile):
         proposed.append(dict(escena=x['escena'],texto=x['texto'],frame=f,fin=scene['fin'],tipo='narrado',metodo='ESTIMADA',sfx=None))
     report={'cues_propuestos':proposed,'ambiguos_o_ausentes':issues,'nota':'importación de marcas temporales externas, no transcripción ni certificación; verificar escucha; no sobrescribe cues.json'}; a.dump(root/'output/sync_propuestas.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
 
-def compress(root,mb):
+def compression_passes(mb,duration,abr):
+    """A requested size is an initial hint, never a hard ceiling."""
+    if mb is not None and (not math.isfinite(mb) or mb<=0):
+        raise ValueError('referencia MB inválida')
+    if duration<=0: raise ValueError('duración inválida')
+    rate=int(mb*1e6*8/duration*.985-abr) if mb is not None else 0
+    return ([('BITRATE_REFERENCIA',rate)] if rate>=250000 else []) + [('CRF',17),('CRF',14),('CRF',11)]
+
+
+def compression_score(values,scenes):
+    if not values or any(not math.isfinite(v) or not 0<=v<=1 for v in values):
+        raise ValueError('SSIM inválido')
+    end=0; metrics=[]
+    for s in scenes:
+        lo,hi=s['inicio'],s['fin']
+        if lo!=end or not lo<hi<=len(values): raise ValueError('cobertura SSIM inválida')
+        v=values[lo:hi]; metrics.append({'escena':s['id'],'medio':sum(v)/len(v),'minimo':min(v)})
+        end=hi
+    if end!=len(values): raise ValueError('cobertura SSIM incompleta')
+    return metrics,all(m['medio']>=.96 and m['minimo']>=.90 for m in metrics)
+
+
+def compress(root,mb=None):
     if (root/'revision_compresion.json').exists(): raise ValueError('conservar la copia revisada; nueva compresión requiere revisión separada')
-    if not math.isfinite(mb) or mb<=0: raise ValueError('objetivo MB inválido')
-    src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; fps=a.project_fps(p); a.video_ok(src,n,True,fps); dur=n/fps; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000); rate=int(mb*1e6*8/dur*.985-abr)
-    if rate<250000: raise ValueError('presupuesto demasiado bajo para FHD; aumentar objetivo')
-    out=root/'output'; dest=out/'entrega_comprimida.mp4'; tmp=out/'entrega_comprimida.tmp.mp4'; log=out/'passlog'; base=['ffmpeg','-v','error','-y','-i',src,'-map','0:v:0','-c:v','libx264','-threads','4','-preset','fast','-b:v',str(rate),'-pix_fmt','yuv420p','-passlogfile',log]
+    src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; fps=a.project_fps(p)
+    a.video_ok(src,n,True,fps); dur=n/fps; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000)
+    passes=compression_passes(mb,dur,abr); scenes=a.load(root/'escenas.json')
+    master_hash=a.sha(src); out=root/'output'; dest=out/'entrega_comprimida.mp4'
+    tmp=out/'entrega_comprimida.tmp.mp4'; log=out/'passlog'; stats=out/'ssim.tmp.log'
+    attempts=[]; chosen=None
+    base=['ffmpeg','-v','error','-y','-i',src,'-map','0:v:0','-c:v','libx264','-threads','4','-preset','fast','-pix_fmt','yuv420p']
     try:
-        a.run(base+['-pass','1','-an','-f','null','/dev/null']); a.run(base+['-pass','2','-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp]); a.video_ok(tmp,n,True,fps); a.decode(tmp)
-        if a.audio_hash(src)!=a.audio_hash(tmp): raise ValueError('pista AAC alterada')
-        # SSIM sobre toda la duración: medida orientativa, no sustituye observación.
-        stats=out/'ssim.log'; subprocess.run(['ffmpeg','-v','error','-y','-i',str(src),'-i',str(tmp),'-lavfi',f'[0:v][1:v]ssim=stats_file={stats.name}','-an','-f','null','-'],cwd=out,check=True,capture_output=True)
-        vals=[float(x) for x in re.findall(r'All:([0-9.]+)',stats.read_text())];
-        if len(vals)!=n: raise ValueError('SSIM no cubre todos los frames')
-        tmp.replace(dest); report={'archivo':str(dest.relative_to(root)),'fps':fps,'master_sha256':a.sha(src),'entrega_sha256':a.sha(dest),'size_mb':dest.stat().st_size/1e6,'objetivo_mb':mb,'ssim_medio':sum(vals)/len(vals),'ssim_minimo':min(vals),'estado':'REVISAR_VISUALMENTE','nota':'No reemplaza master; tamaño objetivo aproximado y SSIM no certifica legibilidad.'}; a.dump(out/'compresion.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
+        for mode,setting in passes:
+            tmp.unlink(missing_ok=True); stats.unlink(missing_ok=True)
+            if mode=='BITRATE_REFERENCIA':
+                args=base+['-b:v',str(setting),'-passlogfile',log]
+                a.run(args+['-pass','1','-an','-f','null',os.devnull]); a.run(args+['-pass','2','-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp])
+            else:
+                a.run(base+['-crf',str(setting),'-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp])
+            a.video_ok(tmp,n,True,fps); a.decode(tmp)
+            if a.audio_hash(src)!=a.audio_hash(tmp): raise ValueError('pista AAC alterada')
+            subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(src),'-i',str(tmp),'-lavfi',f'[0:v][1:v]ssim=stats_file={stats.name}','-an','-f','null','-'],cwd=out,check=True,capture_output=True)
+            vals=[float(x) for x in re.findall(r'All:([0-9.]+)',stats.read_text())]
+            if len(vals)!=n: raise ValueError('SSIM no cubre todos los frames')
+            metrics,ok=compression_score(vals,scenes)
+            record={'modo':mode,'parametro':setting,'size_mb':tmp.stat().st_size/1e6,'ssim_medio':sum(vals)/len(vals),'ssim_minimo':min(vals),'ssim_por_escena':metrics,'umbral_automatico':ok}
+            attempts.append(record)
+            if ok:
+                chosen=record; break
+        if a.sha(src)!=master_hash: raise ValueError('máster modificado durante compresión')
+        if chosen is None:
+            a.dump(out/'compresion_intentos.json',{'master_sha256':master_hash,'fps':fps,'objetivo_mb':mb,'intentos':attempts,'estado':'SIN_COPIA_RECOMENDADA'})
+            raise ValueError('ningún intento cumple umbrales orientativos; entregar máster tras su verificación')
+        tmp.replace(dest); stats.replace(out/'ssim.log')
+        report={'archivo':str(dest.relative_to(root)),'fps':fps,'master_sha256':master_hash,'entrega_sha256':a.sha(dest),'size_mb':dest.stat().st_size/1e6,'objetivo_mb':mb,'politica':'CALIDAD_PRIORITARIA','modo':chosen['modo'],'parametro':chosen['parametro'],'ssim_medio':chosen['ssim_medio'],'ssim_minimo':chosen['ssim_minimo'],'intentos':attempts,'estado':'REVISAR_VISUALMENTE','nota':'MB es referencia opcional; SSIM por escena orientativo, no certifica legibilidad. Conservar master y revisar copia completa.'}
+        a.dump(out/'compresion.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
     finally:
-        if tmp.exists(): tmp.unlink()
+        tmp.unlink(missing_ok=True); stats.unlink(missing_ok=True)
         for x in out.glob('passlog*'): x.unlink()
 
 def main():
@@ -276,7 +319,7 @@ def main():
     for c in ('compose','masks','sync','compress'):
         q=sub.add_parser(c); q.add_argument('proyecto',type=Path)
         if c=='sync': q.add_argument('--palabras',required=True); q.add_argument('--terminos',required=True)
-        if c=='compress': q.add_argument('--mb',type=float,default=75)
+        if c=='compress': q.add_argument('--mb',type=float,default=None)
     z=parser.parse_args(); root=z.proyecto.resolve()
     try:
         a.guard_open(root)
