@@ -34,3 +34,7 @@ Estado: pendiente de validación audiovisual real. No es un informe de aprobaci�
 Registrar caso, commit, duración, FPS, total de fotogramas, tamaños reales, tiempos de etapas, número de escenas y cues, hallazgos iniciales/corregidos/pendientes, evidencias y hashes. Comparar defectos perceptivos con una referencia de 0.10 si está disponible, sin reescribirla. Si no existe referencia adecuada, indicarlo.
 
 Criterio de promoción: CI íntegro, recorrido de producción completa real, controles técnicos conformes, revisión audiovisual específica completa y aprobación explícita. Una prueba sintética valida software y no sustituye la revisión de anatomía, narración, diseño o calidad didáctica. No publicar como estable si falta una condición.
+
+## Muestra técnica de acabado previo al piloto
+
+Ejecutar `python .agents/skills/anato-master/tests/demo_visual_finish.py RUTA_NUEVA` desde la raíz del repositorio en Linux con DejaVuSans-Bold, FFmpeg y dependencias. El workflow `.github/workflows/visual-finish-demo.yml` ejecuta este caso y publica el candidato de seis segundos y sus informes como artefacto temporal. Es geometría sintética sin voz real, no una lámina anatómica. Los cues son complementarios, no se declara escucha. El flujo debe detenerse en auditoría y no autoriza ninguna entrega. Confirmar CI de 128 pruebas (47700203954) y luego inspeccionar el video real; la ejecución de la muestra es independiente de la aceptación científica de casos A/B.
