@@ -80,7 +80,7 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -181,10 +181,10 @@ def compose(root):
     scenes=a.load(root/'escenas.json'); logs=root/'output/composiciones.json'; results=a.load(logs) if logs.exists() else {}; count=0
     for s in scenes:
         if not s.get('composicion'): continue
-        p,l,n,deps,key,warnings=layout_data(root,s); dest=(root/s['clip']).resolve()
+        p,l,n,deps,key,warnings=layout_data(root,s); fps=a.project_fps(p); dest=(root/s['clip']).resolve()
         if not dest.is_relative_to((root/'clips').resolve()) or not dest.parent.is_dir() or dest.suffix!='.mp4' or dest in {a.path(root,x) for x in deps}: raise ValueError('ruta de clip inválida')
         hit=False; started=time.perf_counter()
-        if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True); hit=True
+        if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True,fps); hit=True
         if not hit:
             layers=[(x,prep(root,x)) for x in l['capas']]; bp=a.path(root,p['fondo']); bgproc=None
             if bp.suffix.lower() in ('.png','.jpg','.jpeg','.webp'):
@@ -192,10 +192,10 @@ def compose(root):
                 if bg.size!=(W,H): raise ValueError('fondo estático no nativo FHD')
             else:
                 meta=a.stream(a.probe(bp),'video');
-                if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=FPS: raise ValueError('fondo dinámico no FHD/24')
-                bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/FPS),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+                if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=fps or a.Fraction(meta['r_frame_rate'])!=fps: raise ValueError(f'fondo dinámico debe ser FHD/{fps} nativo')
+                bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/fps),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             renderer=FrameReuse(layers,n,None if bgproc else bg)
-            tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
             try:
                 for f in range(n):
                     raw=bgproc.stdout.read(W*H*3) if bgproc else None
@@ -203,7 +203,7 @@ def compose(root):
                 proc.stdin.close()
                 if proc.wait(): raise ValueError('error codificador de composición')
                 if bgproc and bgproc.wait(): raise ValueError('error decodificador de fondo')
-                a.video_ok(tmp,n,True); tmp.replace(dest)
+                a.video_ok(tmp,n,True,fps); tmp.replace(dest)
             finally:
                 for pr in (proc,bgproc):
                     if pr and pr.poll() is None: pr.kill(); pr.wait()
@@ -213,7 +213,7 @@ def compose(root):
                         except OSError: pass
                 if tmp.exists(): tmp.unlink()
         s['dependencias']=sorted(set(s.get('dependencias',[]))|deps)
-        results[s['id']]={'key':key,'clip_sha256':a.sha(dest),'cache':hit,'advertencias':warnings,'frames':n,'rendimiento':{'modo':'clip_cache' if hit else 'frame_cache','frames_calculados':0 if hit else renderer.calculated,'frames_reutilizados':0 if hit else renderer.reused,'segundos_etapa':round(time.perf_counter()-started,4)}}; count+=1
+        results[s['id']]={'key':key,'clip_sha256':a.sha(dest),'cache':hit,'advertencias':warnings,'frames':n,'fps':fps,'rendimiento':{'modo':'clip_cache' if hit else 'frame_cache','frames_calculados':0 if hit else renderer.calculated,'frames_reutilizados':0 if hit else renderer.reused,'segundos_etapa':round(time.perf_counter()-started,4)}}; count+=1
         a.dump(logs,results); a.dump(root/'escenas.json',scenes)
     if not count: raise ValueError('ninguna escena con composicion')
     print(json.dumps(results,ensure_ascii=False,indent=2)); return 0
@@ -233,10 +233,10 @@ def masks(root):
 
 def tokens(s): return re.findall(r'\w+', ''.join(c for c in unicodedata.normalize('NFD',s.lower()) if unicodedata.category(c)!='Mn'))
 def sync(root,wordfile,termfile):
-    words=a.load(a.path(root,wordfile)); terms=a.load(a.path(root,termfile)); p=a.load(root/'proyecto.json'); scenes={s['id']:s for s in a.load(root/'escenas.json')}; expanded=[]; last=0
+    words=a.load(a.path(root,wordfile)); terms=a.load(a.path(root,termfile)); p=a.load(root/'proyecto.json'); fps=a.project_fps(p); scenes={s['id']:s for s in a.load(root/'escenas.json')}; expanded=[]; last=0
     for x in words:
         s,e=float(x['inicio_s']),float(x['fin_s']);
-        if not math.isfinite(s+e) or not 0<=s<e<=p['total_frames']/FPS+.05 or s<last-.001: raise ValueError('timestamps inválidos/desordenados')
+        if not math.isfinite(s+e) or not 0<=s<e<=p['total_frames']/fps+.05 or s<last-.001: raise ValueError('timestamps inválidos/desordenados')
         last=e; expanded.extend((t,s,e) for t in tokens(x['palabra']))
     proposed=[]; issues=[]
     for x in terms:
@@ -244,7 +244,7 @@ def sync(root,wordfile,termfile):
         if not term: raise ValueError('término vacío')
         for i in range(len(expanded)-len(term)+1):
             if [w[0] for w in expanded[i:i+len(term)]]==term:
-                f=round(expanded[i][1]*FPS)
+                f=round(expanded[i][1]*fps)
                 if scene['inicio']<=f<scene['fin']: matches.append(f)
         idx=x.get('ocurrencia'); f=None
         if idx is None and len(matches)==1: f=matches[0]
@@ -255,17 +255,17 @@ def sync(root,wordfile,termfile):
 
 def compress(root,mb):
     if not math.isfinite(mb) or mb<=0: raise ValueError('objetivo MB inválido')
-    src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; a.video_ok(src,n,True); dur=n/FPS; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000); rate=int(mb*1e6*8/dur*.985-abr)
+    src=a.path(root,'output/candidato.mp4'); p=a.load(root/'proyecto.json'); n=p['total_frames']; fps=a.project_fps(p); a.video_ok(src,n,True,fps); dur=n/fps; meta=a.probe(src); aud=a.stream(meta,'audio'); abr=int(aud.get('bit_rate') or 192000); rate=int(mb*1e6*8/dur*.985-abr)
     if rate<250000: raise ValueError('presupuesto demasiado bajo para FHD; aumentar objetivo')
     out=root/'output'; dest=out/'entrega_comprimida.mp4'; tmp=out/'entrega_comprimida.tmp.mp4'; log=out/'passlog'; base=['ffmpeg','-v','error','-y','-i',src,'-map','0:v:0','-c:v','libx264','-threads','4','-preset','fast','-b:v',str(rate),'-pix_fmt','yuv420p','-passlogfile',log]
     try:
-        a.run(base+['-pass','1','-an','-f','null','/dev/null']); a.run(base+['-pass','2','-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp]); a.video_ok(tmp,n,True); a.decode(tmp)
+        a.run(base+['-pass','1','-an','-f','null','/dev/null']); a.run(base+['-pass','2','-map','0:a:0','-c:a','copy','-movflags','+faststart',tmp]); a.video_ok(tmp,n,True,fps); a.decode(tmp)
         if a.audio_hash(src)!=a.audio_hash(tmp): raise ValueError('pista AAC alterada')
         # SSIM sobre toda la duración: medida orientativa, no sustituye observación.
         stats=out/'ssim.log'; subprocess.run(['ffmpeg','-v','error','-y','-i',str(src),'-i',str(tmp),'-lavfi',f'[0:v][1:v]ssim=stats_file={stats.name}','-an','-f','null','-'],cwd=out,check=True,capture_output=True)
         vals=[float(x) for x in re.findall(r'All:([0-9.]+)',stats.read_text())];
         if len(vals)!=n: raise ValueError('SSIM no cubre todos los frames')
-        tmp.replace(dest); report={'archivo':str(dest.relative_to(root)),'master_sha256':a.sha(src),'entrega_sha256':a.sha(dest),'size_mb':dest.stat().st_size/1e6,'objetivo_mb':mb,'ssim_medio':sum(vals)/len(vals),'ssim_minimo':min(vals),'estado':'REVISAR_VISUALMENTE','nota':'No reemplaza master; tamaño objetivo aproximado y SSIM no certifica legibilidad.'}; a.dump(out/'compresion.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
+        tmp.replace(dest); report={'archivo':str(dest.relative_to(root)),'fps':fps,'master_sha256':a.sha(src),'entrega_sha256':a.sha(dest),'size_mb':dest.stat().st_size/1e6,'objetivo_mb':mb,'ssim_medio':sum(vals)/len(vals),'ssim_minimo':min(vals),'estado':'REVISAR_VISUALMENTE','nota':'No reemplaza master; tamaño objetivo aproximado y SSIM no certifica legibilidad.'}; a.dump(out/'compresion.json',report); print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
     finally:
         if tmp.exists(): tmp.unlink()
         for x in out.glob('passlog*'): x.unlink()
