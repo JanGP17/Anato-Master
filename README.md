@@ -6,6 +6,10 @@ Skill reutilizable para producir, editar, auditar y exportar videos educativos d
 
 La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/anato-master/SKILL.md), en la estructura local de habilidades de Codex. El repositorio contiene el código, pruebas, referencias y los cuatro sonidos aprobados de Joemí; su identidad gráfica definitiva continúa provisional. No contiene atlas ni bancos de pacientes.
 
+## Frecuencia por proyecto
+
+24 FPS por defecto. En la candidata 0.10.2 se incorpora `--fps 30` o `--fps 60` al comando `anato.py init` y al comando `portfolio.py new`. Elegir antes de preparar escenas y cues. Los clips y fondos dinámicos deben tener la frecuencia nativa elegida, no convertir material de 24 mediante duplicación. No migrar automáticamente timelines ya editadas. Mantener FHD; CI de esta adaptación pendiente de confirmación.
+
 ## 1. Clonar e instalar dependencias
 
 ```bash
