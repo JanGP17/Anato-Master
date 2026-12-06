@@ -23,7 +23,7 @@ Estado: pendiente de validación audiovisual real. No es un informe de aprobaci�
 
 1. Preparar timeline desde guion y narración aprobados; verificar fuentes y anclas.
 2. Completar y revisar los cues por escucha. Planificar y componer mediante el orquestador; corregir bloqueos antes de render.
-3. Inspeccionar diagnósticos previos, fotogramas y audio; comprobar manualmente el video completo.
+3. Inspeccionar diagnósticos previos, fotogramas y audio; comprobar manualmente el video completo. Revisar cada rótulo y texto incrustado (sin metatextos innecesarios, conservar avisos exigibles), conectores desde origen anatómico, trazado y flechas de ruta, ampliaciones, focos, transiciones, cadencia y acabado de elementos a escala móvil. Comprobar orientación, anclas y proporciones; no asumir calidad por antialias o métricas.
 4. Revisar los 17 criterios originales en su ámbito, con evidencia específica; completar `qa.json` y `revision_evidencias.json`. No promover si existen pendientes.
 5. Ejecutar el orquestador y verificar con `--verify-delivery` el máster exacto.
 6. Si se solicita compresión, ejecutar `--compress` sin peso obligatorio. Revisar copia real escena por escena, repetir verificación sobre el archivo concreto.
