@@ -41,15 +41,15 @@ def demo(root):
     layers=[
       dict(id="main",tipo="imagen",archivo="originales/figure.png",recurso="R",rect=[180,210,720,720],entrada="fade",entrada_frames=18),
       dict(id="focus",tipo="foco",rect=[448,447,225,220],color="#52D7FF80",inicio=20,entrada="fade",entrada_frames=18),
-      dict(id="route",tipo="conector",puntos=[[474,762],[504,666],[576,588],[534,492],[594,378]],grosor=7,color="#65E1F7",color_contorno="#153044",marcador="flecha",inicio=24,entrada_frames=36),
+      dict(id="route",tipo="conector",puntos=[[474,762],[504,666],[576,588],[534,492],[594,378]],grosor=7,color="#65E1F7",color_contorno="#153044",marcador="flecha",inicio=24,entrada_frames=24,salida_frames=12),
       dict(id="label",tipo="texto",texto="Trayectoria",rect=[945,240,430,110],inicio=30,entrada="fade",entrada_frames=12,**common),
-      dict(id="callout",tipo="conector",puntos=[[594,378],[790,295],[944,295]],grosor=6,color="#65E1F7",ancla_extremo="inicio",inicio=61,entrada_frames=18),
-      dict(id="zoom",tipo="lupa",archivo="originales/figure.png",recurso="R",crop=[190,180,240,240],rect=[1140,415,470,470],origen=[570,560],zoom_inicio=.35,entrada="scale",entrada_frames=24,inicio=80),
-      dict(id="detail",tipo="texto",texto="Ampliación",rect=[1140,890,470,92],inicio=101,entrada="fade",entrada_frames=12,**common)
+      dict(id="callout",tipo="conector",puntos=[[594,378],[790,295],[1000,295]],grosor=6,color="#65E1F7",ancla_extremo="inicio",inicio=73,entrada_frames=18),
+      dict(id="zoom",tipo="lupa",archivo="originales/figure.png",recurso="R",crop=[190,180,240,240],rect=[1140,415,470,470],origen=[570,560],zoom_inicio=.35,entrada="scale",entrada_frames=24,inicio=91),
+      dict(id="detail",tipo="texto",texto="Ampliación",rect=[1140,890,470,92],inicio=115,entrada="fade",entrada_frames=12,**common)
     ]
     # Trace and callout intentionally share a geometric anchor but are never simultaneous.
     # Preserve the route for the first part, then transition to the callout.
-    layers[2]["fin"]=61
+    layers[2]["fin"]=73
     a.dump(orig/"layout.json",dict(capas=layers))
     rc=o.run(root)
     state=a.load(root/o.STATE)
