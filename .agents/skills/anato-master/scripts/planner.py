@@ -157,7 +157,7 @@ def plan(root,spec,n):
                 p=route(port,end,others+[r],lines)
                 if p is None or any(hit(edge,port,b,8) for b in others) or any(s.seg_cross(edge,port,u,v) for line in lines for u,v in segments(line)): continue
                 l['rect']=r
-                c=dict(id=rid,tipo='conector',puntos=[list(v) for v in [edge]+p],grosor=6,color=color,color_contorno=outline,inicio=start,fin=stop,entrada_frames=min(a.frames_at(fps,12),stop-start))
+                c=dict(id=rid,tipo='conector',puntos=[list(v) for v in reversed([edge]+p)],ancla_extremo='inicio',marcador='punto',grosor=6,color=color,color_contorno=outline,inicio=start,fin=stop,entrada_frames=min(a.frames_at(fps,12),stop-start))
                 if s.inspect_layout({'capas':layers+[c,l]},n)[0]: continue
                 layers.extend([c,l]); ids.update({i:l,rid:c}); placed=True; break
             if placed: break
