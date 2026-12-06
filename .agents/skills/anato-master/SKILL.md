@@ -4,6 +4,9 @@ description: Produce, edita, audita y exporta videos educativos de anatomía y b
 ---
 # Anato Master · recuperación independiente (candidata 0.10.2)
 
+## Integración visual de recursos y lupas (Studio 0.8.3)
+Comprobar el llenado útil de la lupa sin deformar el recurso ni cortar estructuras relevantes. El planificador/compositor advierte cuando el ajuste por proporciones deja más de un 10 % de un eje sin ocupar; revisar el recorte y mantener proporciones. No forzar recorte cuadrado a toda imagen ni borrar información anatómica. Integrar fondos de recursos mediante una copia derivada revisada cuando proceda, conservando original, procedencia y atribución. No ocultar créditos exigibles ni sacrificar su legibilidad. El piloto cardíaco R01 mostró bandas laterales, borde rectangular y resalte sutil; R02 ajusta recorte, integración, iluminación y crédito. Verificar la revisión renderizada antes de aprobar.
+
 ## Continuidad de efectos transitorios (Studio 0.8.2)
 Los conectores de recorrido y focos transitorios pueden declarar `salida_frames` para desvanecimiento gradual, sin invadir su entrada. Escalar la duración a los FPS del proyecto; no usarlo para quitar prematuramente rótulos ni sus conectores persistentes. Revisar la unión visual entre el extremo del conector y el texto real, no solo el borde de su caja. Evitar separación excesiva, salto de efectos y ampliaciones sin contexto. La caché distingue estados de salida y el muestreo de núcleos evita medir una capa durante su salida intencional. La muestra técnica de seis segundos reveló separación de conector y desaparición abrupta; se ajustó la escena. No se ha certificado anatomía ni aprobado el proyecto.
 
