@@ -42,6 +42,18 @@ class QualityGateTests(unittest.TestCase):
         self.assertEqual(r["hallazgos"][0]["capa"], "L")
         self.assertEqual(self.layers[0]["texto"], "Flexión • extensión")
 
+    def test_editorial_text_blocks_render(self):
+        self.layers[0]["texto"]="Reconstrucción con IA"
+        r=self.evaluate()
+        self.assertEqual(r["estado"],"BLOQUEADO")
+        self.assertEqual(r["hallazgos"][0]["codigo"],"AM-TEXT-03")
+
+    def test_justified_notice_requires_review(self):
+        self.layers[0].update(texto="Caso clínico hipotético",justificacion_aviso="Evitar atribuirlo a paciente real")
+        r=self.evaluate()
+        self.assertEqual(r["bloqueantes"],0)
+        self.assertEqual(r["revision_manual"],1)
+
     def test_empty_tile_blocked(self):
         self.assertEqual(self.evaluate(alpha=0)["hallazgos"][0]["codigo"], "CAPA_INVISIBLE")
 
