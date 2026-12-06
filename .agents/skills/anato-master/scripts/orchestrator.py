@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.5'
+VERSION='0.6.6'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -127,8 +127,12 @@ def delivery_record(w,compress):
     ar=a.load(audio_report); audio_hash=a.sha(audio_report)
     if ar.get('candidate_sha256')!=master or w.data.get('etapas',{}).get('audio_quality',{}).get('outputs')!={'output/audio_quality.json':audio_hash}:
         raise ValueError('inspección acústica ausente u obsoleta')
+    import evidence_review
+    review_report=a.path(root,evidence_review.REPORT)
+    if a.load(review_report)!=evidence_review.verify(root):
+        raise ValueError('informe de revisión de evidencias obsoleto')
     result={'master':{'archivo':candidate,'sha256':master,'estado':'LISTO_PARA_REVISION_USUARIO'},
-            'auditoria_sha256':a.sha(audit),'frame_quality_sha256':frame_hash,'audio_quality_sha256':audio_hash}
+            'auditoria_sha256':a.sha(audit),'frame_quality_sha256':frame_hash,'audio_quality_sha256':audio_hash,'evidence_review_sha256':a.sha(review_report)}
     if compress:
         rel='output/entrega_comprimida.mp4'; h=a.sha(a.path(root,rel))
         report_path=a.path(root,'output/compresion.json'); cr=a.load(report_path)
@@ -164,7 +168,7 @@ def archive(root):
     dest=root/'revisiones'; dest.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest) as temp:
         stage=Path(temp)/'snapshot'; stage.mkdir()
-        paths=['qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/orquestador.json','output/composiciones.json','output/frame_quality.json','output/audio_quality.json']
+        paths=['qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/orquestador.json','output/composiciones.json','output/frame_quality.json','output/audio_quality.json','revision_evidencias.json','output/evidence_review.json']
         paths += [str(p.relative_to(root)) for p in (root/'evidencias').rglob('*') if p.is_file()]
         for rel in paths:
             src=root/rel
@@ -173,7 +177,7 @@ def archive(root):
             if a.sha(src)!=a.sha(out): raise ValueError('falló verificación de archivo histórico')
         name=dest/('revision-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')); stage.rename(name)
     # Remove only current review artifacts after verified copy; old candidate must not masquerade as current.
-    for rel in ('qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/frame_quality.json','output/audio_quality.json'):
+    for rel in ('qa.json','output/candidato.mp4','output/mezcla.aac.m4a','output/render.json','output/auditoria.json','output/compresion.json','output/entrega_comprimida.mp4','output/frame_quality.json','output/audio_quality.json','revision_evidencias.json','output/evidence_review.json'):
         (root/rel).unlink(missing_ok=True)
     print(f'ARCHIVADO: {name.relative_to(root)}')
 
@@ -261,6 +265,9 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
     elif w.step('muestras',[candidate,'escenas.json'],'anato.py',['samples',root],sample_outputs): return 2
     if not q.exists():
         if w.step('evidencia',inputs|{candidate},'anato.py',['evidence',root],lambda:['qa.json']): return 2
+    import evidence_review
+    if not (root/evidence_review.REVIEW).exists():
+        if w.step('preparar_revision',inputs|{candidate,'qa.json',*evidence_review.DIAGNOSTICS},'evidence_review.py',[root,'prepare'],lambda:[evidence_review.REVIEW]): return 2
     qa=a.load(q)
     if qa.get('candidate_sha256')!=rr['candidate_sha256'] or qa.get('input_sha256')!=rr['input_sha256']: return w.block('auditoria','QA de otra revisión; no se sobrescribe')
     evidence={rel for x in qa.get('checks',[]) for rel in x.get('evidencia',[])}
@@ -269,6 +276,11 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
     if prior and prior['qa']==snapshot['qa'] and prior['evidencias']!=snapshot['evidencias']: return w.block('revision_evidencias','Evidencias alteradas tras auditoría; reinspeccionar y actualizar QA explícitamente')
     if w.step('auditoria',inputs|{candidate,'qa.json','output/render.json','output/mezcla.aac.m4a','output/frame_quality.json','output/audio_quality.json'}|evidence,'anato.py',['audit',root],lambda:['output/auditoria.json']): return 2
     if a.load(root/'output/auditoria.json')['estado']!='LISTO_PARA_REVISION_USUARIO': return w.block('auditoria','auditoría no conforme')
+    try:
+        reviewed=evidence_review.verify(root)
+        a.dump(root/evidence_review.REPORT,reviewed)
+    except (ValueError,KeyError,TypeError,OSError) as e:
+        return w.block('revision_evidencias',str(e))
     w.data['auditoria_evidencias']=snapshot
     if compress and w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root,'--mb',mb],lambda:['output/entrega_comprimida.mp4','output/compresion.json','output/ssim.log']): return 2
     w.data['entrega']=delivery_record(w,compress)
