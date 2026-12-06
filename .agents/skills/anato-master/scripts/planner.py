@@ -106,6 +106,7 @@ def size_text(root,t,width=440):
 
 
 def plan(root,spec,n):
+    fps=a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS
     layers=copy.deepcopy(spec['capas']); labels=copy.deepcopy(spec.get('rotulos',[])); findings=[]
     if not layers: raise ValueError('faltan capas anatómicas')
     auto=[l for l in layers if l.pop('auto_rect',False)]
@@ -119,7 +120,7 @@ def plan(root,spec,n):
                 raise ValueError('auto_rect invade otra capa fija: '+l['id'])
     for l in layers:
         if l['tipo'] in ('imagen','lupa') and not l.get('persistente',False) and 'entrada_frames' not in l:
-            i,j,_=s.interval(l,n); l.setdefault('entrada','scale' if 'origen' in l else ('slide' if l.get('intencion')=='comparar' else 'fade')); l['entrada_frames']=min(12,j-i)
+            i,j,_=s.interval(l,n); l.setdefault('entrada','scale' if 'origen' in l else ('slide' if l.get('intencion')=='comparar' else 'fade')); l['entrada_frames']=min(a.frames_at(fps,12),j-i)
         if l.get('persistente') and l['tipo'] in ('imagen','lupa') and 'entrada_frames' not in l: l.update(entrada='none',entrada_frames=0)
     errs,warnings=s.inspect_layout({'capas':layers},n)
     if errs: raise ValueError('; '.join(errs))
@@ -137,7 +138,7 @@ def plan(root,spec,n):
         txt,z,w,h=size_text(root,t)
         color=t.get('color','#FFFFFF'); outline=max(('#101318','#FFFFFF'),key=lambda c:contrast(color,c))
         if contrast(color,outline)<4.5: raise ValueError('contraste insuficiente: '+i)
-        l=dict(id=i,tipo='texto',texto=txt,fuente=t['fuente'],tamano=z,color=color,color_contorno=outline,contorno=3,inicio=start,fin=stop,entrada='fade',entrada_frames=min(8,stop-start))
+        l=dict(id=i,tipo='texto',texto=txt,fuente=t['fuente'],tamano=z,color=color,color_contorno=outline,contorno=3,inicio=start,fin=stop,entrada='fade',entrada_frames=min(a.frames_at(fps,8),stop-start))
         obstacles=[o['rect'] for o in layers if 'rect' in o and o['tipo'] in ('imagen','lupa','texto','tarjeta') and active(o,l,n)]
         others=[o['rect'] for o in layers if 'rect' in o and o['tipo'] in ('imagen','lupa','texto','tarjeta') and o is not target and active(o,l,n)]
         lines=[o['puntos'] for o in layers if o['tipo']=='conector' and active(o,l,n)]
@@ -156,7 +157,7 @@ def plan(root,spec,n):
                 p=route(port,end,others+[r],lines)
                 if p is None or any(hit(edge,port,b,8) for b in others) or any(s.seg_cross(edge,port,u,v) for line in lines for u,v in segments(line)): continue
                 l['rect']=r
-                c=dict(id=rid,tipo='conector',puntos=[list(v) for v in [edge]+p],grosor=6,color=color,color_contorno=outline,inicio=start,fin=stop,entrada_frames=min(12,stop-start))
+                c=dict(id=rid,tipo='conector',puntos=[list(v) for v in [edge]+p],grosor=6,color=color,color_contorno=outline,inicio=start,fin=stop,entrada_frames=min(a.frames_at(fps,12),stop-start))
                 if s.inspect_layout({'capas':layers+[c,l]},n)[0]: continue
                 layers.extend([c,l]); ids.update({i:l,rid:c}); placed=True; break
             if placed: break
@@ -179,7 +180,7 @@ def run_plan(root,apply=False):
         seen.add(i); scene=byid[i]; rel='originales/planificados/'+i+'.json'
         try:
             if apply and scene.get('composicion') not in (None,'',rel): raise ValueError('composición manual existente; no sobrescribir')
-            layout,w=plan(root,spec,scene['fin']-scene['inicio']); layout['plan_origen']={'hash':a.digest(spec),'motor':a.sha(Path(__file__)),'fuentes':{p:a.sha(a.path(root,p)) for p in sorted({t['evidencia_ancla'] for t in spec.get('rotulos',[])} | {l[k] for l in layout['capas'] for k in ('archivo','fuente') if k in l})}}; outputs.append((scene,rel,layout)); report.append({'escena':i,'estado':'PROPUESTA','advertencias':w})
+            layout,w=plan(root,spec,scene['fin']-scene['inicio']); layout['plan_origen']={'hash':a.digest(spec),'fps':a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS,'motor':a.sha(Path(__file__)),'fuentes':{p:a.sha(a.path(root,p)) for p in sorted({t['evidencia_ancla'] for t in spec.get('rotulos',[])} | {l[k] for l in layout['capas'] for k in ('archivo','fuente') if k in l})}}; outputs.append((scene,rel,layout)); report.append({'escena':i,'estado':'PROPUESTA','advertencias':w})
         except (ValueError,KeyError,TypeError,OSError) as e: report.append({'escena':i,'estado':'BLOQUEADO','motivo':str(e)})
     if not specs: raise ValueError('planes vacíos')
     a.dump(root/'output/planificacion.json',report)
@@ -196,7 +197,7 @@ def verify(root,scene,layout):
     if not scene['composicion'].startswith('originales/planificados/'): return
     plans=[x for x in a.load(root/'planes.json') if x['escena']==scene['id']]
     origin=layout.get('plan_origen',{})
-    if len(plans)!=1 or origin.get('hash')!=a.digest(plans[0]) or origin.get('motor')!=a.sha(Path(__file__)) or any(a.sha(a.path(root,p))!=h for p,h in origin.get('fuentes',{}).items()):
+    if len(plans)!=1 or origin.get('hash')!=a.digest(plans[0]) or origin.get('fps',a.FPS)!=(a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS) or origin.get('motor')!=a.sha(Path(__file__)) or any(a.sha(a.path(root,p))!=h for p,h in origin.get('fuentes',{}).items()):
         raise ValueError('plan obsoleto: ejecutar planner.py --apply')
 
 
