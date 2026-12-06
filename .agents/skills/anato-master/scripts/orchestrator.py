@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.9'
+VERSION='0.6.10'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -162,10 +162,15 @@ def verify_delivery(root,filename):
     if snapshot!=w.data.get('auditoria_evidencias') or None in snapshot['evidencias'].values():
         raise ValueError('QA o evidencias modificadas')
     record=w.data.get('entrega')
-    if not isinstance(record,dict) or record!=delivery_record(w,'comprimida' in record):
-        raise ValueError('registro de entrega ausente u obsoleto')
+    if not isinstance(record,dict):
+        raise ValueError('registro de entrega ausente')
+    # Validate the master independently: damage to an optional copy cannot invalidate it.
+    if {k:v for k,v in record.items() if k!='comprimida'}!=delivery_record(w,False):
+        raise ValueError('registro de máster obsoleto')
     h=a.sha(Path(filename))
     if h==record['master']['sha256']: return record['master']
+    if 'comprimida' not in record or record!=delivery_record(w,True):
+        raise ValueError('registro de copia ausente u obsoleto')
     copy=record.get('comprimida',{})
     if h==copy.get('sha256') and copy.get('estado')=='LISTO_PARA_REVISION_USUARIO':
         return copy
@@ -291,17 +296,28 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
     except (ValueError,KeyError,TypeError,OSError) as e:
         return w.block('revision_evidencias',str(e))
     w.data['auditoria_evidencias']=snapshot
+    def master_only(reason):
+        # Keep the failure diagnostic, but retain an independently verifiable master.
+        w.data['entrega']=delivery_record(w,False)
+        w.save('revision_usuario','LISTO_PARA_REVISION_USUARIO',candidate_sha256=rr['candidate_sha256'],
+               compresion_estado='NO_DISPONIBLE',compresion_motivo=reason,
+               nota='Máster conforme en registros; solicitud de copia no completada. No autoriza una copia.')
+        return 2
     if compress:
         import delivery_quality as dq
         if (root/dq.REVIEW).exists():
             cr=a.load(root/'output/compresion.json')
             if cr.get('objetivo_mb')!=mb or cr.get('master_sha256')!=rr['candidate_sha256'] or cr.get('entrega_sha256')!=a.sha(a.path(root,dq.COPY)):
-                return w.block('revision_compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
-        if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root]+(['--mb',mb] if mb is not None else []),lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return 2
-        if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return 2
+                w.block('revision_compresion','conservar revisión existente antes de recomprimir; crear revisión separada')
+                return master_only('cambio de presupuesto rechazado; copia previa conservada')
+        if w.step('compresion',[candidate,'proyecto.json'],'studio.py',['compress',root]+(['--mb',mb] if mb is not None else []),lambda:[dq.COPY,'output/compresion.json','output/ssim.log']): return master_only('compresión fallida; consultar registro de etapa')
+        if w.step('delivery_quality',inputs|{candidate,dq.COPY,'output/compresion.json'},'delivery_quality.py',[root,'evaluate'],lambda:[dq.REPORT]): return master_only('diagnóstico de copia fallido')
         if not (root/dq.REVIEW).exists():
-            if w.step('preparar_compresion',[dq.REPORT],'delivery_quality.py',[root,'prepare'],lambda:[dq.REVIEW]): return 2
-    w.data['entrega']=delivery_record(w,compress)
+            if w.step('preparar_compresion',[dq.REPORT],'delivery_quality.py',[root,'prepare'],lambda:[dq.REVIEW]): return master_only('preparación de revisión de copia fallida')
+    try: w.data['entrega']=delivery_record(w,compress)
+    except (ValueError,KeyError,TypeError,OSError) as exc:
+        if not compress: raise
+        return master_only('registro de copia no verificable: '+str(exc))
     w.save('revision_usuario','LISTO_PARA_REVISION_USUARIO',candidate_sha256=rr['candidate_sha256'],nota='Master y copia tienen autorizaciones independientes. No cierra ni aprueba automáticamente.'); return 0
 
 
