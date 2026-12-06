@@ -10,6 +10,16 @@ permissions:
   contents: read
 jobs:
   pilot:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - formato: '16:9'
+            nombre: horizontal
+          - formato: '9:16'
+            nombre: vertical
+          - formato: '9:20'
+            nombre: vertical-largo
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -20,10 +30,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: python -m pip install pillow numpy opencv-python-headless
       - name: Render visual pilot with original licensed image
-        run: python .agents/skills/anato-master/tests/demo_anatomical_heart.py "$RUNNER_TEMP/heart-pilot"
+        run: python .agents/skills/anato-master/tests/demo_anatomical_heart.py "$RUNNER_TEMP/heart-pilot" --formato "${{ matrix.formato }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: anatomical-heart-pilot
+          name: anatomical-heart-pilot-${{ matrix.nombre }}
           path: |
             ${{ runner.temp }}/heart-pilot/output/candidato.mp4
             ${{ runner.temp }}/heart-pilot/output/piloto_resultado.json
