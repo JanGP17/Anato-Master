@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.8.2'
+VERSION='0.8.3'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v):
@@ -48,6 +48,9 @@ def inspect_layout(layout,n):
         if t=='lupa':
             crop=l.get('crop');
             if not isinstance(crop,list) or len(crop)!=4 or any(type(x)!=int for x in crop) or min(crop[:2])<0 or min(crop[2:])<=0: raise ValueError('crop inválido')
+            # Contain preserves aspect ratio; a mismatch leaves empty bands inside the lens.
+            fit=min(r[2]/crop[2],r[3]/crop[3]); coverage=min(crop[2]*fit/r[2],crop[3]*fit/r[3])
+            if coverage<.9: findings.append(f'{i}: recorte ocupa solo {coverage:.0%} del eje menor de la lupa; revisar bandas vacías o ajustar crop sin deformar anatomía')
         if t in ('texto','tarjeta'):
             if not a.nonempty(l.get('texto')) or not a.nonempty(l.get('fuente')): raise ValueError('texto/fuente ausente')
             boxes.append((i,s,e,r))
