@@ -147,6 +147,8 @@ def evaluate(root):
         layout = a.load(a.path(root, scene["composicion"]))
         rows.extend(inspect_scene(scene, layout, cues, background))
         rows.extend(art.inspect(profile,scene,layout,canvas,a.project_fps(project)))
+        if layout.get("camara",{}).get("profundidad"):
+            rows.append(dict(codigo="PROFUNDIDAD_VISUAL",estado="REVISION_MANUAL",escena=scene["id"],capa=None,detalle="Comprobar separación de planos, contraste real y que los elementos ambientales no contengan información anatómica ni anclajes."))
         sizes,flags=screen_review(scene,layout,canvas); screen_rows.extend(sizes); rows.extend(flags)
     return dict(version=VERSION, estado="REVISION_MANUAL" if rows else "SIN_HALLAZGOS_HEURISTICOS",
                 revision_manual=len(rows), hallazgos=rows,canvas=list(canvas),pantallas=[screen_fit(canvas,v) for v in VIEWPORTS],rotulos_pantalla=screen_rows,
