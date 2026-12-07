@@ -5,7 +5,7 @@ from pathlib import Path
 import anato as a
 import didactic_direction as dd
 
-VERSION='0.6.0'
+VERSION='0.7.0'
 WORD=re.compile(r'[^\W_]+(?:[-’\'][^\W_]+)*',re.UNICODE)
 
 
@@ -126,7 +126,7 @@ def prepare(root,wordfile=None,termfile=None,seconds=12):
                 if r.get('cliente')==p['cliente'] and r.get('derechos')=='AUTORIZADO' and t['id'] in r.get('terminos',[]):
                     a.path(root,r['archivo']); candidates.add(r['id'])
         scenes.append(dict(id=sid,inicio=start,fin=end,clip=f'clips/{sid}.mp4',recursos=[],dependencias=[]))
-        briefs.append(dict(escena=sid,texto_narrado=fragment,inicio=start,fin=end,intencion_propuesta=kind,recursos_necesarios=types,terminos=terms,terminos_por_revisar=lexical_candidates(fragment),candidatos_banco=sorted(candidates),estado='REQUIERE_REVISION',composicion_propuesta='orientacion > detalle > mecanismo/correlato si aporta',animacion_propuesta={'movimiento':'trayectoria/arco','clinica':'secuencia progresiva','comparacion':'reencuadre comparativo'}.get(kind,'entrada suave y enfoque')))
+        briefs.append(dict(escena=sid,texto_narrado=fragment,inicio=start,fin=end,intencion_propuesta=kind,recursos_necesarios=types,terminos=terms,terminos_por_revisar=lexical_candidates(fragment),candidatos_banco=sorted(candidates),estado='REQUIERE_REVISION',composicion_propuesta='orientacion > detalle > mecanismo/correlato si aporta',animacion_propuesta='Diseñar desde el significado del fragmento; decidir si animar o mantener composición estática, sin limitar técnicas'))
         if end-start>seconds*fps*1.35: issues.append({'escena':sid,'motivo':'bloque largo sin corte seguro; revisar segmentación'})
         if not terms: issues.append({'escena':sid,'motivo':'sin términos del catálogo; identificar manualmente; no implica ausencia de anatomía'})
     method='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO'
