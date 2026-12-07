@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Dirección didáctica 0.1, preproducción 0.5, Studio 0.9.1 y orquestador 0.6.12: oportunidades por fragmento, prioridad y proceso con cautela por negación; reporte vinculado a etapa de preproducción. Apoyos declarados con propósito, fuente y objetivo principal; detección de fragmentos no presentes en guion, advertencias de oclusión y concurrencia. Marcador de pulso localizado con salida suave; cinco pruebas nuevas y regresión de integración de informe. Muestra sintética actualizada, CI pendiente. No certifica mecanismos ni automatiza animaciones anatómicas complejas.
+- CI anterior: 138 pruebas superadas (47713019065).
+
 - Validación de 137 pruebas y pilotos nativos 16:9, 9:16, 9:20 (47712520832 y 47712520835). Los tres MP4 de 10 s verificaron hashes y decodificación. Sin bloqueos de Quality Gate ni hallazgos de Frame Quality; advertencia de crédito pequeño en 16:9 y 9:20. QA y narración pendientes.
 - Visual Quality 0.2: proyecciones nominales por rótulo para 14 viewports, incluidos formatos alargados y plegables simulados; una regresión adicional. Piloto actualizado: crédito horizontal mayor, crédito 9:20 mayor y lupa ampliada para aprovechar altura. CI y render de estos cambios pendientes.
 
