@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.4'
+VERSION='0.9.5'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -47,6 +47,10 @@ def inspect_layout(layout,n,canvas=(W,H)):
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'],canvas)
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
+        if 'deformacion' in l:
+            import didactic_deform as df
+            if t!='imagen' or l.get('rol')!='apoyo_didactico' or 'movimiento' in l or 'articulacion' in l or l.get('entrada','fade') not in ('fade','none'): raise ValueError('deformación solo en imagen secundaria sin movimiento rígido')
+            df.validate(l['deformacion'],r[2:4],e-s)
         if 'estado_opacidad' in l:
             import didactic_effects as de
             if t not in ('imagen','foco') or l.get('rol')!='apoyo_didactico': raise ValueError('estado solo en imagen/foco de apoyo')
@@ -133,7 +137,7 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':a.sha(Path(__file__)),'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -271,6 +275,9 @@ def frame(bg,layers,n,f,copy_background=True):
         x,y,w,h=rect(l['rect'],im.size); mode=l.get('entrada','fade'); part=tile
         if 'movimiento' in l:
             part=dm.render_matrix(tile,transforms[l['id']])
+        if 'deformacion' in l:
+            import didactic_deform as df
+            part=df.render(tile,l['deformacion'],f-s)
         if mode=='scale' and k<1:
             initial=l.get('zoom_inicio',.35 if 'origen' in l else .82); z=initial+(1-initial)*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
@@ -304,7 +311,8 @@ class FrameReuse:
                   e-f if l.get('salida_frames',0) and e-f<=l['salida_frames'] else 0,
                   min(f-s,l['movimiento']['claves'][-1]['frame']) if 'movimiento' in l else 0,
                   f-s if l.get('marcador')=='flujo' else 0,
-                  min(f-s,l['estado_opacidad'][-1]['frame']) if 'estado_opacidad' in l else 0)
+                  min(f-s,l['estado_opacidad'][-1]['frame']) if 'estado_opacidad' in l else 0,
+                  min(f-s,l['deformacion']['claves'][-1]['frame']) if 'deformacion' in l else 0)
                   for (l,_),(s,e,d) in zip(self.layers,self.intervals))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
