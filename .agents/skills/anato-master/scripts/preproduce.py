@@ -3,8 +3,9 @@
 import argparse, math, re, sys, unicodedata
 from pathlib import Path
 import anato as a
+import didactic_direction as dd
 
-VERSION='0.4.0'
+VERSION='0.5.0'
 WORD=re.compile(r'[^\W_]+(?:[-’\'][^\W_]+)*',re.UNICODE)
 
 
@@ -128,14 +129,18 @@ def prepare(root,wordfile=None,termfile=None,seconds=12):
         briefs.append(dict(escena=sid,texto_narrado=fragment,inicio=start,fin=end,intencion_propuesta=kind,recursos_necesarios=types,terminos=terms,terminos_por_revisar=lexical_candidates(fragment),candidatos_banco=sorted(candidates),estado='REQUIERE_REVISION',composicion_propuesta='orientacion > detalle > mecanismo/correlato si aporta',animacion_propuesta={'movimiento':'trayectoria/arco','clinica':'secuencia progresiva','comparacion':'reencuadre comparativo'}.get(kind,'entrada suave y enfoque')))
         if end-start>seconds*fps*1.35: issues.append({'escena':sid,'motivo':'bloque largo sin corte seguro; revisar segmentación'})
         if not terms: issues.append({'escena':sid,'motivo':'sin términos del catálogo; identificar manualmente; no implica ausencia de anatomía'})
+    method='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO'
+    for brief,(i,j,start,end,fragment) in zip(briefs,gs):
+        brief['animaciones_didacticas']=dd.opportunities(fragment,i,bounds,start,end,fps,method)
     paths=[p['guion'],p['narracion'],'recursos.json']+[x for x in (wordfile,termfile) if x]
-    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
+    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,direccion_didactica=dd.summarize(briefs),incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
 
 
 def run(root,wordfile=None,termfile=None,seconds=12,apply=False):
     if apply and any(a.load(root/x) for x in ('escenas.json','cues.json')): raise ValueError('proyecto con edición existente: no sobrescribir timeline/cues')
     report=prepare(root,wordfile,termfile,seconds)
     a.dump(root/'output/preproduccion.json',report)
+    a.dump(root/'output/direccion_didactica.json',report['direccion_didactica'])
     a.dump(root/'output/escenas.propuestas.json',report['escenas']); a.dump(root/'output/cues.propuestos.json',report['cues'])
     if apply:
         p=a.load(root/'proyecto.json'); p['total_frames']=report['total_frames']; a.dump(root/'proyecto.json',p)
