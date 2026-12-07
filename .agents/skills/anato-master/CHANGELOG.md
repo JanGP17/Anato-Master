@@ -1,6 +1,8 @@
 # Cambios
 
 ## 0.10.2 — candidata operativa asistida (7 de diciembre de 2026)
+- Bloque 3: Clinical Staging 0.1 y Clinical Motion 0.2. Encuadre de envolvente de acción completa, contactos entre trayectorias y semiespacios con esfera proxy; integración en contrato de movimiento clínico. Nuevo piloto de alcance y elevación de taza con mallas continuas estilizadas, claves de forma, rasgos faciales simples, taza y encuadre proyectado en Blender. Seis pruebas y render pendientes; no certificar actuación ni contacto real. Base 250 pruebas superadas (47762069584). Piloto vectorial verificado: 215 frames, 8,958 s, FHD/24, SHA 3f340006d31807b2e96d648ee8c623645fcfd3de46c13bbbca8c3633bec6346b, dos momentos con cambio medible, diagnóstico no aprobado (47762019212).
+
 - Bloque 2: Vector Motion 0.1, Studio 0.9.9, Quality Gate 0.10, Frame Quality 0.4. Curvas cúbicas originales con interpolación de geometría/color/opacidad, antialias y margen, preview inventariado exacto, composición nativa, caché y muestreo de claves. Seis pruebas nuevas y piloto narrado de válvulas venosas pendientes. Base de 244 pruebas confirmada (47761222715). No es un generador semántico autónomo ni certifica anatomía.
 
 - Bloque 1: Animation Needs 0.2, preproducción 0.9 y orquestador 0.6.18. Contexto entre escenas, referencias y contraste/condición, índices globales de palabras, contraste independiente de prioridades y decisiones abierto-v2, informe previo a composición. Seis pruebas nuevas y regresión integral ampliada pendientes; base 238 pruebas superadas (47756517480). No constituye comprensión semántica autónoma.
