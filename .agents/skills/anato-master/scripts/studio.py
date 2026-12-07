@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.2'
+VERSION='0.9.3'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -76,6 +76,8 @@ def inspect_layout(layout,n,canvas=(W,H)):
         if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
         if t in ('imagen','lupa') and not l.get('persistente',False) and (not d or l.get('entrada')=='none'): findings.append(f'{i}: entrada nueva sin animación')
     errors=[]
+    import didactic_motion as dm
+    dm.validate_chain(layout['capas'],n,interval)
     byid={l['id']:l for l in layout['capas']}
     supports=[l for l in layout['capas'] if l.get('rol')=='apoyo_didactico']
     for l in supports:
@@ -245,6 +247,8 @@ def draw_connector(im,l,k,opacity=1):
 
 def frame(bg,layers,n,f,copy_background=True):
     im=bg.copy() if copy_background else bg
+    import didactic_motion as dm
+    transforms=dm.scene_matrices([l for l,_ in layers],n,f,interval) if any('movimiento' in l for l,_ in layers) else {}
     for l,tile in layers:
         s,e,d=interval(l,n)
         if not s<=f<e: continue
@@ -253,8 +257,7 @@ def frame(bg,layers,n,f,copy_background=True):
         if l['tipo']=='conector': draw_connector(im,l,k,opacity); continue
         x,y,w,h=rect(l['rect'],im.size); mode=l.get('entrada','fade'); part=tile
         if 'movimiento' in l:
-            import didactic_motion as dm
-            part=dm.render(tile,l['movimiento'],f-s)
+            part=dm.render_matrix(tile,transforms[l['id']])
         if mode=='scale' and k<1:
             initial=l.get('zoom_inicio',.35 if 'origen' in l else .82); z=initial+(1-initial)*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
@@ -308,10 +311,8 @@ def compose(root):
         if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True,fps,canvas); hit=True
         if not hit:
             layers=[(x,prep(root,x)) for x in l['capas']]
-            for layer,tile in layers:
-                if 'movimiento' in layer:
-                    import didactic_motion as dm
-                    start,end,_=interval(layer,n); dm.check_bounds(tile,layer['movimiento'],end-start)
+            import didactic_motion as dm
+            dm.check_scene_bounds(layers,n,interval)
             bp=a.path(root,p['fondo']); bgproc=None
             if bp.suffix.lower() in ('.png','.jpg','.jpeg','.webp'):
                 bg=Image.open(bp).convert('RGBA');
