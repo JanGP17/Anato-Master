@@ -1,5 +1,5 @@
 """Production traceability for essential interventions, not a semantic generator."""
-import argparse,sys
+import argparse,sys,subprocess
 from pathlib import Path
 import anato as a
 import animation_design as ad
@@ -79,7 +79,7 @@ def evaluate(root):
                 a.video_ok(a.path(root,b["clip"]),n,True,a.project_fps(p),a.project_canvas(p))
                 row["archivos"]={rel:a.sha(a.path(root,rel)) for rel in (b["clip"],b["procedencia"])}
             row["estado"]="REALIZACION_LOCALIZADA_REVISION_MANUAL"
-        except (ValueError,KeyError,TypeError,OSError) as ex:row["motivo"]=str(ex)
+        except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as ex:row["motivo"]=str(ex)
         rows.append(row)
     missing=sum(r["estado"]=="PENDIENTE_REALIZACION" for r in rows)
     return dict(version=VERSION,estricto=strict,estado="BLOQUEADO" if strict and missing else "REVISION_REQUERIDA",pendientes=missing,momentos=rows,
