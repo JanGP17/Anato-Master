@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Clinical Motion 0.1: cinemática inversa 3D general de dos segmentos, contactos fijos y límites angulares declarados, validación por fotograma y dependencia de escena opcional. Nuevo piloto Blender de incorporación desde silla con personaje proxy, escenario, luces y cámara propios; seis pruebas y render pendientes. No es simulación biomecánica ni actor realista.
+- Dirección abierta: 223 pruebas superadas (47753379647). Piloto vertical de codo: 276 frames, 11,5 s, 1080×1920/24, SHA y decodificación verificados; un bloqueo de escucha, tres avisos Quality Gate, cuatro Visual Quality y tres Audio Quality, cero Frame Quality. Movimiento complementario demasiado elemental y espacio desaprovechado; no aprobado.
+
 - Separar regresión sintética de demostraciones anatómicas variadas. Piloto cardíaco narrado verificado (47751546086), 339 frames/14,125 s FHD/24; dos bloqueos de escucha, tres avisos de silencio final, cero hallazgos de Frame Quality, problemas estéticos identificados en inspección manual. Segundo piloto de codo vertical con fuente Servier y apoyo de flexión/extensión, ejecución pendiente.
 
 - Piloto narrado cardíaco aislado: fuente licenciada, narración eSpeak NG, marcas de inicio reales del sintetizador, finales aproximados, dos cues de rótulos y apoyo de flujo conceptual. SyncAV y diagnósticos integrados, bloqueo de producción por cues ESTIMADA conservado. Render de diagnóstico separado, sin aprobación, SFX ni certificación anatómica. Ejecución pendiente.
