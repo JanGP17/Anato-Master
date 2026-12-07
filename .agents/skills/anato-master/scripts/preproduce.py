@@ -4,8 +4,9 @@ import argparse, math, re, sys, unicodedata
 from pathlib import Path
 import anato as a
 import didactic_direction as dd
+import animation_needs as needs
 
-VERSION='0.7.0'
+VERSION='0.8.0'
 WORD=re.compile(r'[^\W_]+(?:[-’\'][^\W_]+)*',re.UNICODE)
 
 
@@ -132,8 +133,9 @@ def prepare(root,wordfile=None,termfile=None,seconds=12):
     method='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO'
     for brief,(i,j,start,end,fragment) in zip(briefs,gs):
         brief['animaciones_didacticas']=dd.opportunities(fragment,i,bounds,start,end,fps,method)
+        brief['necesidades_animacion']=needs.scan(fragment,i,bounds,start,end,fps,method,brief['escena'])
     paths=[p['guion'],p['narracion'],'recursos.json']+[x for x in (wordfile,termfile) if x]
-    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,direccion_didactica=dd.summarize(briefs,fps),incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
+    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,direccion_didactica=dd.summarize(briefs,fps),necesidades_animacion=needs.report(briefs),incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
 
 
 def run(root,wordfile=None,termfile=None,seconds=12,apply=False):
@@ -141,6 +143,7 @@ def run(root,wordfile=None,termfile=None,seconds=12,apply=False):
     report=prepare(root,wordfile,termfile,seconds)
     a.dump(root/'output/preproduccion.json',report)
     a.dump(root/'output/direccion_didactica.json',report['direccion_didactica'])
+    a.dump(root/'output/necesidades_animacion.json',report['necesidades_animacion'])
     a.dump(root/'output/escenas.propuestas.json',report['escenas']); a.dump(root/'output/cues.propuestos.json',report['cues'])
     if apply:
         p=a.load(root/'proyecto.json'); p['total_frames']=report['total_frames']; a.dump(root/'proyecto.json',p)
