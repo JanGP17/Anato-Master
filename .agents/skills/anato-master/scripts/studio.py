@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.6'
+VERSION='0.9.7'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -121,6 +121,7 @@ def inspect_layout(layout,n,canvas=(W,H)):
     for j,(i,s,e,(x,y,w,h)) in enumerate(boxes):
         for k,u,v,(X,Y,V,Z) in boxes[j+1:]:
             if max(s,u)<min(e,v) and max(x,X)<min(x+w,X+V) and max(y,Y)<min(y+h,Y+Z): findings.append(f'solape de cajas de texto simultáneas: {i} / {k}')
+    if any(l.get('rol')=='ambiental' for l in layout['capas']) and not layout.get('camara',{}).get('profundidad'): raise ValueError('plano ambiental requiere cámara con profundidad')
     if 'camara' in layout:
         import scene_camera as sc
         sc.validate(layout['camara'],layout['capas'],n,canvas,interval)
@@ -260,7 +261,18 @@ def draw_connector(im,l,k,opacity=1):
             d.polygon(poly,fill=c,outline=outline,width=2*S)
     im.alpha_composite(alpha(tile.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS),opacity),(x0,y0))
 
-def frame(bg,layers,n,f,copy_background=True,camera=None):
+def frame(bg,layers,n,f,copy_background=True,camera=None,preserve_alpha=False):
+    import scene_camera as sc
+    if camera and "profundidad" in camera:
+        # Keep all instructional layers in a single transparent plane; no detached labels.
+        im=sc.render(bg,sc.plane_pose(camera,f,"fondo")).copy()
+        for plane in ("ambiental","contenido"):
+            subset=[(l,t) for l,t in layers if sc.layer_plane(l)==plane]
+            if not subset: continue
+            transparent=Image.new("RGBA",bg.size)
+            flat=frame(transparent,subset,n,f,copy_background=False,preserve_alpha=True)
+            im.alpha_composite(sc.render(flat,sc.plane_pose(camera,f,plane)))
+        return im if preserve_alpha else im.convert("RGB")
     im=bg.copy() if copy_background else bg
     import didactic_motion as dm
     import didactic_effects as de
@@ -287,7 +299,7 @@ def frame(bg,layers,n,f,copy_background=True,camera=None):
         part=alpha(part,(k if mode!='none' else 1)*opacity)
         im.alpha_composite(part,(x,y))
     import scene_camera as sc
-    return sc.render(im.convert('RGB'),sc.pose(camera,f))
+    return sc.render(im if preserve_alpha else im.convert('RGB'),sc.pose(camera,f))
 
 class FrameReuse:
     """One-frame cache; reuse only equal layer state and exact background bytes.
