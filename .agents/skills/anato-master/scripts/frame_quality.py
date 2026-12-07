@@ -216,10 +216,19 @@ def evaluate(root):
             if ratio is not None and ratio < 2:
                 flag("CONTRASTE_LOCAL","Contraste local bajo en muestra decodificada; revisar legibilidad",l["id"])
         samples.append(row)
+    animation_moments=[]
+    if project.get('protocolo_animacion')=='abierto-v2':
+        import animation_design as ad
+        import preproduce as pre
+        script=pre.clean(a.path(root,project['guion']).read_text(encoding='utf-8-sig'))
+        jobs=ad.verify_coverage(scenes,script,canvas)
+        animation_moments=ad.probe_moments(jobs,decoded_frames,candidate,canvas)
+        for item in animation_moments:
+            if item['estado']=='SIN_CAMBIO_MEDIBLE_REVISAR': findings.append(dict(codigo='ANIMACION_IMPRESCINDIBLE_NO_MEDIBLE',estado='REVISION_MANUAL',escena=item['escena'],frame=item['inicio'],capa=None,detalle='No se observa cambio suficiente en muestras; comprobar intervención o corregir.'))
     if a.sha(candidate) != initial:
         raise ValueError("máster cambió durante inspección")
     return dict(version=VERSION,fps=fps,canvas=list(canvas),candidate_sha256=initial,estado="REVISION_MANUAL" if findings else "SIN_HALLAZGOS_HEURISTICOS",
-                muestras=len(samples),hallazgos=findings,fotogramas=samples,
+                muestras=len(samples),hallazgos=findings,fotogramas=samples,momentos_imprescindibles=animation_moments,
                 limite="Muestreo acotado, no inspección exhaustiva. Color y contraste heurísticos; no certifica oclusión, anclas, resalte focal, continuidad, anatomía ni escucha. Los clips aplanados solo tienen métricas globales. QA integral obligatoria.")
 
 
