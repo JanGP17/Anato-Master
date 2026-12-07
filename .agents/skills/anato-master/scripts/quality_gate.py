@@ -9,14 +9,14 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 REPORT = "output/quality_gate.json"
 
 
 def evaluate(root):
     project, resources, scenes, cues = [a.load(root / f) for f in a.MANIFESTS]
     findings = []
-    support_reports=[]; continuity_reports=[]; layouts={}
+    support_reports=[]; continuity_reports=[]; reflow_reports=[]; layouts={}
     def add(code, status, detail, scene=None, layer=None):
         findings.append(dict(codigo=code, estado=status, escena=scene,
                              capa=layer, detalle=detail))
@@ -34,6 +34,9 @@ def evaluate(root):
         try:
             _, layout, n, _, _, warnings = studio.layout_data(root, s)
             layouts[sid]=layout
+            if "reserva_composicion" in layout:
+                import scene_reflow as sr
+                reflow_reports.append(dict(escena=sid,**sr.reservation(layout,a.project_canvas(project))))
             for warning in warnings:
                 # Existing heuristics are not objective failures in all identities.
                 add("GEOMETRIA_ADVERTENCIA", "REVISION_MANUAL", warning, sid)
@@ -110,7 +113,7 @@ def evaluate(root):
     blockers = sum(f["estado"] == "BLOQUEANTE" for f in findings)
     review = len(findings) - blockers
     return dict(version=VERSION, estado="BLOQUEADO" if blockers else "SIN_BLOQUEOS_AUTOMATICOS",
-                bloqueantes=blockers, revision_manual=review, hallazgos=findings,apoyos=support_reports,continuidad=continuity_reports,
+                bloqueantes=blockers, revision_manual=review, hallazgos=findings,apoyos=support_reports,continuidad=continuity_reports,redistribucion=reflow_reports,
                 limite="No certifica anatomía, anclas, contraste real, persistencia, movimiento, textos incrustados ni escucha. QA integral sigue siendo obligatoria.")
 
 
