@@ -77,7 +77,8 @@ def demo(root):
     ]
     for layer in layers:
         if layer["tipo"]=="texto": layer["jerarquia_visual"]="termino" if layer["id"]=="label" else "secundario"
-    a.dump(orig/"layout.json",dict(capas=layers))
+    camera=dict(motivo="Acercamiento suave al recurso principal y retorno para el apoyo",claves=[dict(frame=0,zoom=1,dx=0,dy=0),dict(frame=48,zoom=1.06,dx=14,dy=0),dict(frame=72,zoom=1.06,dx=14,dy=0),dict(frame=112,zoom=1,dx=0,dy=0)])
+    a.dump(orig/"layout.json",dict(capas=layers,camara=camera))
     rc=o.run(root)
     state=a.load(root/o.STATE)
     if rc!=2 or state["etapa"]!="auditoria": raise RuntimeError(str(state))
