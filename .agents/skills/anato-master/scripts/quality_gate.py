@@ -9,7 +9,7 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 REPORT = "output/quality_gate.json"
 
 
@@ -57,6 +57,13 @@ def evaluate(root):
                 # Render the individual tile to catch overflow and empty visual layers before encoding.
                 tile = studio.prep(root, layer)
                 prepared.append((layer,tile))
+                if "deformacion" in layer:
+                    import didactic_deform as df
+                    start,end,_=studio.interval(layer,n)
+                    df.validate(layer["deformacion"],tile.size,end-start)
+                    for key in layer["deformacion"]["claves"]:
+                        if df.render(tile,layer["deformacion"],key["frame"]).getchannel("A").getextrema()[1]==0:
+                            raise ValueError("estado de deformación invisible")
                 if t in ("imagen", "lupa", "texto", "tarjeta") and tile.getchannel("A").getextrema()[1] == 0:
                     add("CAPA_INVISIBLE", "BLOQUEANTE", "Capa completamente transparente", sid, lid)
                 if t in ("imagen", "lupa"):
