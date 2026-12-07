@@ -92,7 +92,7 @@ def evaluate(root):
                     x0,y0,w,h=studio.rect(l["rect"],canvas); x1=x0+w; y1=y0+h
                 if camera:
                     import scene_camera as sc
-                    x0,y0,x1,y1=sc.region((x0,y0,x1,y1),sc.pose(camera,local),canvas)
+                    x0,y0,x1,y1=sc.region((x0,y0,x1,y1),sc.plane_pose(camera,local,sc.layer_plane(l)),canvas)
                     x0,y0=max(0,x0),max(0,y0); x1,y1=min(canvas[0],x1),min(canvas[1],y1)
                 metric=difference(x[y0:y1,x0:x1],y[y0:y1,x0:x1])
                 row["regiones"].append(dict(capa=l["id"],**metric))
