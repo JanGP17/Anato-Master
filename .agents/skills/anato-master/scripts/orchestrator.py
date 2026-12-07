@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.15'
+VERSION='0.6.16'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -87,6 +87,7 @@ def rels(root,p,resources,scenes,*,clips=False):
         out.update(r[k] for k in ('archivo','mascara') if a.nonempty(r.get(k)))
     for s in scenes:
         out.update(s.get('dependencias',[]))
+        if a.nonempty(s.get('movimiento_clinico')): out.add(s['movimiento_clinico'])
         if clips and a.nonempty(s.get('clip')): out.add(s['clip'])
         if s.get('composicion'):
             rel=s['composicion']; out.add(rel)
