@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.4 y Didactic Effects 0.1: flujo finito de partículas sobre trayectoria definida, emisión y densidad limitadas, opacidad gradual por claves en apoyos, caché temporal, muestreo dinámico y región de compresión ampliada por grosor. Siete pruebas nuevas y muestra funcional; CI pendiente. No es simulación fisiológica cuantitativa ni deformación de tejidos.
+- CI de cadenas: 155 pruebas superadas (47741009559); muestra nativa (47740962074) de 6 s FHD/24, 144 frames, SHA-256 y decodificación verificados; cuatro advertencias de contraste del pulso, QA pendiente.
+
 - Studio 0.9.3, Didactic Motion 0.2 y Quality Gate 0.5: cadenas rígidas jerárquicas de apoyo con pivotes conectados y rotación relativa, validación de ciclos y tiempos compartidos, revisión de límites de poses heredadas por frame. Seis pruebas nuevas y muestra nativa de dos segmentos; CI pendiente. No certifica anatomía ni simula articulaciones 3D.
 - Muestra de movimiento didáctico (47740542443) verificada por SHA-256 y decodificación: 6 s, 144 frames, FHD/24; cuatro advertencias de contraste del pulso, QA pendiente.
 
