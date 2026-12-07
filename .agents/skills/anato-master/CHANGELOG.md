@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.3, Didactic Motion 0.2 y Quality Gate 0.5: cadenas rígidas jerárquicas de apoyo con pivotes conectados y rotación relativa, validación de ciclos y tiempos compartidos, revisión de límites de poses heredadas por frame. Seis pruebas nuevas y muestra nativa de dos segmentos; CI pendiente. No certifica anatomía ni simula articulaciones 3D.
+- Muestra de movimiento didáctico (47740542443) verificada por SHA-256 y decodificación: 6 s, 144 frames, FHD/24; cuatro advertencias de contraste del pulso, QA pendiente.
+
 - Studio 0.9.2 y Didactic Motion 0.1: transformaciones rígidas 2D de recursos secundarios con claves, pivote, escala uniforme, interpolación suave y salida gradual; validación de límites en cada frame, caché por pose, Quality Gate 0.4. Muestreo de pulso en posición real. Seis pruebas nuevas y demostración nativa independiente. CI pendiente; no es simulación biomecánica/anatómica automática.
 - Muestra del pulso 47740023706: MP4 de 144 frames, 24 FPS, hash y decodificación comprobados; advertencia de contraste local, QA pendiente.
 
