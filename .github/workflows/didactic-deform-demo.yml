@@ -1,0 +1,35 @@
+name: Didactic deformation demo
+on:
+  push:
+    branches: [anato-master-stable]
+    paths:
+      - '.github/workflows/didactic-deform-demo.yml'
+      - '.agents/skills/anato-master/tests/demo_didactic_deform.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install pillow numpy opencv-python-headless
+      - run: python .agents/skills/anato-master/tests/demo_didactic_deform.py "$RUNNER_TEMP/deform-demo"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anato-master-didactic-deform
+          path: |
+            ${{ runner.temp }}/deform-demo/output/candidato.mp4
+            ${{ runner.temp }}/deform-demo/output/demo_resultado.json
+            ${{ runner.temp }}/deform-demo/output/quality_gate.json
+            ${{ runner.temp }}/deform-demo/output/frame_quality.json
+            ${{ runner.temp }}/deform-demo/output/visual_quality.json
+            ${{ runner.temp }}/deform-demo/originales/layout.json
+            ${{ runner.temp }}/deform-demo/originales/deformacion.txt
+          if-no-files-found: error
+          retention-days: 14
