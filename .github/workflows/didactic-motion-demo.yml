@@ -1,0 +1,35 @@
+name: Didactic motion demo
+on:
+  push:
+    branches: [anato-master-stable]
+    paths:
+      - '.github/workflows/didactic-motion-demo.yml'
+      - '.agents/skills/anato-master/tests/demo_didactic_motion.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install pillow numpy opencv-python-headless
+      - run: python .agents/skills/anato-master/tests/demo_didactic_motion.py "$RUNNER_TEMP/motion-demo"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anato-master-didactic-motion
+          path: |
+            ${{ runner.temp }}/motion-demo/output/candidato.mp4
+            ${{ runner.temp }}/motion-demo/output/demo_resultado.json
+            ${{ runner.temp }}/motion-demo/output/quality_gate.json
+            ${{ runner.temp }}/motion-demo/output/frame_quality.json
+            ${{ runner.temp }}/motion-demo/output/visual_quality.json
+            ${{ runner.temp }}/motion-demo/originales/layout.json
+            ${{ runner.temp }}/motion-demo/originales/movimiento.txt
+          if-no-files-found: error
+          retention-days: 14
