@@ -155,6 +155,12 @@ def inspect(root,clips=False):
                 import animation_design as ad
                 ad.validate(s,animation_script)
             except (ValueError,KeyError,TypeError) as e: errors.append(f'{i}: dirección de animación: {e}')
+        if 'movimiento_clinico' in s and need(s['movimiento_clinico'],f'{i} movimiento clínico'):
+            try:
+                import clinical_motion as cm
+                if not s.get('direccion_animacion',{}).get('escenificacion'): raise ValueError('movimiento clínico requiere escenificación declarada')
+                cm.evaluate(load(path(root,s['movimiento_clinico'])),fin-start)
+            except (ValueError,KeyError,TypeError,OSError) as e: errors.append(f'{i}: movimiento clínico: {e}')
         for dep in s.get('dependencias',[]): need(dep,f'{i} dependencia')
         if clips and s.get('composicion'):
             try:
