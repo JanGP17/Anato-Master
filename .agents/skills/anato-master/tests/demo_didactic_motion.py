@@ -54,17 +54,23 @@ def demo(root):
     layers[2].update(marcador="pulso",rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mostrar progresión localizada sin cubrir la figura",fragmento_narrado="Demostración de trazado, enfoque y ampliación.",evidencia_didactica="originales/ruta.txt",entrada_frames=37)
     # The moving arm is authored abstract geometry. No anatomical motion is inferred.
     arm=Image.new("RGBA",(460,460)); draw=ImageDraw.Draw(arm)
-    draw.rounded_rectangle((217,209,402,251),radius=20,fill="#D2E4EE",outline="#65E1F7",width=4)
+    draw.rounded_rectangle((217,209,338,251),radius=20,fill="#D2E4EE",outline="#65E1F7",width=4)
     draw.ellipse((210,210,250,250),fill="#426C86",outline="#D6F7FF",width=4)
     arm.save(orig/"arm.png")
+    fore=Image.new("RGBA",(460,460)); d2=ImageDraw.Draw(fore)
+    d2.rounded_rectangle((226,217,335,243),radius=13,fill="#99C5D6",outline="#F2FBFF",width=3)
+    d2.ellipse((218,218,242,242),fill="#6C96AB",outline="#E5F4FA",width=3)
+    fore.save(orig/"fore.png")
     resources=a.load(root/"recursos.json")
     resources.append(dict(id="R2",cliente=p["cliente"],archivo="originales/arm.png",fuente="geometría sintética propia",localizador="demo_didactic_motion.py",licencia="propia",atribucion="fixture técnica",derechos="AUTORIZADO"))
+    resources.append(dict(id="R3",cliente=p["cliente"],archivo="originales/fore.png",fuente="geometría sintética propia",localizador="demo_didactic_motion.py",licencia="propia",atribucion="fixture técnica",derechos="AUTORIZADO"))
     a.dump(root/"recursos.json",resources)
-    scenes=a.load(root/"escenas.json"); scenes[0]["recursos"].append("R2"); a.dump(root/"escenas.json",scenes)
-    (orig/"movimiento.txt").write_text("Brazo geométrico de prueba y pivote local [230,230]. No representa una articulación real.",encoding="utf8")
+    scenes=a.load(root/"escenas.json"); scenes[0]["recursos"].extend(["R2","R3"]); a.dump(root/"escenas.json",scenes)
+    (orig/"movimiento.txt").write_text("Dos segmentos geométricos de prueba; pivote [230,230], ancla padre [325,230]. No representan una articulación real.",encoding="utf8")
     layers=layers[:5]+[
         dict(id="arm",tipo="imagen",archivo="originales/arm.png",recurso="R2",rect=[1210,375,460,460],rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Comparar posiciones conservando pivote y proporciones",fragmento_narrado="El apoyo cambia de posición.",evidencia_didactica="originales/movimiento.txt",inicio=80,fin=144,entrada="fade",entrada_frames=10,salida_frames=12,
-             movimiento=dict(pivote=[230,230],claves=[dict(frame=0,angulo=-40,dx=0,dy=0,escala=1),dict(frame=30,angulo=65,dx=0,dy=0,escala=1),dict(frame=50,angulo=65,dx=0,dy=0,escala=1)])),
+             movimiento=dict(pivote=[230,230],claves=[dict(frame=0,angulo=-35,dx=0,dy=0,escala=1),dict(frame=30,angulo=50,dx=0,dy=0,escala=1),dict(frame=50,angulo=50,dx=0,dy=0,escala=1)])),
+        dict(id="fore",tipo="imagen",archivo="originales/fore.png",recurso="R3",rect=[1210,375,460,460],rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mantener la unión entre segmentos durante el giro",fragmento_narrado="El apoyo cambia de posición.",evidencia_didactica="originales/movimiento.txt",inicio=80,fin=144,entrada="fade",entrada_frames=10,salida_frames=12,articulacion=dict(padre="arm",ancla_padre=[325,230]),movimiento=dict(pivote=[230,230],claves=[dict(frame=0,angulo=40,dx=0,dy=0,escala=1),dict(frame=30,angulo=-75,dx=0,dy=0,escala=1),dict(frame=50,angulo=-75,dx=0,dy=0,escala=1)])),
         dict(id="motion_label",tipo="texto",texto="Cambio de posición",rect=[1110,850,660,90],inicio=80,entrada="fade",entrada_frames=12,**common)
     ]
     a.dump(orig/"layout.json",dict(capas=layers))
