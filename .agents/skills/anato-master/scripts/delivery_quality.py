@@ -84,8 +84,9 @@ def evaluate(root):
                 begin,end,_=studio.interval(l,s["fin"]-s["inicio"])
                 if not begin<=local<end: continue
                 if l["tipo"]=="conector":
-                    pts=l["puntos"]; x0=max(0,min(t[0] for t in pts)-12); y0=max(0,min(t[1] for t in pts)-12)
-                    x1=min(canvas[0],max(t[0] for t in pts)+13); y1=min(canvas[1],max(t[1] for t in pts)+13)
+                    pts=l["puntos"]; pad=5*l.get("grosor",6)+12
+                    x0=max(0,min(t[0] for t in pts)-pad); y0=max(0,min(t[1] for t in pts)-pad)
+                    x1=min(canvas[0],max(t[0] for t in pts)+pad+1); y1=min(canvas[1],max(t[1] for t in pts)+pad+1)
                 else:
                     x0,y0,w,h=studio.rect(l["rect"],canvas); x1=x0+w; y1=y0+h
                 metric=difference(x[y0:y1,x0:x1],y[y0:y1,x0:x1])
