@@ -1,4 +1,6 @@
-# Anato Master · v0.10.0-rc.1 (recuperación independiente)
+# Anato Master · 0.10.2 candidata operativa asistida
+
+**Inicio inmediato:** [Guía de arranque y recuperación](.agents/skills/anato-master/references/arranque-produccion.md). Base validada con [237 pruebas](https://github.com/JanGP17/Anato-Master/actions/runs/47755876047). El protocolo `abierto-v2` dirige la producción desde el significado del guion: detectar y crear animaciones imprescindibles, complementarias o decidir una vista estática, sin catálogo cerrado. Usar con un agente de IA y herramientas de producción; no es generación autónoma universal. Primera producción real supervisada pendiente. No promover aún a versión estable final.
 
 Esta rama de recuperación no depende de Anato Motion. Instalar en un entorno exclusivo, seguir `AGENTS.md` y usar el orquestador para producciones completas. No fusionar ramas experimentales sin revisión selectiva. La prueba de aislamiento estático se ejecuta con la suite; la estabilidad audiovisual y el endurecimiento del orquestador aún requieren validación.
 
@@ -8,7 +10,7 @@ La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/an
 
 ## Frecuencia por proyecto
 
-24 FPS por defecto. En la candidata 0.10.2 se incorpora `--fps 30` o `--fps 60` al comando `anato.py init` y al comando `portfolio.py new`. Elegir antes de preparar escenas y cues. Los clips y fondos dinámicos deben tener la frecuencia nativa elegida, no convertir material de 24 mediante duplicación. No migrar automáticamente timelines ya editadas. Mantener FHD; CI de esta adaptación pendiente de confirmación.
+24 FPS por defecto. En la candidata 0.10.2 se incorpora `--fps 30` o `--fps 60` al comando `anato.py init` y al comando `portfolio.py new`. Elegir antes de preparar escenas y cues. Los clips y fondos dinámicos deben tener la frecuencia nativa elegida, no convertir material de 24 mediante duplicación. No migrar automáticamente timelines ya editadas. Mantener resolución nativa según formato; adaptación validada por CI.
 
 ## 1. Clonar e instalar dependencias
 
@@ -24,7 +26,7 @@ Requisitos: Python 3.10+, FFmpeg/FFprobe con libx264 y AAC disponibles en PATH. 
 
 Abrir una sesión de Codex en la raíz del repositorio clonado e invocar:
 
-> Ejecuta $anato-master para Joemí, V01, Tracto iliotibial. Lee las referencias obligatorias y aplica el perfil vigente. Trabaja con los archivos reales y realiza todos los controles antes de entregar el video íntegro.
+> Ejecuta $anato-master con los archivos reales del video. Lee la guía de arranque, aplica abierto-v2 y el perfil vigente. Detecta, diseña y crea por iniciativa propia las animaciones necesarias según el contenido. Continúa hasta el candidato completo y su auditoría; no me pidas elegir efectos rutinarios.
 
 Para usarla en otro proyecto, copiar la carpeta completa `.agents/skills/anato-master` al directorio de habilidades de ese proyecto, o a `~/.agents/skills/` para el usuario. Reiniciar o recargar la sesión si es necesario. No copiar solo SKILL.md. La disponibilidad en ChatGPT ordinario depende de las habilidades y herramientas de su entorno; un enlace no instala la skill automáticamente. Referencia: https://developers.openai.com/api/reference/cli .
 
