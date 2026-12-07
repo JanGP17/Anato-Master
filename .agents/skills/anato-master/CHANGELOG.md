@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.7 y Scene Camera 0.2: profundidad opcional en tres planos, factores ordenados, contenido educativo con transformación común, validación de imágenes ambientales, composición alfa separada y regiones de compresión por plano. Seis pruebas y muestra nativa pendientes; no es simulación 3D.
+- Cámara anterior: 190 pruebas y render superados (47748304167, 47748293310).
+
 - Studio 0.9.6 y Scene Camera 0.1: cámara 2D opcional por claves, zoom uniforme y desplazamiento suave, protección de bordes, anatomía y conectores por frame, caché por pose y diagnóstico de muestras/regiones transformadas. Entradas fade/none únicamente en esta versión; siete pruebas y demo pendientes. No implica cámara 3D ni paralaje.
 - CI artístico: 183 pruebas y render de perfil declarado superados (47747614059, 47747602159).
 
