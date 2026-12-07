@@ -1,6 +1,8 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Piloto narrado cardíaco aislado: fuente licenciada, narración eSpeak NG, marcas de inicio reales del sintetizador, finales aproximados, dos cues de rótulos y apoyo de flujo conceptual. SyncAV y diagnósticos integrados, bloqueo de producción por cues ESTIMADA conservado. Render de diagnóstico separado, sin aprobación, SFX ni certificación anatómica. Ejecución pendiente.
+
 - SyncAV 0.8, Sync Interventions 0.1 y orquestador 0.6.15: contratos opcionales de eventos visuales y sonoros con frases, ocurrencia, offset justificado y tolerancia por FPS, comprobación de claves de movimiento, cámara, reflow, deformación, estado y flujo. Firmas incluyen marcas externas y sonidos; validación en lienzo nativo. Siete pruebas nuevas pendientes. Sin retiming automático de animaciones ni certificación acústica.
 - Redistribución anterior: 210 pruebas y muestra superadas (47750415842,47750489334); 192 frames FHD/24, SHA y decodificación verificados, cinco capas idénticas al corte, desplazamiento propuesto de -299 px, cero bloqueos/hallazgos Frame Quality, cinco observaciones manuales.
 
