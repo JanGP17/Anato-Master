@@ -2,7 +2,7 @@
 import math
 from PIL import Image
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 
 def pose(spec,f):
     if spec is None: return (1,0,0)
@@ -12,6 +12,15 @@ def pose(spec,f):
             t=max(0,(f-a["frame"])/(b["frame"]-a["frame"])); t=t*t*(3-2*t)
             return tuple(a[k]+(b[k]-a[k])*t for k in ("zoom","dx","dy"))
     return tuple(keys[-1][k] for k in ("zoom","dx","dy"))
+
+def plane_pose(spec,f,plane="contenido"):
+    p=pose(spec,f)
+    if spec is None or "profundidad" not in spec or plane=="contenido": return p
+    k=spec["profundidad"][plane]
+    return (1+(p[0]-1)*k,p[1]*k,p[2]*k)
+
+def layer_plane(layer):
+    return "ambiental" if layer.get("rol")=="ambiental" else "contenido"
 
 def forward(p,size,x,y):
     z,dx,dy=p; w,h=size
@@ -31,8 +40,19 @@ def bounds(layer,size):
     return x,y,x+W,y+H
 
 def validate(spec,layers,n,size,interval):
-    if not isinstance(spec,dict) or set(spec)!={"claves","motivo"} or not isinstance(spec["motivo"],str) or not spec["motivo"].strip(): raise ValueError("cámara requiere motivo y claves")
+    if not isinstance(spec,dict) or set(spec) not in ({"claves","motivo"},{"claves","motivo","profundidad"}) or not isinstance(spec["motivo"],str) or not spec["motivo"].strip(): raise ValueError("cámara requiere motivo y claves")
     keys=spec["claves"]; w,h=size
+    depth=spec.get("profundidad")
+    if "profundidad" in spec:
+        if not isinstance(depth,dict) or set(depth)!={"fondo","ambiental"} or any(type(v) not in (int,float) or not math.isfinite(v) for v in depth.values()) or not 0<=depth["fondo"]<=depth["ambiental"]<=1:
+            raise ValueError("profundidad requiere factores ordenados entre 0 y 1")
+    seen_content=False
+    for l in layers:
+        if layer_plane(l)=="ambiental":
+            if depth is None or seen_content or l["tipo"]!="imagen" or any(k in l for k in ("movimiento","articulacion","deformacion","objetivo_principal")):
+                raise ValueError("plano ambiental solo admite imágenes decorativas antes del contenido y sin anclajes")
+            if any(x.get("objetivo_principal")==l["id"] for x in layers): raise ValueError("plano ambiental no puede ser objetivo anatómico")
+        else: seen_content=True
     if not isinstance(keys,list) or not 2<=len(keys)<=16: raise ValueError("cámara requiere 2–16 claves")
     last=-1
     for k in keys:
@@ -47,12 +67,11 @@ def validate(spec,layers,n,size,interval):
     for l in layers:
         if l.get("entrada","fade") in ("scale","slide") and l.get("entrada_frames",0):
             raise ValueError("cámara inicial requiere entradas fade/none; adaptar movimiento de capa")
-        a,b,_=interval(l,n); protected.append((l["id"],a,b,bounds(l,size)))
+        a,b,_=interval(l,n); protected.append((l["id"],a,b,bounds(l,size),layer_plane(l)))
     for f in range(n):
-        p=pose(spec,f)
-        for ident,a,b,box in protected:
+        for ident,a,b,box,plane in protected:
             if not a<=f<b: continue
-            u,v,U,V=region(box,p,size)
+            u,v,U,V=region(box,plane_pose(spec,f,plane),size)
             if u<0 or v<0 or U>w or V>h: raise ValueError(f"cámara recorta capa {ident} en frame {f}")
 
 def render(im,p):
