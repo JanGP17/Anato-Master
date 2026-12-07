@@ -24,7 +24,7 @@ class Preproduce(unittest.TestCase):
         self.assertEqual(sum(c['texto']=='Ligamento cruzado anterior' for c in r['cues']),2)
         self.assertTrue(all(c['metodo']=='ESTIMADA' for c in r['cues'])); self.assertEqual({z for f in r['fichas'] for z in f['candidatos_banco']},{'R1'})
         self.assertIn('ligamento cruzado anterior',{z for f in r['fichas'] for z in f['terminos_por_revisar']})
-        p.run(self.root,termfile='originales/catalogo.json',seconds=7); self.assertEqual(a.load(self.root/'escenas.json'),[])
+        p.run(self.root,termfile='originales/catalogo.json',seconds=7); self.assertEqual(a.load(self.root/'escenas.json'),[]); self.assertEqual(a.load(self.root/'output/direccion_didactica.json'),r['direccion_didactica']); self.assertTrue(r['direccion_didactica']['propuestas'])
         p.run(self.root,termfile='originales/catalogo.json',seconds=7,apply=True); before=a.load(self.root/'escenas.json'); self.assertTrue(all(not x['recursos'] for x in before)); self.assertRaises(ValueError,p.run,self.root,apply=True); self.assertEqual(a.load(self.root/'escenas.json'),before)
     def test_external_timestamps(self):
         ts=p.words(self.text); rows=[dict(palabra=t,inicio_s=.2+i*.5,fin_s=.4+i*.5) for i,t in enumerate(ts)]; a.dump(self.root/'originales/words.json',rows)
