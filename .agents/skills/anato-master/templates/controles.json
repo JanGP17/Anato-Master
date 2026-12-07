@@ -13,7 +13,7 @@
   },
   {
     "id": "Q03",
-    "criterio": "Identidad, firma y SFX aprobados",
+    "criterio": "Identidad, firma y SFX aprobados; coherencia de paleta, tipografía, jerarquía y recursos de apoyo",
     "scope": "global",
     "na_permitido": false
   },
