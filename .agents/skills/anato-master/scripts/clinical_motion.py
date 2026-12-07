@@ -51,7 +51,8 @@ def validate_keys(keys,n):
 def evaluate(spec,n):
     """Evaluate authored chains and locked contact windows for every frame."""
     if type(n) is not int or not 2<=n<=36000: raise ValueError("duración fuera de alcance")
-    tracks=spec["trayectorias"]; chains=spec["cadenas"]; contacts=spec.get("contactos",[])
+    if not isinstance(spec,dict) or not {"trayectorias","cadenas"}<=set(spec) or set(spec)-{"trayectorias","cadenas","contactos","limites_angulares"}: raise ValueError("especificación clínica inválida")
+    tracks=spec["trayectorias"]; chains=spec["cadenas"]; contacts=spec.get("contactos",[]); limits=spec.get("limites_angulares",[])
     if not isinstance(tracks,dict) or not tracks or not isinstance(chains,list) or not chains: raise ValueError("faltan trayectorias o cadenas")
     for name,keys in tracks.items(): validate_keys(keys,n)
     ids=set(tracks)
@@ -67,17 +68,29 @@ def evaluate(spec,n):
             raise ValueError("ventana de contacto inválida")
         vec(c["posicion"])
         if type(c["tolerancia"]) not in (int,float) or not 0<=c["tolerancia"]<=.02: raise ValueError("tolerancia de contacto inválida")
-    poses=[]; max_error=0.
+    if not isinstance(contacts,list) or not isinstance(limits,list): raise ValueError("controles clínicos inválidos")
+    chain_ids={c["id"]:c for c in chains}
+    for limit in limits:
+        if set(limit)!={"cadena","minimo","maximo","fuente"} or limit["cadena"] not in chain_ids or not isinstance(limit["fuente"],str) or not limit["fuente"].strip(): raise ValueError("límite angular sin referencia")
+        lo,hi=limit["minimo"],limit["maximo"]
+        if any(type(v) not in (int,float) or not math.isfinite(v) for v in (lo,hi)) or not 0<=lo<=hi<=180: raise ValueError("rango angular inválido")
+    poses=[]; max_error=0.; ranges={c["id"]:[180.,0.] for c in chains}
     for f in range(n):
         row={k:sample(v,f) for k,v in tracks.items()}
         for c in chains:
             try: row[c["id"]]=solve_chain(row[c["origen"]],row[c["objetivo"]],row[c["polo"]],*c["longitudes"])
             except ValueError as e: raise ValueError(f"frame {f}, cadena {c['id']}: {e}") from e
+        for c in chains:
+            joint=row[c["id"]]; u=unit(row[c["origen"]]-joint); v=unit(row[c["objetivo"]]-joint)
+            angle=math.degrees(math.acos(float(np.clip(np.dot(u,v),-1,1))))
+            ranges[c["id"]]=[min(ranges[c["id"]][0],angle),max(ranges[c["id"]][1],angle)]
+            for limit in limits:
+                if limit["cadena"]==c["id"] and not limit["minimo"]-1e-6<=angle<=limit["maximo"]+1e-6: raise ValueError(f"frame {f}: ángulo fuera de rango declarado en {c['id']}")
         for c in contacts:
             if c["inicio"]<=f<c["fin"]:
                 error=float(np.linalg.norm(row[c["trayectoria"]]-vec(c["posicion"])))
                 max_error=max(error,max_error)
                 if error>c["tolerancia"]+1e-8: raise ValueError(f"frame {f}: contacto desliza {c['trayectoria']}")
         poses.append({k:v.tolist() for k,v in row.items()})
-    return dict(version=VERSION,frames=n,contactos=len(contacts),error_contacto_max_m=max_error,poses=poses,
+    return dict(version=VERSION,frames=n,contactos=len(contacts),error_contacto_max_m=max_error,rangos_angulares=ranges,poses=poses,
                 estado="GEOMETRIA_VALIDADA_REVISION_MANUAL",limite="Cinemática de dos segmentos. No valida equilibrio, colisiones, contacto de la malla, actuación, anatomía ni biomecánica clínica.")
