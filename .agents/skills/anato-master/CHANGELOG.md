@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.6 y Scene Camera 0.1: cámara 2D opcional por claves, zoom uniforme y desplazamiento suave, protección de bordes, anatomía y conectores por frame, caché por pose y diagnóstico de muestras/regiones transformadas. Entradas fade/none únicamente en esta versión; siete pruebas y demo pendientes. No implica cámara 3D ni paralaje.
+- CI artístico: 183 pruebas y render de perfil declarado superados (47747614059, 47747602159).
+
 - Art Direction 0.1, Visual Quality 0.3, orquestador 0.6.14: perfil artístico por proyecto, roles de color, fuentes, jerarquía nominal y alertas de transiciones breves; preserva color anatómico y permite excepciones semánticas por revisar. Q03 reforzado; siete pruebas nuevas y demostración con perfil declarado. CI pendiente. No certifica estética ni aprueba identidad automáticamente.
 - CI anterior: 176 pruebas superadas (47746587500).
 
