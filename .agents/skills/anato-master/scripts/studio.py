@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.1'
+VERSION='0.9.2'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -28,7 +28,7 @@ def interval(l,n):
     if any(type(x)!=int for x in (s,e,d)) or not 0<=s<e<=n or not 0<=d<=e-s: raise ValueError('intervalo de capa inválido')
     if l.get('entrada','fade') not in ('fade','scale','slide','none'): raise ValueError('entrada desconocida')
     out=l.get('salida_frames',0)
-    if type(out) is not int or not 0<=out<=e-s-d or (out and l.get('tipo') not in ('conector','foco')): raise ValueError('salida gradual inválida; disponible para conectores y focos transitorios')
+    if type(out) is not int or not 0<=out<=e-s-d or (out and l.get('tipo') not in ('conector','foco') and not (l.get('tipo')=='imagen' and l.get('rol')=='apoyo_didactico')): raise ValueError('salida gradual inválida; disponible para conectores y focos transitorios')
     return s,e,d
 
 def seg_cross(a,b,c,d):
@@ -47,6 +47,10 @@ def inspect_layout(layout,n,canvas=(W,H)):
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'],canvas)
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
+        if 'movimiento' in l:
+            import didactic_motion as dm
+            if t!='imagen' or l.get('rol')!='apoyo_didactico' or l.get('entrada','fade') not in ('fade','none'): raise ValueError('movimiento solo en imagen de apoyo con entrada fade/none')
+            dm.validate(l['movimiento'],r[2],r[3],e-s)
         if t=='lupa':
             crop=l.get('crop');
             if not isinstance(crop,list) or len(crop)!=4 or any(type(x)!=int for x in crop) or min(crop[:2])<0 or min(crop[2:])<=0: raise ValueError('crop inválido')
@@ -248,6 +252,9 @@ def frame(bg,layers,n,f,copy_background=True):
         out=l.get('salida_frames',0); opacity=ease(min(1,(e-f-1)/out)) if out else 1
         if l['tipo']=='conector': draw_connector(im,l,k,opacity); continue
         x,y,w,h=rect(l['rect'],im.size); mode=l.get('entrada','fade'); part=tile
+        if 'movimiento' in l:
+            import didactic_motion as dm
+            part=dm.render(tile,l['movimiento'],f-s)
         if mode=='scale' and k<1:
             initial=l.get('zoom_inicio',.35 if 'origen' in l else .82); z=initial+(1-initial)*k; X,Y=l.get('origen',[x+w//2,y+h//2]); ww,hh=max(1,round(w*z)),max(1,round(h*z)); part=tile.resize((ww,hh),Image.Resampling.LANCZOS); x=round(X+(x+w/2-X)*k-ww/2); y=round(Y+(y+h/2-Y)*k-hh/2)
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
@@ -278,7 +285,8 @@ class FrameReuse:
         elif raw is not None: raise ValueError('fondo estático con bytes dinámicos')
         # Cache distinguishes entry, steady and exit states; never reuse a changing fade.
         key=tuple((-1,0) if not s<=f<e else (f-s+1 if d and f-s+1<d else 0,
-                  e-f if l.get('salida_frames',0) and e-f<=l['salida_frames'] else 0)
+                  e-f if l.get('salida_frames',0) and e-f<=l['salida_frames'] else 0,
+                  min(f-s,l['movimiento']['claves'][-1]['frame']) if 'movimiento' in l else 0)
                   for (l,_),(s,e,d) in zip(self.layers,self.intervals))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
@@ -299,7 +307,12 @@ def compose(root):
         hit=False; started=time.perf_counter()
         if dest.exists() and results.get(s['id'],{}).get('key')==key and results[s['id']].get('clip_sha256')==a.sha(dest): a.video_ok(dest,n,True,fps,canvas); hit=True
         if not hit:
-            layers=[(x,prep(root,x)) for x in l['capas']]; bp=a.path(root,p['fondo']); bgproc=None
+            layers=[(x,prep(root,x)) for x in l['capas']]
+            for layer,tile in layers:
+                if 'movimiento' in layer:
+                    import didactic_motion as dm
+                    start,end,_=interval(layer,n); dm.check_bounds(tile,layer['movimiento'],end-start)
+            bp=a.path(root,p['fondo']); bgproc=None
             if bp.suffix.lower() in ('.png','.jpg','.jpeg','.webp'):
                 bg=Image.open(bp).convert('RGBA');
                 if bg.size!=(W,H): raise ValueError('fondo estático no coincide con lienzo nativo')
