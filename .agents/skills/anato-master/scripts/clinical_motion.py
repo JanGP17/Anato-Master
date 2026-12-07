@@ -2,7 +2,7 @@
 import math
 import numpy as np
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 
 def vec(value):
     a=np.asarray(value,dtype=float)
@@ -51,7 +51,7 @@ def validate_keys(keys,n):
 def evaluate(spec,n):
     """Evaluate authored chains and locked contact windows for every frame."""
     if type(n) is not int or not 2<=n<=36000: raise ValueError("duración fuera de alcance")
-    if not isinstance(spec,dict) or not {"trayectorias","cadenas"}<=set(spec) or set(spec)-{"trayectorias","cadenas","contactos","limites_angulares"}: raise ValueError("especificación clínica inválida")
+    if not isinstance(spec,dict) or not {"trayectorias","cadenas"}<=set(spec) or set(spec)-{"trayectorias","cadenas","contactos","limites_angulares","contactos_moviles","planos"}: raise ValueError("especificación clínica inválida")
     tracks=spec["trayectorias"]; chains=spec["cadenas"]; contacts=spec.get("contactos",[]); limits=spec.get("limites_angulares",[])
     if not isinstance(tracks,dict) or not tracks or not isinstance(chains,list) or not chains: raise ValueError("faltan trayectorias o cadenas")
     for name,keys in tracks.items(): validate_keys(keys,n)
@@ -92,5 +92,8 @@ def evaluate(spec,n):
                 max_error=max(error,max_error)
                 if error>c["tolerancia"]+1e-8: raise ValueError(f"frame {f}: contacto desliza {c['trayectoria']}")
         poses.append({k:v.tolist() for k,v in row.items()})
-    return dict(version=VERSION,frames=n,contactos=len(contacts),error_contacto_max_m=max_error,rangos_angulares=ranges,poses=poses,
+    import clinical_staging as cs
+    moving=cs.review_contacts(poses,spec.get("contactos_moviles",[]))
+    planes=cs.review_planes(poses,spec.get("planos",[]))
+    return dict(version=VERSION,frames=n,contactos_moviles=moving,planos=planes,contactos=len(contacts),error_contacto_max_m=max_error,rangos_angulares=ranges,poses=poses,
                 estado="GEOMETRIA_VALIDADA_REVISION_MANUAL",limite="Cinemática de dos segmentos. No valida equilibrio, colisiones, contacto de la malla, actuación, anatomía ni biomecánica clínica.")
