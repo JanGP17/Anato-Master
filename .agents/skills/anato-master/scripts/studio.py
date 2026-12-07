@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.8'
+VERSION='0.9.9'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -47,6 +47,10 @@ def inspect_layout(layout,n,canvas=(W,H)):
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'],canvas)
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
+        if 'vector_animado' in l:
+            import vector_motion as vm
+            if t!='imagen' or l.get('rol')=='ambiental' or any(k in l for k in ('movimiento','articulacion','deformacion')) or l.get('entrada','fade') not in ('fade','none'): raise ValueError('vector animado requiere imagen de contenido y fade/none, sin otra transformación local')
+            vm.validate(l['vector_animado'],r[2:4],e-s)
         if 'deformacion' in l:
             import didactic_deform as df
             if t!='imagen' or l.get('rol')!='apoyo_didactico' or 'movimiento' in l or 'articulacion' in l or l.get('entrada','fade') not in ('fade','none'): raise ValueError('deformación solo en imagen secundaria sin movimiento rígido')
@@ -143,7 +147,7 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py','scene_camera.py','scene_reflow.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py','scene_camera.py','scene_reflow.py','vector_motion.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -164,6 +168,11 @@ def prep(root,l):
     x,y,w,h=rect(l['rect'],a.root_canvas(root))
     if t in ('imagen','lupa'):
         im=Image.open(a.path(root,l['archivo'])).convert('RGBA')
+        if 'vector_animado' in l:
+            import vector_motion as vm
+            initial=vm.render(l['vector_animado'],(w,h),0)
+            if im.size!=initial.size or im.tobytes()!=initial.tobytes(): raise ValueError(f"{l['id']}: vista inicial vectorial no coincide con recurso inventariado")
+            return initial
         if t=='lupa':
             X,Y,V,Z=l['crop'];
             if X+V>im.width or Y+Z>im.height: raise ValueError('crop fuera de imagen')
@@ -292,6 +301,9 @@ def frame(bg,layers,n,f,copy_background=True,camera=None,preserve_alpha=False):
             continue
         if 'estado_opacidad' in l: opacity*=de.visibility(l['estado_opacidad'],f-s)
         x,y,w,h=rect(l['rect'],im.size); mode=l.get('entrada','fade'); part=tile
+        if 'vector_animado' in l:
+            import vector_motion as vm
+            part=vm.render(l['vector_animado'],(w,h),f-s)
         if 'movimiento' in l:
             part=dm.render_matrix(tile,transforms[l['id']])
         if 'deformacion' in l:
@@ -336,7 +348,8 @@ class FrameReuse:
                   for (l,_),(s,e,d) in zip(self.layers,self.intervals))
         import scene_camera as sc
         import scene_reflow as sr
-        key=(key,sc.pose(self.camera,f),tuple(sr.offset(l,f) for l,_ in self.layers))
+        import vector_motion as vm
+        key=(key,sc.pose(self.camera,f),tuple(sr.offset(l,f) for l,_ in self.layers),tuple(min(f-s,vm.last_frame(l['vector_animado'])) if s<=f<e and 'vector_animado' in l else -1 for (l,_),(s,e,_) in zip(self.layers,self.intervals)))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
