@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.7'
+VERSION='0.9.8'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -125,6 +125,8 @@ def inspect_layout(layout,n,canvas=(W,H)):
     if 'camara' in layout:
         import scene_camera as sc
         sc.validate(layout['camara'],layout['capas'],n,canvas,interval)
+    import scene_reflow as sr
+    findings.extend(sr.validate(layout,n,canvas,interval,seg_cross))
     return errors,findings
 
 def layout_data(root,s):
@@ -141,7 +143,7 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py','scene_camera.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py','scene_camera.py','scene_reflow.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -273,6 +275,8 @@ def frame(bg,layers,n,f,copy_background=True,camera=None,preserve_alpha=False):
             flat=frame(transparent,subset,n,f,copy_background=False,preserve_alpha=True)
             im.alpha_composite(sc.render(flat,sc.plane_pose(camera,f,plane)))
         return im if preserve_alpha else im.convert("RGB")
+    import scene_reflow as sr
+    layers=[(sr.shifted(l,f),tile) for l,tile in layers]
     im=bg.copy() if copy_background else bg
     import didactic_motion as dm
     import didactic_effects as de
@@ -331,7 +335,8 @@ class FrameReuse:
                   min(f-s,l['deformacion']['claves'][-1]['frame']) if 'deformacion' in l else 0)
                   for (l,_),(s,e,d) in zip(self.layers,self.intervals))
         import scene_camera as sc
-        key=(key,sc.pose(self.camera,f))
+        import scene_reflow as sr
+        key=(key,sc.pose(self.camera,f),tuple(sr.offset(l,f) for l,_ in self.layers))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
