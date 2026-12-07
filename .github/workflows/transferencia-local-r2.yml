@@ -1,0 +1,34 @@
+name: Transferencia local Anato Master R2
+on:
+  push:
+    branches: [transferencia-local-r2]
+    paths: ['.github/workflows/transferencia-local-r2.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '0baa585867d2e59308d784deea4f39e526ad79cc'
+          persist-credentials: false
+      - name: Export exact tracked snapshot
+        run: |
+          test "$(git rev-parse HEAD)" = '0baa585867d2e59308d784deea4f39e526ad79cc'
+          git archive --format=zip --prefix=Anato-Master-R2/ HEAD > "$RUNNER_TEMP/Anato-Master-R2.zip"
+          git ls-tree -r HEAD > "$RUNNER_TEMP/R2-tree.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/R2-commit.txt"
+          cd "$RUNNER_TEMP"
+          sha256sum Anato-Master-R2.zip > R2-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anato-Master-R2-offline
+          path: |
+            ${{ runner.temp }}/Anato-Master-R2.zip
+            ${{ runner.temp }}/R2-tree.txt
+            ${{ runner.temp }}/R2-commit.txt
+            ${{ runner.temp }}/R2-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
