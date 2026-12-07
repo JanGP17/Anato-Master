@@ -13,7 +13,7 @@ import anato as a
 import studio
 import visual_quality as v
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 REPORT = "output/frame_quality.json"
 EXTRA_SAMPLES = 8
 COLOR_TOLERANCE = 48
@@ -26,7 +26,7 @@ def sample_indices(scene, layers, camera=None):
     basic = {0, (n-1)//2, n-1}
     settled = set()
     for l in layers:
-        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l and "deformacion" not in l and "redistribucion" not in l:
+        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l and "deformacion" not in l and "redistribucion" not in l and "vector_animado" not in l:
             continue
         s, e, d = studio.interval(l, n)
         settled.add(min(e-1, s+max(0,d-1)))
@@ -38,6 +38,9 @@ def sample_indices(scene, layers, camera=None):
         if "redistribucion" in l:
             for akey,bkey in zip(l["redistribucion"]["claves"],l["redistribucion"]["claves"][1:]):
                 settled.add(bkey["frame"]); settled.add((akey["frame"]+bkey["frame"])//2)
+        if "vector_animado" in l:
+            import vector_motion as vm
+            settled.update(s+f for f in vm.sample_frames(l["vector_animado"]))
         if "deformacion" in l:
             keys=l["deformacion"]["claves"]
             for akey,bkey in zip(keys,keys[1:]):
