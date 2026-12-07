@@ -134,8 +134,8 @@ def inspect(root,clips=False):
         if r.get('derechos')=='NO_AUTORIZADO': errors.append(f'{i}: uso no autorizado; sustituir')
         elif r.get('derechos')!='AUTORIZADO': closing.append(f'{i}: derechos pendientes')
     protocol=p.get('protocolo_animacion'); animation_script=None
-    if protocol is not None and protocol!='abierto-v1': errors.append('protocolo de animación desconocido')
-    if protocol=='abierto-v1' or any('direccion_animacion' in scene for scene in scenes):
+    if protocol is not None and protocol not in ('abierto-v1','abierto-v2'): errors.append('protocolo de animación desconocido')
+    if protocol in ('abierto-v1','abierto-v2') or any('direccion_animacion' in scene for scene in scenes):
         try:
             import preproduce as pre
             animation_script=pre.clean(path(root,p['guion']).read_text(encoding='utf-8-sig'))
@@ -150,7 +150,7 @@ def inspect(root,clips=False):
         if integer(fin): end=fin
         rr=s.get('recursos',[])
         if not rr or any(x not in ids for x in rr): errors.append(f'{i}: recursos inexistentes o vacíos')
-        if animation_script is not None and (protocol=='abierto-v1' or 'direccion_animacion' in s):
+        if animation_script is not None and (protocol in ('abierto-v1','abierto-v2') or 'direccion_animacion' in s):
             try:
                 import animation_design as ad
                 ad.validate(s,animation_script)
@@ -188,6 +188,11 @@ def inspect(root,clips=False):
             from syncav import verify
             deps.update(verify(root))
         except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as e: errors.append(f'sincronización: {e}')
+    if protocol=='abierto-v2' and animation_script is not None:
+        try:
+            import animation_design as ad
+            ad.verify_coverage(scenes,animation_script,canvas)
+        except (ValueError,KeyError,TypeError) as e: errors.append(f'cobertura de animación: {e}')
     return p,resources,scenes,cues,errors,closing,deps
 
 def inputs_hash(root,deps): return digest({r:sha(path(root,r)) for r in sorted(deps)})
