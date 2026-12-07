@@ -51,7 +51,7 @@ def demo(root):
     # Preserve the route for the first part, then transition to the callout.
     layers[2]["fin"]=73
     (orig/"ruta.txt").write_text("Geometría sintética propia: pulso demostrativo; no representa una vía anatómica.",encoding="utf8")
-    layers[2].update(marcador="pulso",rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mostrar progresión localizada sin cubrir la figura",fragmento_narrado="Demostración de trazado, enfoque y ampliación.",evidencia_didactica="originales/ruta.txt",entrada_frames=37)
+    layers[2].update(marcador="flujo",flujo=dict(transito_frames=24,intervalo_frames=6,cantidad=3),rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mostrar progresión localizada sin cubrir la figura",fragmento_narrado="Demostración de trazado, enfoque y ampliación.",evidencia_didactica="originales/ruta.txt",entrada_frames=6)
     # The moving arm is authored abstract geometry. No anatomical motion is inferred.
     arm=Image.new("RGBA",(460,460)); draw=ImageDraw.Draw(arm)
     draw.rounded_rectangle((217,209,338,251),radius=20,fill="#D2E4EE",outline="#65E1F7",width=4)
@@ -73,6 +73,8 @@ def demo(root):
         dict(id="fore",tipo="imagen",archivo="originales/fore.png",recurso="R3",rect=[1210,375,460,460],rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mantener la unión entre segmentos durante el giro",fragmento_narrado="El apoyo cambia de posición.",evidencia_didactica="originales/movimiento.txt",inicio=80,fin=144,entrada="fade",entrada_frames=10,salida_frames=12,articulacion=dict(padre="arm",ancla_padre=[325,230]),movimiento=dict(pivote=[230,230],claves=[dict(frame=0,angulo=40,dx=0,dy=0,escala=1),dict(frame=30,angulo=-75,dx=0,dy=0,escala=1),dict(frame=50,angulo=-75,dx=0,dy=0,escala=1)])),
         dict(id="motion_label",tipo="texto",texto="Cambio de posición",rect=[1110,850,660,90],inicio=80,entrada="fade",entrada_frames=12,**common)
     ]
+    # Brief authored state emphasis inside the secondary panel. Not a physiological measurement.
+    layers.append(dict(id="state_glow",tipo="foco",rect=[1420,560,140,140],color="#E5C87758",rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mostrar cambio de estado con énfasis gradual",fragmento_narrado="El apoyo cambia de posición.",evidencia_didactica="originales/movimiento.txt",inicio=88,fin=134,entrada="none",estado_opacidad=[dict(frame=0,opacidad=0),dict(frame=16,opacidad=1),dict(frame=32,opacidad=1),dict(frame=45,opacidad=0)]))
     a.dump(orig/"layout.json",dict(capas=layers))
     rc=o.run(root)
     state=a.load(root/o.STATE)
