@@ -17,6 +17,12 @@ def tolerance(project):
     return a.project_fps(project)*125//1000
 
 
+def diagnostic_paths(project):
+    if project.get('produccion_animacion')=='trazable-v1':
+        return DIAGNOSTICS+('output/contraste_contextual.json','output/produccion_animaciones.json','output/produccion_animaciones_render.json')
+    return DIAGNOSTICS
+
+
 def context(root):
     master = a.sha(a.path(root, "output/candidato.mp4"))
     render = a.load(root / "output/render.json")
@@ -26,7 +32,7 @@ def context(root):
     qa = a.load(root / "qa.json")
     if qa.get("candidate_sha256") != master or qa.get("input_sha256") != render["input_sha256"]:
         raise ValueError("QA obsoleta")
-    diagnostics = {rel: a.sha(a.path(root, rel)) for rel in DIAGNOSTICS}
+    diagnostics = {rel: a.sha(a.path(root, rel)) for rel in diagnostic_paths(p)}
     return master, render["input_sha256"], p, scenes, cues, qa, diagnostics
 
 
@@ -54,7 +60,7 @@ def evidence_map(root, mapping, expected=None):
         raise ValueError("faltan evidencias específicas con hash")
     if expected is not None and set(mapping)!=set(expected):
         raise ValueError("evidencias no coinciden con QA del control")
-    forbidden = set(DIAGNOSTICS)|{REVIEW,REPORT,"qa.json","output/auditoria.json","output/render.json"}
+    forbidden = set(DIAGNOSTICS)|{'output/contraste_contextual.json','output/produccion_animaciones.json','output/produccion_animaciones_render.json'}|{REVIEW,REPORT,"qa.json","output/auditoria.json","output/render.json"}
     for rel,h in mapping.items():
         file=a.path(root,rel)
         if file in {(root/x).resolve() for x in forbidden}:
