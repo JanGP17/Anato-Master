@@ -50,4 +50,48 @@ class MotionTests(unittest.TestCase):
         layer=dict(id="M",tipo="imagen",archivo="x.png",rect=[100,100,200,200],movimiento=self.spec)
         with self.assertRaisesRegex(ValueError,"apoyo"): st.inspect_layout(dict(capas=[layer]),20)
 
+class ChainTests(unittest.TestCase):
+    def setUp(self):
+        shared=dict(tipo="imagen",rol="apoyo_didactico",objetivo_principal="main",rect=[100,100,400,400],inicio=0,fin=25,entrada="fade",entrada_frames=3,salida_frames=3)
+        self.parent=dict(shared,id="P",movimiento=dict(pivote=[200,200],claves=[key(0),key(12,45),key(24,0)]))
+        self.child=dict(shared,id="C",movimiento=dict(pivote=[200,200],claves=[key(0),key(12,-90),key(24,0)]),articulacion=dict(padre="P",ancla_padre=[260,200]))
+        self.tile=Image.new("RGBA",(400,400))
+        ImageDraw.Draw(self.tile).rounded_rectangle((194,194,266,206),radius=6,fill="white")
+
+    def test_joint_stays_connected_at_every_frame(self):
+        dm.validate_chain([self.parent,self.child],25,st.interval)
+        for f in range(25):
+            m=dm.scene_matrices([self.child,self.parent],25,f,st.interval)
+            p=dm.apply(m["P"],[260,200]); c=dm.apply(m["C"],[200,200])
+            self.assertAlmostEqual(p[0],c[0],places=8)
+            self.assertAlmostEqual(p[1],c[1],places=8)
+            tip=dm.apply(m["C"],[260,200])
+            self.assertAlmostEqual(((tip[0]-c[0])**2+(tip[1]-c[1])**2)**.5,60,places=8)
+        dm.check_scene_bounds([(self.parent,self.tile),(self.child,self.tile)],25,st.interval)
+
+    def test_child_with_different_rect_origin(self):
+        self.child["rect"]=[140,120,400,400]
+        m=dm.scene_matrices([self.parent,self.child],25,8,st.interval)
+        p=dm.apply(m["P"],[260,200]); c=dm.apply(m["C"],[200,200])
+        self.assertAlmostEqual(p[0]+100,c[0]+140,places=8)
+        self.assertAlmostEqual(p[1]+100,c[1]+120,places=8)
+
+    def test_cycle_rejected(self):
+        self.parent["articulacion"]=dict(padre="C",ancla_padre=[250,200])
+        with self.assertRaisesRegex(ValueError,"ciclo"): dm.validate_chain([self.parent,self.child],25,st.interval)
+
+    def test_independent_child_translation_rejected(self):
+        self.child["movimiento"]["claves"][1]["dx"]=2
+        with self.assertRaisesRegex(ValueError,"traslación"): dm.validate_chain([self.parent,self.child],25,st.interval)
+
+    def test_mismatched_interval_rejected(self):
+        self.child["fin"]=24
+        with self.assertRaisesRegex(ValueError,"intervalo"): dm.validate_chain([self.parent,self.child],25,st.interval)
+
+    def test_inherited_bounds_rejected(self):
+        self.child["rect"]=[0,0,400,400]
+        self.child["movimiento"]["pivote"]=[20,20]
+        with self.assertRaisesRegex(ValueError,"recorta"): dm.check_scene_bounds([(self.parent,self.tile),(self.child,self.tile)],25,st.interval)
+
 if __name__=="__main__": unittest.main()
+
