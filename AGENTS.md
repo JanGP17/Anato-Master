@@ -1,3 +1,7 @@
+# Prioridad operativa: producir videos desde el guion
+
+Leer primero `.agents/skills/anato-master/references/arranque-produccion.md` y `SKILL.md`. En proyectos nuevos aplicar `protocolo_animacion: abierto-v2`. El agente interpreta TODO el guion, decide momentos imprescindibles, complementarios o estáticos y crea animaciones originales según contexto. No esperar que el usuario elija técnicas ni detenerse en propuestas. Completar recursos autorizados, composición, sincronía, render y revisión; resolver cada bloqueo ejecutable antes de informar. No inventar aprobaciones ni superar límites de herramientas/permiso. Conservar proyectos cerrados y fuentes privadas. La rama es candidata operativa asistida con 237 pruebas verificadas, no versión final certificada.
+
 # Política de tamaño de exportación
 
 Calidad audiovisual prioritaria. No imponer tamaño fijo de MP4; 75 MB y otros objetivos anteriores son referencias opcionales. Usar compresión por calidad variable por defecto cuando se solicite comprimir; verificar copia y mantener máster. Si la copia no supera los controles, no sacrificar resolución, frecuencia, nitidez ni audio para reducir peso.
