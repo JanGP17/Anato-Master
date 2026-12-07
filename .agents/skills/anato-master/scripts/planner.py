@@ -194,7 +194,7 @@ def run_plan(root,apply=False):
         seen.add(i); scene=byid[i]; rel='originales/planificados/'+i+'.json'
         try:
             if apply and scene.get('composicion') not in (None,'',rel): raise ValueError('composición manual existente; no sobrescribir')
-            layout,w=plan(root,spec,scene['fin']-scene['inicio']); layout['plan_origen']={'hash':a.digest(spec),'fps':a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS,'canvas':list(a.root_canvas(root)),'motor':a.sha(Path(__file__)),'fuentes':{p:a.sha(a.path(root,p)) for p in sorted({t['evidencia_ancla'] for t in spec.get('rotulos',[])} | {l[k] for l in layout['capas'] for k in ('archivo','fuente') if k in l})}}; outputs.append((scene,rel,layout)); report.append({'escena':i,'estado':'PROPUESTA','advertencias':w})
+            layout,w=plan(root,spec,scene['fin']-scene['inicio']); layout['plan_origen']={'hash':a.digest(spec),'fps':a.project_fps(a.load(root/'proyecto.json')) if (root/'proyecto.json').exists() else a.FPS,'canvas':list(a.root_canvas(root)),'motor':a.sha(Path(__file__)),'fuentes':{p:a.sha(a.path(root,p)) for p in sorted({t['evidencia_ancla'] for t in spec.get('rotulos',[])} | {l[k] for l in layout['capas'] for k in ('archivo','fuente','evidencia_didactica') if k in l})}}; outputs.append((scene,rel,layout)); report.append({'escena':i,'estado':'PROPUESTA','advertencias':w})
         except (ValueError,KeyError,TypeError,OSError) as e: report.append({'escena':i,'estado':'BLOQUEADO','motivo':str(e)})
     if not specs: raise ValueError('planes vacíos')
     a.dump(root/'output/planificacion.json',report)
