@@ -9,7 +9,7 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 REPORT = "output/quality_gate.json"
 
 
@@ -55,6 +55,10 @@ def evaluate(root):
                         add("APOYO_SIN_FRAGMENTO","BLOQUEANTE","El fragmento del apoyo no coincide con el guion definitivo",sid,lid)
                 # Render the individual tile to catch overflow and empty visual layers before encoding.
                 tile = studio.prep(root, layer)
+                if "movimiento" in layer:
+                    import didactic_motion as dm
+                    start,end,_=studio.interval(layer,n)
+                    dm.check_bounds(tile,layer["movimiento"],end-start)
                 if t in ("imagen", "lupa", "texto", "tarjeta") and tile.getchannel("A").getextrema()[1] == 0:
                     add("CAPA_INVISIBLE", "BLOQUEANTE", "Capa completamente transparente", sid, lid)
                 if t in ("imagen", "lupa"):
