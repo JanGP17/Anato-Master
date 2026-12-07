@@ -33,6 +33,7 @@ def demo(root):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(b"\x00\x00"*48000*6)
     p=a.load(root/"proyecto.json")
     p.update(guion="originales/script.txt",narracion="originales/voice.wav",mezcla="originales/voice.wav",fondo="originales/background.png",total_frames=n)
+    p["direccion_artistica"]=dict(paleta=dict(texto=["#F6FBFF"],contorno=["#0D1F34","#153044","#20242B"],acento=["#65E1F7","#52D7FF"],superficie=["#142537"]),tipografia=["originales/font.ttf"],jerarquia=dict(titulo=[60,88],termino=[48,68],secundario=[42,54],credito=[36,46]))
     a.dump(root/"proyecto.json",p)
     a.dump(root/"recursos.json",[dict(id="R",cliente=p["cliente"],archivo="originales/figure.png",fuente="geometría sintética propia",localizador="demo_visual_finish.py",licencia="propia",atribucion="fixture técnica",derechos="AUTORIZADO")])
     a.dump(root/"escenas.json",[dict(id="B",inicio=0,fin=n,clip="clips/B.mp4",recursos=["R"],dependencias=[],composicion="originales/layout.json")])
@@ -74,6 +75,8 @@ def demo(root):
              deformacion=dict(rejilla=[5,5],claves=[dict(frame=0,desplazamientos=zero),dict(frame=24,desplazamientos=move),dict(frame=38,desplazamientos=move),dict(frame=53,desplazamientos=zero)])),
         dict(id="shape_label",tipo="texto",texto="Cambio de forma",rect=[1110,850,660,90],inicio=80,entrada="fade",entrada_frames=12,**common)
     ]
+    for layer in layers:
+        if layer["tipo"]=="texto": layer["jerarquia_visual"]="termino" if layer["id"]=="label" else "secundario"
     a.dump(orig/"layout.json",dict(capas=layers))
     rc=o.run(root)
     state=a.load(root/o.STATE)
