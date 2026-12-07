@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 
 # Each rule requires a process, relation or comparison, not merely a structure name.
 RULES=(
@@ -59,9 +59,43 @@ def opportunities(fragment, word_offset, bounds, scene_start, scene_end, fps, me
     # opportunities may be represented as a single coherent sequence during review.
     return rows
 
-def summarize(briefs):
+def summarize(briefs,fps=24):
     rows=[dict(escena=b["escena"],**r) for b in briefs for r in b.get("animaciones_didacticas",[])]
     return dict(version=VERSION,estado="PROPUESTA_NO_APROBADA",
                 oportunidades=len(rows),alta_prioridad=sum(r["prioridad"]=="ALTA" for r in rows),
                 escenas_sin_propuesta=[b["escena"] for b in briefs if not b.get("animaciones_didacticas")],
-                propuestas=rows,nota="Reglas léxicas y temporales orientativas; revisar todo el guion. No detecta todos los mecanismos, no valida causalidad ni genera animación. Seleccionar solo si aporta comprensión, sin competir con la anatomía, texto ni narración.")
+                propuestas=rows,agenda=select_supports(rows,fps),nota="Reglas léxicas y temporales orientativas; revisar todo el guion. No detecta todos los mecanismos, no valida causalidad ni genera animación. Seleccionar solo si aporta comprensión, sin competir con la anatomía, texto ni narración.")
+
+def select_supports(rows,fps):
+    """Rank proposals, reserve narration intervals without moving or shortening them."""
+    from bisect import bisect_right
+    if type(fps) is not int or fps<=0: raise ValueError("FPS inválidos")
+    gap=max(1,round(.25*fps))
+    # Review-only, negated and too-short clauses never get automatic selection.
+    indexed=[]
+    for i,r in enumerate(rows):
+        a,b=r["inicio_propuesto"],r["fin_propuesto"]
+        if type(a) is not int or type(b) is not int or not 0<=a<b: raise ValueError("intervalo didáctico inválido")
+        if r["prioridad"]=="ALTA" and not r.get("negacion_o_inhibicion") and b-a>=2*fps:
+            indexed.append((b,a,i,r["puntuacion"]))
+    indexed.sort()
+    ends=[r[0] for r in indexed]
+    # Weighted interval selection, including the gap. No forced number of supports.
+    dp=[(0,())]
+    for j,(b,a,i,score) in enumerate(indexed):
+        prev=bisect_right(ends,a-gap,0,j)
+        selected=(dp[prev][0]+score,dp[prev][1]+(i,))
+        skip=dp[-1]
+        dp.append(selected if selected[0]>skip[0] else skip)
+    selected=set(dp[-1][1]); agenda=[]
+    for i,r in enumerate(rows):
+        a,b=r["inicio_propuesto"],r["fin_propuesto"]
+        use=i in selected
+        agenda.append(dict(indice=i,escena=r["escena"],fragmento=r["fragmento"],tipo=r["tipo"],
+            inicio=a,fin=b,decision="PROPONER_APOYO" if use else "REVISAR_SIN_APOYO_AUTOMATICO",
+            motivo="Valor explicativo y ventana sin competencia" if use else "Prioridad, contexto o proximidad requieren decisión editorial",
+            entrada_frames=min(round(.25*fps),(b-a)//4) if use else 0,
+            salida_frames=min(round(.25*fps),(b-a)//4) if use else 0,
+            estado="PENDIENTE_REVISION",metodo_temporal=r["metodo_temporal"]))
+    return dict(separacion_preventiva_frames=gap,seleccionados=len(selected),total=len(rows),intervalos=agenda,
+        nota="Propuesta global, no mueve frases ni impone cuotas. Combinar apoyos en una secuencia común si mejora la comprensión. No genera capas ni certifica sincronía.")
