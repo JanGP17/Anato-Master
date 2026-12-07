@@ -72,6 +72,30 @@ def inspect_layout(layout,n,canvas=(W,H)):
         if t not in ('imagen','texto','tarjeta','lupa','foco','conector'): raise ValueError(f'tipo desconocido {t}')
         if t in ('imagen','lupa') and not l.get('persistente',False) and (not d or l.get('entrada')=='none'): findings.append(f'{i}: entrada nueva sin animación')
     errors=[]
+    byid={l['id']:l for l in layout['capas']}
+    supports=[l for l in layout['capas'] if l.get('rol')=='apoyo_didactico']
+    for l in supports:
+        i=l['id']; target=byid.get(l.get('objetivo_principal'))
+        if not target or target is l or target['tipo'] not in ('imagen','lupa') or target.get('rol')=='apoyo_didactico':
+            errors.append(f'{i}: apoyo sin recurso anatómico principal válido'); continue
+        start,end,_=interval(l,n); ts,te,td=interval(target,n)
+        if not ts+td<=start<end<=te: errors.append(f'{i}: apoyo fuera de intervalo estable del recurso principal')
+        if not all(a.nonempty(l.get(k)) for k in ('motivo_didactico','evidencia_didactica','fragmento_narrado')):
+            errors.append(f'{i}: falta propósito, fragmento o evidencia del apoyo')
+        if l.get('marcador')=='pulso' and not l.get('salida_frames'):
+            errors.append(f'{i}: pulso didáctico requiere salida gradual')
+        if l['tipo'] in ('imagen','lupa','tarjeta'):
+            x,y,w,h=rect(l['rect'],canvas); X,Y,V,Z=rect(target['rect'],canvas)
+            if w*h>.30*math.prod(canvas): findings.append(f'{i}: apoyo ocupa más del 30% del lienzo; revisar protagonismo')
+            if max(x,X)<min(x+w,X+V) and max(y,Y)<min(y+h,Y+Z):
+                findings.append(f'{i}: apoyo solapa recurso principal; revisar oclusión real')
+        findings.append(f'{i}: comprobar utilidad didáctica, exactitud y sincronía de apoyo')
+    panels=[l for l in supports if l['tipo'] in ('imagen','lupa','tarjeta')]
+    for j,l in enumerate(panels):
+        x,y,_=interval(l,n)
+        for other in panels[j+1:]:
+            u,v,_=interval(other,n)
+            if max(x,u)<min(y,v): findings.append(f"{l['id']} / {other['id']}: apoyos simultáneos; revisar carga visual")
     for j,(i,s,e,p) in enumerate(connectors):
         for k,u,v,q in connectors[j+1:]:
             if max(s,u)<min(e,v) and any(seg_cross(x,y,z,t) for x,y in zip(p,p[1:]) for z,t in zip(q,q[1:])): errors.append(f'cruce/contacto de conectores simultáneos: {i} / {k}')
@@ -88,7 +112,7 @@ def layout_data(root,s):
         verify(root,s,l)
     deps={rel,p['fondo']} | set(l.get('plan_origen',{}).get('fuentes',{})); byid={r['id']:r for r in a.load(root/'recursos.json')}
     for x in l['capas']:
-        for k in ('archivo','fuente'):
+        for k in ('archivo','fuente','evidencia_didactica'):
             if k in x: deps.add(x[k])
         if x['tipo'] in ('imagen','lupa'):
             rid=x.get('recurso'); r=byid.get(rid)
