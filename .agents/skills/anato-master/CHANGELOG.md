@@ -1,6 +1,9 @@
 # Cambios
 
-## 0.10.2 — candidata de frecuencia configurable
+## 0.10.2 — candidata operativa asistida (7 de diciembre de 2026)
+- Animation Needs 0.1, Animation Design 0.2, preproducción 0.8 y orquestador 0.6.17: barrido completo de guion, decisiones contextuales abierto-v2, intervenciones imprescindibles obligatorias, muestras de cambio del MP4. 237 pruebas confirmadas en CI 47755876047; base 4df4182d63195293dd6dd4d83f676b8a3d2d1281. Guía de arranque y recuperación persistente. Primera producción real abierta-v2 pendiente; no promover versión final. Mantener rama independiente y archivos de clientes privados.
+
+## 0.10.2 — historial de desarrollo de la candidata
 - Clinical Motion 0.1: cinemática inversa 3D general de dos segmentos, contactos fijos y límites angulares declarados, validación por fotograma y dependencia de escena opcional. Nuevo piloto Blender de incorporación desde silla con personaje proxy, escenario, luces y cámara propios; seis pruebas y render pendientes. No es simulación biomecánica ni actor realista.
 - Dirección abierta: 223 pruebas superadas (47753379647). Piloto vertical de codo: 276 frames, 11,5 s, 1080×1920/24, SHA y decodificación verificados; un bloqueo de escucha, tres avisos Quality Gate, cuatro Visual Quality y tres Audio Quality, cero Frame Quality. Movimiento complementario demasiado elemental y espacio desaprovechado; no aprobado.
 
