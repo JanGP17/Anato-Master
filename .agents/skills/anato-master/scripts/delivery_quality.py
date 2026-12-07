@@ -14,7 +14,7 @@ import anato as a
 import frame_quality as f
 import studio
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 REPORT="output/delivery_quality.json"
 REVIEW="revision_compresion.json"
 COPY="output/entrega_comprimida.mp4"
@@ -84,6 +84,8 @@ def evaluate(root):
                 if l["tipo"] not in ("texto","tarjeta","imagen","lupa","conector","foco"): continue
                 begin,end,_=studio.interval(l,s["fin"]-s["inicio"])
                 if not begin<=local<end: continue
+                import scene_reflow as sr
+                l=sr.shifted(l,local)
                 if l["tipo"]=="conector":
                     pts=l["puntos"]; pad=5*l.get("grosor",6)+12
                     x0=max(0,min(t[0] for t in pts)-pad); y0=max(0,min(t[1] for t in pts)-pad)
