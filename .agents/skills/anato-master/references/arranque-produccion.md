@@ -38,6 +38,9 @@ python .agents/skills/anato-master/scripts/orchestrator.py proyectos/NuevoVideo 
 ```
 Entre estos comandos el agente debe completar las entradas, análisis, recursos y verificaciones indicados. No son un script de generación autónoma de extremo a extremo.
 
+## Validación integrada (bloque 5)
+CI 47764975490: 262 pruebas superadas; regresión abierto-v2 + trazable-v1 valida bloqueo sin realización, reanudación, render y reporte vinculado al máster. El piloto independiente tests/demo_integrated_elbow.py combina escena cotidiana ilustrada, animación vectorial original y síntesis estática en una narración. Referencias OpenStax 11.1 y 11.5; no usar como plantilla ni producción de cliente. El flujo normal debe detenerse por cues ESTIMADA; exclusivamente en el diagnóstico aislado se permite render de bajo nivel, sin autorización de entrega. La ejecución y evaluación perceptiva están pendientes. Antes de usar un cliente real, verificar fuentes, voz, permisos y perfil, y corregir todos los hallazgos de la producción. El piloto 3D corregido sigue pendiente de confirmación.
+
 ## 3. Estado y límites
 - CI de 237 pruebas confirmado. Incluye detección contextual preliminar, cobertura del guion, obligación de intervenir en momentos imprescindibles y diagnóstico de cambios en muestras.
 - Motor nativo: composición, rótulos, efectos, flujos, movimiento articulado, deformación, cámara, profundidad, continuidad, redistribución, sincronización con marcas, QA y compresión flexible.
