@@ -84,10 +84,13 @@ def validate(layout,n,size,interval,seg_cross):
     for group,members in groups.items():
         if not any(l["tipo"] in ("imagen","lupa") and l.get("rol")!="apoyo_didactico" for l in members): raise ValueError("grupo sin imagen principal")
     for l in layers:
-        linked=[l.get("objetivo_principal"),l.get("articulacion",{}).get("padre")]
+        linked=[l.get("articulacion",{}).get("padre")]
+        if l["tipo"] in ("conector","foco"): linked.append(l.get("objetivo_principal"))
         for ident in linked:
             if ident and ident in byid and l.get("redistribucion")!=byid[ident].get("redistribucion"):
                 raise ValueError("redistribución separa objetivo o padre articulado")
+    if "reserva_composicion" in layout:
+        reservation(layout,size)
     if not groups: return []
     camera=layout.get("camara")
     for f in range(n):
@@ -114,3 +117,15 @@ def validate(layout,n,size,interval,seg_cross):
                 if (a.get("redistribucion") or b.get("redistribucion")) and intersects(bounds(a,size),bounds(b,size)):
                     raise ValueError(f"redistribución solapa rótulos {a['id']} / {b['id']} en frame {f}")
     return [f"Grupo {name}: revisar anclajes declarados, solapes de imágenes y pertinencia de la redistribución" for name in groups]
+
+def reservation(layout,size):
+    spec=layout["reserva_composicion"]
+    if not isinstance(spec,dict) or set(spec)!={"capas","rect"} or not isinstance(spec["capas"],list) or not spec["capas"] or len(set(spec["capas"]))!=len(spec["capas"]):
+        raise ValueError("reserva requiere capas únicas y rectángulo")
+    byid={l["id"]:l for l in layout["capas"]}
+    if any(x not in byid for x in spec["capas"]): raise ValueError("reserva con capa ausente")
+    layers=[byid[x] for x in spec["capas"]]
+    if not any(l["tipo"] in ("imagen","lupa") and l.get("rol") not in ("ambiental","apoyo_didactico") for l in layers):
+        raise ValueError("reserva sin imagen principal")
+    if not isinstance(spec["rect"],list) or len(spec["rect"])!=4: raise ValueError("rectángulo de reserva inválido")
+    return propose_shift(layers,spec["rect"],size,margin=round(min(size)*.022))
