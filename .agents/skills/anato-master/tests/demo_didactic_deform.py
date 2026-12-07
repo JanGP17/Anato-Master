@@ -78,6 +78,17 @@ def demo(root):
     for layer in layers:
         if layer["tipo"]=="texto": layer["jerarquia_visual"]="termino" if layer["id"]=="label" else "secundario"
     camera=dict(motivo="Acercamiento suave al recurso principal y retorno para el apoyo",claves=[dict(frame=0,zoom=1,dx=0,dy=0),dict(frame=48,zoom=1.06,dx=14,dy=0),dict(frame=72,zoom=1.06,dx=14,dy=0),dict(frame=112,zoom=1,dx=0,dy=0)])
+    # A decorative translucent plane, separate from all educational content.
+    ambient=Image.new("RGBA",(600,300)); ad=ImageDraw.Draw(ambient)
+    for i in range(4):
+        ad.arc((12+i*17,12+i*17,588-i*17,288-i*17),190,345,fill=(85,164,194,25-i*5),width=2)
+    ambient.save(orig/"ambient.png")
+    resources=a.load(root/"recursos.json")
+    resources.append(dict(id="RA",cliente=p["cliente"],archivo="originales/ambient.png",fuente="geometría ambiental propia",localizador="demo_didactic_deform.py",licencia="propia",atribucion="fixture técnica",derechos="AUTORIZADO"))
+    a.dump(root/"recursos.json",resources)
+    scenes=a.load(root/"escenas.json"); scenes[0]["recursos"].append("RA"); a.dump(root/"escenas.json",scenes)
+    layers.insert(0,dict(id="ambient",tipo="imagen",archivo="originales/ambient.png",recurso="RA",rect=[1050,120,600,300],rol="ambiental",entrada="none",persistente=True))
+    camera["profundidad"]=dict(fondo=.25,ambiental=.6)
     a.dump(orig/"layout.json",dict(capas=layers,camara=camera))
     rc=o.run(root)
     state=a.load(root/o.STATE)
