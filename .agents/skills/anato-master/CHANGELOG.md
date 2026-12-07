@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Scene Continuity 0.1 y Quality Gate 0.8: candidatos por recurso compartido, contrato explícito de capas conservadas en escenas contiguas, igualdad RGBA en límite con cámara y pose, rechazo de reentradas y saltos, dependencias de piezas y objetivos. Siete pruebas y demo de dos escenas pendientes. No redistribuye automáticamente ni certifica continuidad perceptual.
+- Paralaje anterior: 196 pruebas y render superados (47748929360, 47748893539); SHA y decodificación de 144 frames verificados, cero bloqueos y hallazgos de Frame Quality, tres observaciones manuales.
+
 - Studio 0.9.7 y Scene Camera 0.2: profundidad opcional en tres planos, factores ordenados, contenido educativo con transformación común, validación de imágenes ambientales, composición alfa separada y regiones de compresión por plano. Seis pruebas y muestra nativa pendientes; no es simulación 3D.
 - Cámara anterior: 190 pruebas y render superados (47748304167, 47748293310).
 
