@@ -9,14 +9,14 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 REPORT = "output/quality_gate.json"
 
 
 def evaluate(root):
     project, resources, scenes, cues = [a.load(root / f) for f in a.MANIFESTS]
     findings = []
-    support_reports=[]
+    support_reports=[]; continuity_reports=[]; layouts={}
     def add(code, status, detail, scene=None, layer=None):
         findings.append(dict(codigo=code, estado=status, escena=scene,
                              capa=layer, detalle=detail))
@@ -33,6 +33,7 @@ def evaluate(root):
             continue
         try:
             _, layout, n, _, _, warnings = studio.layout_data(root, s)
+            layouts[sid]=layout
             for warning in warnings:
                 # Existing heuristics are not objective failures in all identities.
                 add("GEOMETRIA_ADVERTENCIA", "REVISION_MANUAL", warning, sid)
@@ -83,6 +84,19 @@ def evaluate(root):
             dm.check_scene_bounds(prepared,n,studio.interval)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             add("COMPOSICION_INVALIDA", "BLOQUEANTE", str(exc), sid)
+    import scene_continuity as continuity
+    for index,s in enumerate(scenes):
+        current=layouts.get(s["id"])
+        if current is None: continue
+        previous_scene=scenes[index-1] if index else None
+        previous=layouts.get(previous_scene["id"]) if previous_scene else None
+        try:
+            report=continuity.boundary(root,previous_scene,previous,s,current,a.project_canvas(project),studio)
+            continuity_reports.append(report)
+            if report["estado"]=="SIN_CONTRATO" and report["candidatos"]:
+                add("CONTINUIDAD_POR_REVISAR","REVISION_MANUAL","Recurso compartido entre escenas: revisar continuidad o justificar nuevo encuadre",s["id"])
+        except (ValueError,KeyError,TypeError,OSError) as exc:
+            add("CONTINUIDAD_INVALIDA","BLOQUEANTE",str(exc),s["id"])
     for r in resources:
         if not r.get("mascara"):
             continue
@@ -96,7 +110,7 @@ def evaluate(root):
     blockers = sum(f["estado"] == "BLOQUEANTE" for f in findings)
     review = len(findings) - blockers
     return dict(version=VERSION, estado="BLOQUEADO" if blockers else "SIN_BLOQUEOS_AUTOMATICOS",
-                bloqueantes=blockers, revision_manual=review, hallazgos=findings,apoyos=support_reports,
+                bloqueantes=blockers, revision_manual=review, hallazgos=findings,apoyos=support_reports,continuidad=continuity_reports,
                 limite="No certifica anatomía, anclas, contraste real, persistencia, movimiento, textos incrustados ni escucha. QA integral sigue siendo obligatoria.")
 
 
