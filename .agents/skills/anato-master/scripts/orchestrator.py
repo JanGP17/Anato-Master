@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.14'
+VERSION='0.6.15'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -95,6 +95,13 @@ def rels(root,p,resources,scenes,*,clips=False):
                 for x in l['capas']: out.update(x[k] for k in ('archivo','fuente','evidencia_didactica') if a.nonempty(x.get(k)))
             except (ValueError,KeyError,TypeError,OSError): pass
     if (root/'planes.json').exists(): out.add('planes.json')
+    if (root/'sincronizacion.json').exists():
+        out.add('sincronizacion.json')
+        spec=a.load(root/'sincronizacion.json')
+        if a.nonempty(spec.get('palabras')): out.add(spec['palabras'])
+        for sound in spec.get('sonidos',[]):
+            if a.nonempty(sound.get('archivo')): out.add('identidad/sonidos/'+sound['archivo'])
+        if p.get('mezcla')=='output/mezcla_sync.wav': out.add('output/mezcla_sync.json')
     return out
 
 
