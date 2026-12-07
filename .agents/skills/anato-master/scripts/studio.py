@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.5'
+VERSION='0.9.6'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -121,6 +121,9 @@ def inspect_layout(layout,n,canvas=(W,H)):
     for j,(i,s,e,(x,y,w,h)) in enumerate(boxes):
         for k,u,v,(X,Y,V,Z) in boxes[j+1:]:
             if max(s,u)<min(e,v) and max(x,X)<min(x+w,X+V) and max(y,Y)<min(y+h,Y+Z): findings.append(f'solape de cajas de texto simultáneas: {i} / {k}')
+    if 'camara' in layout:
+        import scene_camera as sc
+        sc.validate(layout['camara'],layout['capas'],n,canvas,interval)
     return errors,findings
 
 def layout_data(root,s):
@@ -137,7 +140,7 @@ def layout_data(root,s):
             if not r or rid not in s['recursos'] or r.get('archivo')!=x['archivo']: errors.append(f"{x['id']}: archivo no coincide con recurso inventariado de escena")
     for dep in deps: a.path(root,dep)
     if errors: raise ValueError('\n'.join(errors))
-    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
+    key=a.digest({'version':VERSION,'fps':a.project_fps(p),'canvas':a.project_canvas(p),'engine':{name:a.sha(Path(__file__).with_name(name)) for name in ('studio.py','didactic_motion.py','didactic_effects.py','didactic_deform.py','scene_camera.py')},'pillow':Image.__version__,'ffmpeg':a.run(['ffmpeg','-version']).decode().splitlines()[0],'scene':{k:v for k,v in s.items() if k!='dependencias'},'background_offset':s['inicio'],'files':{d:a.sha(a.path(root,d)) for d in sorted(deps)}})
     return p,l,n,deps,key,warnings
 
 def verify_composed(root,s):
@@ -257,7 +260,7 @@ def draw_connector(im,l,k,opacity=1):
             d.polygon(poly,fill=c,outline=outline,width=2*S)
     im.alpha_composite(alpha(tile.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS),opacity),(x0,y0))
 
-def frame(bg,layers,n,f,copy_background=True):
+def frame(bg,layers,n,f,copy_background=True,camera=None):
     im=bg.copy() if copy_background else bg
     import didactic_motion as dm
     import didactic_effects as de
@@ -283,7 +286,8 @@ def frame(bg,layers,n,f,copy_background=True):
         elif mode=='slide': x+=round(l.get('dx',36)*(1-k)); y+=round(l.get('dy',0)*(1-k))
         part=alpha(part,(k if mode!='none' else 1)*opacity)
         im.alpha_composite(part,(x,y))
-    return im.convert('RGB')
+    import scene_camera as sc
+    return sc.render(im.convert('RGB'),sc.pose(camera,f))
 
 class FrameReuse:
     """One-frame cache; reuse only equal layer state and exact background bytes.
@@ -292,8 +296,8 @@ class FrameReuse:
     Dynamic RGB is owned by the caller and converted only on cache miss.
     No changes to timeline, animation, encoder or visual quality.
     """
-    def __init__(self,layers,n,background=None,canvas=(W,H)):
-        self.canvas=canvas
+    def __init__(self,layers,n,background=None,canvas=(W,H),camera=None):
+        self.canvas=canvas; self.camera=camera
         self.layers=layers; self.n=n; self.background=background
         self.intervals=[interval(l,n) for l,_ in layers]
         self.previous_key=None; self.previous_raw=None; self.previous_rgb=None
@@ -314,13 +318,15 @@ class FrameReuse:
                   min(f-s,l['estado_opacidad'][-1]['frame']) if 'estado_opacidad' in l else 0,
                   min(f-s,l['deformacion']['claves'][-1]['frame']) if 'deformacion' in l else 0)
                   for (l,_),(s,e,d) in zip(self.layers,self.intervals))
+        import scene_camera as sc
+        key=(key,sc.pose(self.camera,f))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
         if self.background is None:
             bg=Image.frombytes('RGB',self.canvas,raw).convert('RGBA')
-            rgb=frame(bg,self.layers,self.n,f,copy_background=False).tobytes()
+            rgb=frame(bg,self.layers,self.n,f,copy_background=False,camera=self.camera).tobytes()
         else:
-            rgb=frame(self.background,self.layers,self.n,f).tobytes()
+            rgb=frame(self.background,self.layers,self.n,f,camera=self.camera).tobytes()
         self.previous_key=key; self.previous_raw=raw; self.previous_rgb=rgb
         self.calculated+=1; return rgb
 
@@ -344,7 +350,7 @@ def compose(root):
                 meta=a.stream(a.probe(bp),'video');
                 if (meta['width'],meta['height'])!=(W,H) or a.Fraction(meta['avg_frame_rate'])!=fps or a.Fraction(meta['r_frame_rate'])!=fps: raise ValueError(f'fondo dinámico debe ser {W}x{H}/{fps} nativo')
                 bgproc=subprocess.Popen(['ffmpeg','-v','error','-stream_loop','-1','-i',str(bp),'-ss',str(s['inicio']/fps),'-frames:v',str(n),'-an','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-            renderer=FrameReuse(layers,n,None if bgproc else bg,canvas)
+            renderer=FrameReuse(layers,n,None if bgproc else bg,canvas,l.get('camara'))
             tmp=dest.with_suffix('.tmp.mp4'); proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','15','-pix_fmt','yuv420p','-video_track_timescale','24000',str(tmp)],stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
             try:
                 for f in range(n):
