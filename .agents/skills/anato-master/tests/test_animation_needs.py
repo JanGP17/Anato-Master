@@ -55,4 +55,49 @@ class AnimationNeedsTests(unittest.TestCase):
         self.assertEqual(ad.probe_moments(jobs,static,None,(320,240))[0]["estado"],"SIN_CAMBIO_MEDIBLE_REVISAR")
         self.assertEqual(ad.probe_moments(jobs,changing,None,(320,240))[0]["estado"],"CAMBIO_VISUAL_OBSERVADO")
 
+    def test_context_crosses_scene_boundaries(self):
+        text="Al subir escaleras cambia su postura."
+        n=len(an.WORD.findall(text))
+        rows=an.scan(text,0,[i*12 for i in range(n+1)],0,n*12,24,"ESTIMADA","B","Una persona presenta molestias.")
+        self.assertEqual(rows[0]["prioridad"],"ALTA_CANDIDATA")
+        self.assertIn("ACCION_EN_CONTEXTO_HUMANO",rows[0]["senales"])
+        self.assertEqual(rows[0]["palabra_fin"],n)
+
+    def test_context_neighbors_include_different_scenes(self):
+        first=self.scan("Una persona presenta molestias.")
+        second=self.scan("Esto modifica su postura.")
+        second[0].update(id="B:1",escena="B")
+        report=an.report([dict(necesidades_animacion=first),dict(necesidades_animacion=second)])
+        self.assertEqual(report["fragmentos"][0]["contexto_siguiente"][0]["escena"],"B")
+        self.assertEqual(report["fragmentos"][1]["contexto_anterior"][0]["escena"],"A")
+        self.assertIn("REFERENCIA_AL_CONTEXTO",report["fragmentos"][1]["senales"])
+
+    def test_conditional_and_negated_statement_not_forced(self):
+        rows=self.scan("Si se bloquea el paso, la señal no se transmite.")
+        self.assertIn("CONDICION_O_CONTRASTE",rows[0]["senales"])
+        self.assertIn("NEGACION_O_INHIBICION",rows[0]["senales"])
+        self.assertEqual(rows[0]["estado"],"DECISION_SEMANTICA_PENDIENTE")
+
+    def test_priority_review_across_different_cuts(self):
+        rows=self.scan("Una persona sube escaleras. Esto cambia su postura.")
+        scenes=[dict(id="X",direccion_animacion=dict(necesidades=[
+            dict(fragmento="Una persona",nivel="ESTATICA",razon="Introducción"),
+            dict(fragmento="sube escaleras. Esto cambia su postura.",nivel="COMPLEMENTARIA",razon="Revisar representación")]))]
+        audited=an.review_decisions(rows,scenes)
+        self.assertEqual(audited[0]["estado"],"RECONSIDERAR_PRIORIDAD")
+        self.assertEqual(len(audited[0]["decisiones"]),2)
+        scenes[0]["direccion_animacion"]["necesidades"][1]["nivel"]="IMPRESCINDIBLE"
+        self.assertEqual(an.review_decisions(rows,scenes)[0]["estado"],"DECISION_REGISTRADA")
+
+    def test_incomplete_scan_rejected(self):
+        rows=self.scan("El tejido cambia. La región está delimitada.")
+        script,scene=self.fixture()
+        with self.assertRaisesRegex(ValueError,"no cubre"): an.review_decisions(rows[:1],[scene])
+
+    def test_decimal_and_punctuation_word_coverage(self):
+        text="La distancia es 2.5 mm; ¿qué cambia? Nada."
+        rows=self.scan(text)
+        self.assertEqual(rows[-1]["palabra_fin"],len(an.WORD.findall(text)))
+        self.assertTrue(all(a["palabra_fin"]==b["palabra_inicio"] for a,b in zip(rows,rows[1:])))
+
 if __name__=="__main__": unittest.main()
