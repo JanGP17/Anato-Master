@@ -50,6 +50,8 @@ def demo(root):
     # Trace and callout intentionally share a geometric anchor but are never simultaneous.
     # Preserve the route for the first part, then transition to the callout.
     layers[2]["fin"]=73
+    (orig/"ruta.txt").write_text("Geometría sintética propia: pulso demostrativo; no representa una vía anatómica.",encoding="utf8")
+    layers[2].update(marcador="pulso",rol="apoyo_didactico",objetivo_principal="main",motivo_didactico="Mostrar progresión localizada sin cubrir la figura",fragmento_narrado="Demostración de trazado, enfoque y ampliación.",evidencia_didactica="originales/ruta.txt",entrada_frames=37)
     a.dump(orig/"layout.json",dict(capas=layers))
     rc=o.run(root)
     state=a.load(root/o.STATE)
