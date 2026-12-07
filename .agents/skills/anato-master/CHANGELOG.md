@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.2 y Didactic Motion 0.1: transformaciones rígidas 2D de recursos secundarios con claves, pivote, escala uniforme, interpolación suave y salida gradual; validación de límites en cada frame, caché por pose, Quality Gate 0.4. Muestreo de pulso en posición real. Seis pruebas nuevas y demostración nativa independiente. CI pendiente; no es simulación biomecánica/anatómica automática.
+- Muestra del pulso 47740023706: MP4 de 144 frames, 24 FPS, hash y decodificación comprobados; advertencia de contraste local, QA pendiente.
+
 - Dirección didáctica 0.1, preproducción 0.5, Studio 0.9.1 y orquestador 0.6.12: oportunidades por fragmento, prioridad y proceso con cautela por negación; reporte vinculado a etapa de preproducción. Apoyos declarados con propósito, fuente y objetivo principal; detección de fragmentos no presentes en guion, advertencias de oclusión y concurrencia. Marcador de pulso localizado con salida suave; cinco pruebas nuevas y regresión de integración de informe. Muestra sintética actualizada, CI pendiente. No certifica mecanismos ni automatiza animaciones anatómicas complejas.
 - CI anterior: 138 pruebas superadas (47713019065).
 
