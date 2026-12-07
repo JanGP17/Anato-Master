@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.11'
+VERSION='0.6.12'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -210,8 +210,8 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         args=[root]; inputs=['proyecto.json','recursos.json']+[p[k] for k in ('guion','narracion') if a.nonempty(p.get(k))]
         for opt,rel in (('--palabras',words),('--catalogo',catalog)):
             if rel: args.extend([opt,rel]); inputs.append(rel)
-        if w.step('preparacion',inputs,'preproduce.py',args,lambda:['output/preproduccion.json','output/escenas.propuestas.json','output/cues.propuestos.json']): return 2
-        return w.block('revision_preproduccion','Revisar y aplicar propuesta con preproduce --apply; completar recursos y anclas')
+        if w.step('preparacion',inputs,'preproduce.py',args,lambda:['output/preproduccion.json','output/direccion_didactica.json','output/escenas.propuestas.json','output/cues.propuestos.json']): return 2
+        return w.block('revision_preproduccion','Revisar propuesta y oportunidades didácticas; aplicar con preproduce --apply; completar recursos y anclas')
     has_candidate=(root/'output/candidato.mp4').exists() or (root/'qa.json').exists()
     valid=candidate_valid(root) if has_candidate else False
     if has_candidate and (not valid or not render_origin(w,rels(root,p,r,s,clips=True))):
