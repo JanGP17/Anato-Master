@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- SyncAV 0.8, Sync Interventions 0.1 y orquestador 0.6.15: contratos opcionales de eventos visuales y sonoros con frases, ocurrencia, offset justificado y tolerancia por FPS, comprobación de claves de movimiento, cámara, reflow, deformación, estado y flujo. Firmas incluyen marcas externas y sonidos; validación en lienzo nativo. Siete pruebas nuevas pendientes. Sin retiming automático de animaciones ni certificación acústica.
+- Redistribución anterior: 210 pruebas y muestra superadas (47750415842,47750489334); 192 frames FHD/24, SHA y decodificación verificados, cinco capas idénticas al corte, desplazamiento propuesto de -299 px, cero bloqueos/hallazgos Frame Quality, cinco observaciones manuales.
+
 - Studio 0.9.8, Scene Reflow 0.1, Quality Gate 0.9: traslación coordinada de grupos educativos, propuesta axial para reservar espacio, límites y cruces/solapes por frame, caché, continuidad y muestreo/ROI desplazados. Siete pruebas nuevas y demo de dos escenas con redistribución pendientes. No modifica automáticamente la composición completa.
 - Continuidad anterior: 203 pruebas y render superados (47749387170,47749293489); SHA y decodificación verificados, cuatro capas idénticas en límite, cero bloqueos/hallazgos Frame Quality, cinco observaciones manuales.
 
