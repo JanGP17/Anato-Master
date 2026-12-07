@@ -27,8 +27,8 @@ def build():
     planes=[dict(trayectoria="cup",normal=[0,0,1],distancia=1.02,radio=.09,inicio=0,fin=n,tolerancia=.001)]
     for side in ("L","R"):
         planes.append(dict(trayectoria="ankle"+side,normal=[0,0,1],distancia=0,radio=.09,inicio=0,fin=n,tolerancia=.001))
-    result["contactos_moviles"]=cs.review_contacts(result["poses"],moving)
-    result["planos"]=cs.review_planes(result["poses"],planes)
+    spec.update(contactos_moviles=moving,planos=planes)
+    result=cm.evaluate(spec,n)
     return spec,result,moving,planes
 
 if __name__=="__main__":
