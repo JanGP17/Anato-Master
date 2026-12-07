@@ -6,7 +6,7 @@ import anato as a
 import didactic_direction as dd
 import animation_needs as needs
 
-VERSION='0.8.0'
+VERSION='0.9.0'
 WORD=re.compile(r'[^\W_]+(?:[-’\'][^\W_]+)*',re.UNICODE)
 
 
@@ -131,9 +131,11 @@ def prepare(root,wordfile=None,termfile=None,seconds=12):
         if end-start>seconds*fps*1.35: issues.append({'escena':sid,'motivo':'bloque largo sin corte seguro; revisar segmentación'})
         if not terms: issues.append({'escena':sid,'motivo':'sin términos del catálogo; identificar manualmente; no implica ausencia de anatomía'})
     method='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO'
+    previous_context=''
     for brief,(i,j,start,end,fragment) in zip(briefs,gs):
         brief['animaciones_didacticas']=dd.opportunities(fragment,i,bounds,start,end,fps,method)
-        brief['necesidades_animacion']=needs.scan(fragment,i,bounds,start,end,fps,method,brief['escena'])
+        brief['necesidades_animacion']=needs.scan(fragment,i,bounds,start,end,fps,method,brief['escena'],previous_context)
+        previous_context=fragment
     paths=[p['guion'],p['narracion'],'recursos.json']+[x for x in (wordfile,termfile) if x]
     return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,direccion_didactica=dd.summarize(briefs,fps),necesidades_animacion=needs.report(briefs),incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
 
