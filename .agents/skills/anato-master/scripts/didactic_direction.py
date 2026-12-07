@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-VERSION="0.2.0"
+VERSION="0.3.0"
 
 # Each rule requires a process, relation or comparison, not merely a structure name.
 RULES=(
@@ -64,7 +64,7 @@ def summarize(briefs,fps=24):
     return dict(version=VERSION,estado="PROPUESTA_NO_APROBADA",
                 oportunidades=len(rows),alta_prioridad=sum(r["prioridad"]=="ALTA" for r in rows),
                 escenas_sin_propuesta=[b["escena"] for b in briefs if not b.get("animaciones_didacticas")],
-                propuestas=rows,agenda=select_supports(rows,fps),nota="Reglas léxicas y temporales orientativas; revisar todo el guion. No detecta todos los mecanismos, no valida causalidad ni genera animación. Seleccionar solo si aporta comprensión, sin competir con la anatomía, texto ni narración.")
+                propuestas=rows,agenda=select_supports(rows,fps),revision_abierta=[dict(escena=b["escena"],fragmento=b.get("texto_narrado",""),estado="DISENAR_DESDE_CONTENIDO",nota="Analizar significado y decidir animación original o composición estática, incluso sin coincidencias léxicas.") for b in briefs],nota="Reglas léxicas y temporales orientativas, no catálogo de técnicas ni autorización para animar; revisar todo el guion. No detecta todos los mecanismos, no valida causalidad ni genera animación. Seleccionar solo si aporta comprensión, sin competir con la anatomía, texto ni narración.")
 
 def select_supports(rows,fps):
     """Rank proposals, reserve narration intervals without moving or shortening them."""
