@@ -38,11 +38,12 @@ def difference(master,copy):
 def scene_plan(root,scenes):
     plan={}
     for s in scenes:
-        layers=a.load(a.path(root,s["composicion"]))["capas"] if s.get("composicion") else []
-        for j in f.sample_indices(s,layers):
+        layout=a.load(a.path(root,s["composicion"])) if s.get("composicion") else {"capas":[]}
+        layers=layout["capas"]; camera=layout.get("camara")
+        for j in f.sample_indices(s,layers,camera):
             index=s["inicio"]+j
             if index in plan: raise ValueError("escenas solapadas")
-            plan[index]=(s,j,layers)
+            plan[index]=(s,j,layers,camera)
     return plan
 
 
@@ -78,7 +79,7 @@ def evaluate(root):
     try:
         for (i,x),(j,y) in zip(left,right,strict=True):
             if i!=j: raise ValueError("muestras desalineadas")
-            s,local,layers=plan[i]; row=dict(escena=s["id"],frame=i,global_rgb=difference(x,y),regiones=[])
+            s,local,layers,camera=plan[i]; row=dict(escena=s["id"],frame=i,global_rgb=difference(x,y),regiones=[])
             for l in layers:
                 if l["tipo"] not in ("texto","tarjeta","imagen","lupa","conector","foco"): continue
                 begin,end,_=studio.interval(l,s["fin"]-s["inicio"])
@@ -89,6 +90,10 @@ def evaluate(root):
                     x1=min(canvas[0],max(t[0] for t in pts)+pad+1); y1=min(canvas[1],max(t[1] for t in pts)+pad+1)
                 else:
                     x0,y0,w,h=studio.rect(l["rect"],canvas); x1=x0+w; y1=y0+h
+                if camera:
+                    import scene_camera as sc
+                    x0,y0,x1,y1=sc.region((x0,y0,x1,y1),sc.pose(camera,local),canvas)
+                    x0,y0=max(0,x0),max(0,y0); x1,y1=min(canvas[0],x1),min(canvas[1],y1)
                 metric=difference(x[y0:y1,x0:x1],y[y0:y1,x0:x1])
                 row["regiones"].append(dict(capa=l["id"],**metric))
                 if metric["mae"]>8 or metric["fraccion_error_32"]>.08:
