@@ -9,7 +9,7 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 REPORT = "output/quality_gate.json"
 
 
@@ -67,6 +67,12 @@ def evaluate(root):
                 # Render the individual tile to catch overflow and empty visual layers before encoding.
                 tile = studio.prep(root, layer)
                 prepared.append((layer,tile))
+                if "vector_animado" in layer:
+                    import vector_motion as vm
+                    spec=layer["vector_animado"]
+                    if any(vm.render(spec,tile.size,f).getchannel("A").getextrema()[1]==0 for f in vm.sample_frames(spec)):
+                        raise ValueError("estado vectorial completamente invisible; declarar intervalo o salida explícita")
+                    add("VECTOR_REVISION_DINAMICA","REVISION_MANUAL","Revisar significado, forma, continuidad, superposición y anclas de geometría vectorial original",sid,lid)
                 if "deformacion" in layer:
                     import didactic_deform as df
                     start,end,_=studio.interval(layer,n)
