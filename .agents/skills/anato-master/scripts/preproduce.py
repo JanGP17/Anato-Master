@@ -5,7 +5,7 @@ from pathlib import Path
 import anato as a
 import didactic_direction as dd
 
-VERSION='0.5.0'
+VERSION='0.6.0'
 WORD=re.compile(r'[^\W_]+(?:[-’\'][^\W_]+)*',re.UNICODE)
 
 
@@ -133,7 +133,7 @@ def prepare(root,wordfile=None,termfile=None,seconds=12):
     for brief,(i,j,start,end,fragment) in zip(briefs,gs):
         brief['animaciones_didacticas']=dd.opportunities(fragment,i,bounds,start,end,fps,method)
     paths=[p['guion'],p['narracion'],'recursos.json']+[x for x in (wordfile,termfile) if x]
-    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,direccion_didactica=dd.summarize(briefs),incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
+    return dict(version=VERSION,estado='PROPUESTA_NO_APROBADA',cliente=p['cliente'],tema=p['tema'],total_frames=frames,fps=fps,duracion_audio=duration,metodo_temporal='PALABRAS_EXTERNAS_POR_REVISAR' if timed else 'PROPORCIONAL_ESTIMADO',fuentes={x:a.sha(a.path(root,x)) for x in paths},texto_narrado=text,escenas=scenes,cues=cues,fichas=briefs,direccion_didactica=dd.summarize(briefs,fps),incidencias=issues,nota='No transcribe ni certifica sincronía. Intenciones heurísticas y catálogo explícito; revisar términos, cortes, fuentes, anclas y perfil. No asigna recursos ni genera anatomía.')
 
 
 def run(root,wordfile=None,termfile=None,seconds=12,apply=False):
