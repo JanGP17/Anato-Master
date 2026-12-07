@@ -50,7 +50,7 @@ def stage(bg,k):
     line([shoulder,elbow],"#356D68",92);ellipse((elbow[0]-38,elbow[1]-38,elbow[0]+38,elbow[1]+38),"#C6987C")
     line([elbow,hand],"#C6987C",71);ellipse((hand[0]-38,hand[1]-38,hand[0]+38,hand[1]+38),"#D3AA8D")
     # Cup follows the hand; upright orientation is authored independently of forearm.
-    cx,cy=hand[0]+63,hand[1]-38
+    cx,cy=hand[0]+63,hand[1]-19
     d.ellipse((cx-82,cy-21,cx-22,cy+44),outline="#DCE9E5",width=12)
     rect((cx-47,cy-55,cx+53,cy+51),"#DCE9E5",17);ellipse((cx-45,cy-63,cx+51,cy-37),"#A9C3C1")
     ellipse((cx-40,cy-58,cx+46,cy-42),"#705544")
@@ -146,7 +146,7 @@ def demo(root):
       label("biceps","Bíceps braquial",[970,288,830,100],0,tamano=62),
       label("contraction","Contracción muscular",[970,412,830,100],contract,tamano=43),
       label("tendon","Tendón distal → radio",[970,575,830,100],tendon,tamano=43),
-      label("credit","OpenStax · Anatomy and Physiology 2e · 11.1 / 11.5",[90,984,1740,70],tamano=34,persistente=True)]))
+      label("credit","OpenStax - Anatomy and Physiology 2e - 11.1 / 11.5",[90,984,1740,70],tamano=34,persistente=True)]))
     s2=dict(id="B",inicio=cut1,fin=cut2,clip="clips/B.mp4",recursos=["RB"],dependencias=dep+["originales/vector.json"],composicion="originales/layoutB.json",realizaciones=[dict(intervencion=0,capas=["arm"])],
        direccion_animacion=design(PARTS[1],n2,"Rotar radio y ulna sobre el codo y modificar vientre y tendón","Comprender la transmisión de tensión durante flexión","RB",contract,end+1))
     # Scene C: deliberately static summary, not a forced animation.
@@ -156,7 +156,7 @@ def demo(root):
       label("one","Bíceps braquial",[960,250,850,100],tamano=52),
       label("two","Braquial",[960,400,850,100],tamano=52),
       label("three","Braquiorradial",[960,550,850,100],tamano=52),
-      label("credit","OpenStax · Anatomy and Physiology 2e · 11.5",[90,984,1740,70],tamano=34,persistente=True)]))
+      label("credit","OpenStax - Anatomy and Physiology 2e - 11.5",[90,984,1740,70],tamano=34,persistente=True)]))
     s3=dict(id="C",inicio=cut2,fin=n,clip="clips/C.mp4",recursos=["RC"],dependencias=dep,composicion="originales/layoutC.json",direccion_animacion=dict(fragmento=PARTS[2],objetivo="Recordar otros músculos participantes",decision="ESTATICO",justificacion="Lista de participantes; no se necesita otro movimiento",intervenciones=[],necesidades=[dict(fragmento=PARTS[2],inicio=0,fin=n-cut2,nivel="ESTATICA",razon="Síntesis visual sin animación adicional",intervenciones=[])]))
     a.dump(root/"recursos.json",[dict(id=i,cliente=p["cliente"],archivo=f,fuente=REF2,localizador="Dibujo original; OpenStax 11.1 y 11.5",licencia="propia",atribucion="Anato Master",derechos="AUTORIZADO") for i,f in [("RA","clips/A.mp4"),("RB","originales/arm.png"),("RC","originales/arm_final.png")]])
     a.dump(root/"escenas.json",[s1,s2,s3])
@@ -164,6 +164,7 @@ def demo(root):
     assert ap.evaluate(root)["pendientes"]==0
     assert o.run(root)==2
     assert a.load(root/o.STATE)["etapa"]=="quality_gate",a.load(root/o.STATE)
+    gate=a.load(root/q.REPORT); assert gate["bloqueantes"]==3 and all(x["codigo"]=="SYNC_DECLARADA" for x in gate["hallazgos"] if x["estado"]=="BLOQUEANTE"),gate
     # Isolated technical diagnostic only. Production gate remains blocked by unreviewed cues.
     st.compose(root);a.render(root)
     for mod in (v,fq,aq):a.dump(root/mod.REPORT,mod.evaluate(root))
