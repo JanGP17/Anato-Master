@@ -1,6 +1,8 @@
 # Cambios
 
 ## 0.10.2 — candidata operativa asistida (7 de diciembre de 2026)
+- Bloque 2: Vector Motion 0.1, Studio 0.9.9, Quality Gate 0.10, Frame Quality 0.4. Curvas cúbicas originales con interpolación de geometría/color/opacidad, antialias y margen, preview inventariado exacto, composición nativa, caché y muestreo de claves. Seis pruebas nuevas y piloto narrado de válvulas venosas pendientes. Base de 244 pruebas confirmada (47761222715). No es un generador semántico autónomo ni certifica anatomía.
+
 - Bloque 1: Animation Needs 0.2, preproducción 0.9 y orquestador 0.6.18. Contexto entre escenas, referencias y contraste/condición, índices globales de palabras, contraste independiente de prioridades y decisiones abierto-v2, informe previo a composición. Seis pruebas nuevas y regresión integral ampliada pendientes; base 238 pruebas superadas (47756517480). No constituye comprensión semántica autónoma.
 - Pilotos verificados: respiración FHD/24, 294 frames, 12,25 s, dos momentos esenciales con cambio visible, SHA 405805e0b50d3147741f11a81f26c4633c40380dba56b23d6803496e9ace9b6d (47757155544); escenificación Blender FHD/24, 96 frames, 4 s, SHA 0632d191a75b3dbf6d3e90b0c62bb42e34ca4a9960ee4a224ae7bb6680fe7f12 (47755238325). Ambos decodificados íntegramente, no aprobados. Escenificación: recorte de pies y cabeza, personaje proxy, sin certificación perceptiva o clínica.
 
