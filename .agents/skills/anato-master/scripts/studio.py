@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.0'
+VERSION='0.9.1'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -63,7 +63,8 @@ def inspect_layout(layout,n,canvas=(W,H)):
         if t=='conector':
             g=l.get('grosor',6)
             if type(g) is not int or not 1<=g<=32: raise ValueError('grosor de conector inválido')
-            if l.get('ancla_extremo','fin') not in ('inicio','fin') or l.get('marcador','punto') not in ('punto','flecha','ninguno'): raise ValueError('estilo de conector inválido')
+            if l.get('ancla_extremo','fin') not in ('inicio','fin') or l.get('marcador','punto') not in ('punto','flecha','ninguno','pulso'): raise ValueError('estilo de conector inválido')
+            if l.get('marcador')=='pulso' and (d<2 or l.get('rol')!='apoyo_didactico'): raise ValueError('pulso requiere entrada progresiva y rol de apoyo didáctico')
             pts=[point(x,canvas) for x in l['puntos']];
             if len(pts)<2 or any(x==y for x,y in zip(pts,pts[1:])): raise ValueError('conector degenerado')
             connectors.append((i,s,e,pts))
@@ -154,6 +155,36 @@ def draw_connector(im,l,k,opacity=1):
     """Distance-based progressive tracing; antialias a bounded region at 3x."""
     pts=[tuple(p) for p in l['puntos']]
     lengths=[math.dist(x,y) for x,y in zip(pts,pts[1:])]
+    if l.get('marcador')=='pulso':
+        # Localized moving signal, with a short soft tail, not a persistent decorative line.
+        total=sum(lengths); pos=total*max(0,min(1,k))
+        def at(distance):
+            remaining=max(0,min(total,distance))
+            for (x,y),(u,v),le in zip(pts,pts[1:],lengths):
+                if remaining<=le: return (x+(u-x)*remaining/le,y+(v-y)*remaining/le)
+                remaining-=le
+            return pts[-1]
+        from PIL import ImageColor
+        c=ImageColor.getcolor(l.get('color','#65E1F7'),'RGBA')
+        g=l.get('grosor',6); tail=min(total*.16,12*g)
+        points=[at(pos-tail*i/10) for i in range(10,-1,-1)]
+        pad=4*g+5; x0=max(0,math.floor(min(x for x,y in points))-pad); y0=max(0,math.floor(min(y for x,y in points))-pad)
+        x1=min(im.width,math.ceil(max(x for x,y in points))+pad+1); y1=min(im.height,math.ceil(max(y for x,y in points))+pad+1)
+        if x1<=x0 or y1<=y0: return
+        scale=3; tile=Image.new('RGBA',((x1-x0)*scale,(y1-y0)*scale)); draw=ImageDraw.Draw(tile)
+        for i,(x,y) in enumerate(points):
+            radius=max(1,round(g*scale*(.35+.45*i/10)))
+            X,Y=round((x-x0)*scale),round((y-y0)*scale)
+            draw.ellipse((X-radius,Y-radius,X+radius,Y+radius),fill=c[:3]+(round(c[3]*(.12+.65*i/10)),))
+        X,Y=round((points[-1][0]-x0)*scale),round((points[-1][1]-y0)*scale)
+        radius=round(g*scale*1.25)
+        glow=Image.new('RGBA',tile.size); gd=ImageDraw.Draw(glow)
+        gd.ellipse((X-radius,Y-radius,X+radius,Y+radius),fill=c[:3]+(min(120,c[3]),))
+        glow=glow.filter(ImageFilter.GaussianBlur(max(1,g*scale*.45))); glow.alpha_composite(tile)
+        gd=ImageDraw.Draw(glow); radius=max(1,round(g*scale*.55))
+        gd.ellipse((X-radius,Y-radius,X+radius,Y+radius),fill=c)
+        im.alpha_composite(alpha(glow.resize((x1-x0,y1-y0),Image.Resampling.LANCZOS),opacity),(x0,y0))
+        return
     remaining=sum(lengths)*max(0,min(1,k)); pp=[pts[0]]
     for (x,y),(u,v),le in zip(pts,pts[1:],lengths):
         if remaining<=0 or le<=0: break
