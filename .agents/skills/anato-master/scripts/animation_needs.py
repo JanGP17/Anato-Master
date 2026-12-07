@@ -81,3 +81,35 @@ def review_decisions(rows,scenes):
             estado="RECONSIDERAR_PRIORIDAD" if alert else "DECISION_REGISTRADA"))
     if previous!=cursor: raise ValueError("barrido no cubre el guion")
     return result
+
+def audit_project(root):
+    import anato as a
+    import preproduce as pre
+    import animation_design as ad
+    project=a.load(root/"proyecto.json"); scenes=a.load(root/"escenas.json")
+    script=pre.clean(a.path(root,project["guion"]).read_text(encoding="utf-8-sig"))
+    canvas=a.project_canvas(project); fps=a.project_fps(project); total=project["total_frames"]
+    ad.verify_coverage(scenes,script,canvas)
+    count=len(WORD.findall(script))
+    if not count or not total: raise ValueError("guion o duración vacíos")
+    # Review the whole script independently of timeline cuts, using word indices for mapping.
+    bounds=[round(i*total/count) for i in range(count+1)]
+    rows=scan(script,0,bounds,0,total,fps,"SOLO_INDICES_PALABRAS","GUION")
+    reviewed=review_decisions(rows,scenes)
+    report=dict(version=VERSION,estado="REVISION_SEMANTICA_REQUERIDA",
+        guion_sha256=a.sha(a.path(root,project["guion"])),escenas_sha256=a.sha(root/"escenas.json"),
+        fragmentos=len(reviewed),alertas=sum(x["estado"]=="RECONSIDERAR_PRIORIDAD" for x in reviewed),decisiones=reviewed,
+        nota="Contraste independiente por palabras, no por tiempos. El agente revisa también fragmentos sin señales y resuelve avisos; no certifica comprensión ni impone animación.")
+    a.dump(root/"output/contraste_contextual.json",report)
+    return report
+
+if __name__=="__main__":
+    import argparse,sys
+    from pathlib import Path
+    import anato as a
+    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("proyecto",type=Path); args=parser.parse_args()
+    try:
+        root=args.proyecto.resolve(); a.guard_open(root); report=audit_project(root)
+        print(f"Contraste contextual: {report['fragmentos']} fragmentos, {report['alertas']} alertas de prioridad; revisar contenido.")
+    except (ValueError,KeyError,TypeError,OSError) as e:
+        print("BLOQUEADO:",e,file=sys.stderr); sys.exit(2)
