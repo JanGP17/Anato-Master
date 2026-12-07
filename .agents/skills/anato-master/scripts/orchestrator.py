@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.16'
+VERSION='0.6.17'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -220,8 +220,8 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         args=[root]; inputs=['proyecto.json','recursos.json']+[p[k] for k in ('guion','narracion') if a.nonempty(p.get(k))]
         for opt,rel in (('--palabras',words),('--catalogo',catalog)):
             if rel: args.extend([opt,rel]); inputs.append(rel)
-        if w.step('preparacion',inputs,'preproduce.py',args,lambda:['output/preproduccion.json','output/direccion_didactica.json','output/escenas.propuestas.json','output/cues.propuestos.json']): return 2
-        return w.block('revision_preproduccion','Revisar propuesta y oportunidades didácticas; aplicar con preproduce --apply; completar recursos y anclas')
+        if w.step('preparacion',inputs,'preproduce.py',args,lambda:['output/preproduccion.json','output/direccion_didactica.json','output/necesidades_animacion.json','output/escenas.propuestas.json','output/cues.propuestos.json']): return 2
+        return w.block('revision_preproduccion','El agente debe analizar todos los fragmentos de necesidades_animacion.json, decidir cuáles son imprescindibles, diseñar y producir recursos específicos, completar escenas y anclas y reanudar; no pedir al usuario que elija animaciones rutinarias')
     has_candidate=(root/'output/candidato.mp4').exists() or (root/'qa.json').exists()
     valid=candidate_valid(root) if has_candidate else False
     if has_candidate and (not valid or not render_origin(w,rels(root,p,r,s,clips=True))):
@@ -238,7 +238,7 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
                 if not rel.startswith('originales/planificados/'): raise ValueError('plan sin aplicar')
                 planner.verify(root,scene,a.load(a.path(root,rel)))
         except (ValueError,KeyError,TypeError,OSError):
-            if not apply_plans: return w.block('planificacion','Revisar planes.json y usar --apply-plans; no se sustituyen composiciones manuales')
+            if not (apply_plans or p.get('protocolo_animacion')=='abierto-v2'): return w.block('planificacion','Revisar planes.json y usar --apply-plans; no se sustituyen composiciones manuales')
             if valid: return w.block('planificacion','El candidato existente debe conservarse; iniciar revisión separada')
             if w.step('planificacion',inputs,'planner.py',[root,'--apply'],lambda:['output/planificacion.json','escenas.json']+[x['composicion'] for x in a.load(root/'escenas.json') if x.get('composicion','').startswith('originales/planificados/')]): return 2
             s=a.load(root/'escenas.json'); inputs=rels(root,p,r,s)
