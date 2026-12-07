@@ -26,11 +26,15 @@ def sample_indices(scene, layers):
     basic = {0, (n-1)//2, n-1}
     settled = set()
     for l in layers:
-        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l:
+        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l:
             continue
         s, e, d = studio.interval(l, n)
         settled.add(min(e-1, s+max(0,d-1)))
         if l.get("marcador")=="pulso" and d>1: settled.add(s+(d-1)//2)
+        if l.get("marcador")=="flujo":
+            flow=l["flujo"]; settled.add(s+flow["transito_frames"]//2); settled.add(s+(flow["cantidad"]-1)*flow["intervalo_frames"]+flow["transito_frames"]//2)
+        if "estado_opacidad" in l:
+            keys=l["estado_opacidad"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
         if "movimiento" in l:
             keys=l["movimiento"]["claves"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
     extra = sorted(settled - basic)
@@ -71,6 +75,7 @@ def layer_probe(root, layer,progress=1):
     canvas=a.root_canvas(root)
     """Expected opaque glyph/connector core, not the full bounding box."""
     t = layer["tipo"]
+    if layer.get("marcador")=="flujo": return None
     if t not in ("texto", "tarjeta", "conector"):
         return None
     fg = v.rgba(layer.get("color", "#F7F8FC" if t=="conector" else "#FFFFFF"))
@@ -158,6 +163,9 @@ def evaluate(root):
             if l["tipo"] not in ("texto","tarjeta","conector"):
                 continue
             start,end,d = studio.interval(l,n)
+            if l.get("marcador")=="flujo":
+                if start<=local<end: row["capas"].append(dict(capa=l["id"],estado="FLUJO_REQUIERE_REVISION_DINAMICA"))
+                continue
             pulse=l.get("marcador")=="pulso"
             if not start <= local < end or (not pulse and local < start+max(0,d-1)) or (l.get('salida_frames',0) and local>=end-l['salida_frames']):
                 continue
