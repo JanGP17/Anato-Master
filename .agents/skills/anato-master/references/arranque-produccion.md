@@ -1,4 +1,6 @@
 # Arranque y recuperación — Anato Master 0.10.2 R2 candidata operativa asistida
+
+**Entrada obligatoria:** leer `procedimiento-obligatorio.md` y ejecutar todas sus puertas con evidencia; si una revisión omitió etapas, retroceder a la primera incumplida. No sustituir el orquestador maestro por una unión de clips.
 Corte: 7 de diciembre de 2026. Punto de recuperación `produccion-asistida-0.10.2-r2`; desarrollo `anato-master-stable`; independiente de Anato Motion.
 Base de código verificada: `543a90f4d4259090cb02d0e6e9ff2b54500d2deb`, [262 pruebas superadas](https://github.com/JanGP17/Anato-Master/actions/runs/47765655504), 121.226 s. No equivale a aprobación de un video ni a una versión final estable.
 

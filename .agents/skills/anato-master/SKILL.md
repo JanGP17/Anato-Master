@@ -4,6 +4,8 @@ description: Produce, edita, audita y exporta videos educativos de anatomía y b
 ---
 # Anato Master · 0.10.2 R2 — candidata operativa asistida
 
+**Procedimiento vinculante:** leer `references/procedimiento-obligatorio.md` completo antes de preparar, editar o continuar un video. Aplicar las puertas secuenciales y conservar todas las reglas R02/R03 compatibles. No basta un render por bloques ni cero advertencias geométricas.
+
 **Arranque obligatorio:** leer `references/arranque-produccion.md` y `references/direccion-animacion-abierta.md`. Priorizar producir videos reales, no acumular nuevas funciones o demos repetidas. Base de código validada: 262 pruebas superadas en CI 47765655504. Punto de recuperación produccion-asistida-0.10.2-r2. Nuevas producciones: abierto-v2 + trazable-v1. El piloto integrado de 457 fotogramas (47765598009) verifica dos realizaciones esenciales y una decisión estática, pero no cumple por sí mismo el acabado final; aplicar los criterios artísticos de la guía. No declarar versión final estable ni producción aprobada sin revisión real.
 
 ## Escenificación contextual — Clinical Staging 0.1 / Clinical Motion 0.2
