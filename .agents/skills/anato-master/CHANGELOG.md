@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Didactic Direction 0.2, preproducción 0.6, Quality Gate 0.7 y orquestador 0.6.13: agenda ponderada global sin cambiar intervalos de narración, separación preventiva escalada a FPS, agrupación de capas por intervención y diagnóstico de concurrencia y ocupación. Siete pruebas nuevas; CI pendiente. Selección heurística, no creación automática ni certificación científica.
+- CI de deformación: 169 pruebas superadas (47744486246); muestra 47744449580, hash y decodificación comprobados, 11 muestras sin hallazgos de píxel, dos observaciones manuales.
+
 - Studio 0.9.5, Didactic Deform 0.1 y Quality Gate 0.6: malla triangular de bordes fijos, claves explícitas, validación continua de áreas orientadas y remuestreo con alfa premultiplicado; caché por pose y hashes de motores auxiliares, muestras de claves/intermedios. Siete pruebas y muestra sintética de cambio de forma; CI pendiente. No certifica física, volumen ni anatomía.
 - CI de efectos: 162 pruebas superadas (47741822105). Muestra 47741774868: hash y decodificación de 144 frames verificados, cero bloqueos Quality Gate, cero hallazgos Frame Quality; QA y escucha pendientes.
 
