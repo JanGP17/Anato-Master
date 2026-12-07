@@ -90,7 +90,7 @@ def rels(root,p,resources,scenes,*,clips=False):
             rel=s['composicion']; out.add(rel)
             try:
                 l=a.load(a.path(root,rel)); out.update(l.get('plan_origen',{}).get('fuentes',{}))
-                for x in l['capas']: out.update(x[k] for k in ('archivo','fuente') if a.nonempty(x.get(k)))
+                for x in l['capas']: out.update(x[k] for k in ('archivo','fuente','evidencia_didactica') if a.nonempty(x.get(k)))
             except (ValueError,KeyError,TypeError,OSError): pass
     if (root/'planes.json').exists(): out.add('planes.json')
     return out
