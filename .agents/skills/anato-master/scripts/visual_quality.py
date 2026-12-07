@@ -7,8 +7,9 @@ import numpy as np
 from PIL import Image, ImageColor
 import anato as a
 import studio
+import art_direction as art
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 REPORT = "output/visual_quality.json"
 
 
@@ -128,6 +129,10 @@ def screen_review(scene,layout,canvas):
 
 def evaluate(root):
     project, resources, scenes, cues = [a.load(root / f) for f in a.MANIFESTS]
+    profile=project.get("direccion_artistica")
+    if profile is not None:
+        art.validate(profile)
+        for font in profile["tipografia"]: a.path(root,font)
     background = None
     bg = a.path(root, project["fondo"])
     if bg.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
@@ -141,10 +146,12 @@ def evaluate(root):
             continue
         layout = a.load(a.path(root, scene["composicion"]))
         rows.extend(inspect_scene(scene, layout, cues, background))
+        rows.extend(art.inspect(profile,scene,layout,canvas,a.project_fps(project)))
         sizes,flags=screen_review(scene,layout,canvas); screen_rows.extend(sizes); rows.extend(flags)
     return dict(version=VERSION, estado="REVISION_MANUAL" if rows else "SIN_HALLAZGOS_HEURISTICOS",
                 revision_manual=len(rows), hallazgos=rows,canvas=list(canvas),pantallas=[screen_fit(canvas,v) for v in VIEWPORTS],rotulos_pantalla=screen_rows,
                 fondo_estatico_muestreado=background is not None,
+                direccion_artistica="DECLARADA_POR_REVISAR" if profile is not None else "SIN_PERFIL_ARTISTICO_DECLARADO",
                 limite="Diagnóstico de colores declarados, fondo base y coincidencias textuales exactas. No analiza fotogramas finales, fondos dinámicos, oclusión, exactitud anatómica, sincronía acústica ni contraste de contornos reales. Las pantallas son simulaciones contain en píxeles lógicos, no modelos físicos ni zonas seguras de apps. Los umbrales son orientativos; QA obligatoria.")
 
 
