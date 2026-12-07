@@ -99,3 +99,39 @@ def select_supports(rows,fps):
             estado="PENDIENTE_REVISION",metodo_temporal=r["metodo_temporal"]))
     return dict(separacion_preventiva_frames=gap,seleccionados=len(selected),total=len(rows),intervalos=agenda,
         nota="Propuesta global, no mueve frases ni impone cuotas. Combinar apoyos en una secuencia común si mejora la comprensión. No genera capas ni certifica sincronía.")
+
+def support_load(layers,n,fps,interval,canvas):
+    """Inspect visual competition between authored support groups, not individual pieces."""
+    groups={}
+    for l in layers:
+        if l.get("rol")!="apoyo_didactico": continue
+        gid=l.get("grupo_didactico",l["id"])
+        if not isinstance(gid,str) or not gid.strip(): raise ValueError("grupo didáctico inválido")
+        groups.setdefault(gid,[]).append(l)
+    rows=[]; warnings=[]
+    for gid,items in groups.items():
+        targets={l.get("objetivo_principal") for l in items}
+        fragments={tuple(WORD.findall(normalize(l.get("fragmento_narrado","")))) for l in items}
+        if len(targets)!=1 or len(fragments)!=1: raise ValueError("grupo didáctico mezcla objetivos o fragmentos")
+        spans=[interval(l,n) for l in items]
+        begin=min(x[0] for x in spans); end=max(x[1] for x in spans)
+        # A coordinated group may have different entry/exit times. No internal gap is treated as active.
+        windows=sorted((a,b) for a,b,_ in spans)
+        merged=[]
+        for a,b in windows:
+            if merged and a<=merged[-1][1]: merged[-1][1]=max(merged[-1][1],b)
+            else: merged.append([a,b])
+        rows.append(dict(id=gid,capas=[l["id"] for l in items],inicio=begin,fin=end,ventanas=merged,
+                         objetivo=next(iter(targets)),fragmento=items[0].get("fragmento_narrado","")))
+    for i,x in enumerate(rows):
+        for y in rows[i+1:]:
+            overlap=sum(max(0,min(b,d)-max(a,c)) for a,b in x["ventanas"] for c,d in y["ventanas"])
+            if overlap: warnings.append(dict(codigo="APOYOS_COMPITEN",grupos=[x["id"],y["id"]],frames=overlap,detalle="Revisar si ambos apoyos deben coexistir o integrarse en una sola secuencia."))
+    occupied=[]
+    for a,b in sorted(w for row in rows for w in row["ventanas"]):
+        if occupied and a<=occupied[-1][1]: occupied[-1][1]=max(occupied[-1][1],b)
+        else: occupied.append([a,b])
+    covered=sum(b-a for a,b in occupied)
+    if covered>.8*n: warnings.append(dict(codigo="APOYO_CASI_CONTINUO",frames=covered,detalle="Apoyo durante más del 80% de la escena; comprobar que cada intervención aporta comprensión."))
+    return dict(grupos=rows,ocupacion_frames=covered,ocupacion_fraccion=round(covered/n,4),hallazgos=warnings,
+                nota="Intervalos declarados; no mide atención, opacidad real, composición ni exactitud anatómica. Umbral orientativo, no cuota.")
