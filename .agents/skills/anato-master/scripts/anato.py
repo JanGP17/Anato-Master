@@ -193,6 +193,12 @@ def inspect(root,clips=False):
             import animation_design as ad
             ad.verify_coverage(scenes,animation_script,canvas)
         except (ValueError,KeyError,TypeError) as e: errors.append(f'cobertura de animación: {e}')
+    if clips and p.get('produccion_animacion')=='trazable-v1' and not errors:
+        try:
+            import animation_production as ap
+            report=ap.evaluate(root)
+            if report['pendientes']: errors.extend(f"{x['escena']} intervención {x['intervencion']}: {x['motivo']}" for x in report['momentos'] if x['estado']=='PENDIENTE_REALIZACION')
+        except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as e: errors.append(f'realización de animaciones: {e}')
     return p,resources,scenes,cues,errors,closing,deps
 
 def inputs_hash(root,deps): return digest({r:sha(path(root,r)) for r in sorted(deps)})
