@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.8, Scene Reflow 0.1, Quality Gate 0.9: traslación coordinada de grupos educativos, propuesta axial para reservar espacio, límites y cruces/solapes por frame, caché, continuidad y muestreo/ROI desplazados. Siete pruebas nuevas y demo de dos escenas con redistribución pendientes. No modifica automáticamente la composición completa.
+- Continuidad anterior: 203 pruebas y render superados (47749387170,47749293489); SHA y decodificación verificados, cuatro capas idénticas en límite, cero bloqueos/hallazgos Frame Quality, cinco observaciones manuales.
+
 - Scene Continuity 0.1 y Quality Gate 0.8: candidatos por recurso compartido, contrato explícito de capas conservadas en escenas contiguas, igualdad RGBA en límite con cámara y pose, rechazo de reentradas y saltos, dependencias de piezas y objetivos. Siete pruebas y demo de dos escenas pendientes. No redistribuye automáticamente ni certifica continuidad perceptual.
 - Paralaje anterior: 196 pruebas y render superados (47748929360, 47748893539); SHA y decodificación de 144 frames verificados, cero bloqueos y hallazgos de Frame Quality, tres observaciones manuales.
 
