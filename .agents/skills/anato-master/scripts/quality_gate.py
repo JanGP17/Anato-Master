@@ -9,7 +9,7 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 REPORT = "output/quality_gate.json"
 
 
@@ -35,6 +35,7 @@ def evaluate(root):
             for warning in warnings:
                 # Existing heuristics are not objective failures in all identities.
                 add("GEOMETRIA_ADVERTENCIA", "REVISION_MANUAL", warning, sid)
+            prepared=[]
             for layer in layout["capas"]:
                 lid = layer["id"]
                 t = layer["tipo"]
@@ -55,10 +56,7 @@ def evaluate(root):
                         add("APOYO_SIN_FRAGMENTO","BLOQUEANTE","El fragmento del apoyo no coincide con el guion definitivo",sid,lid)
                 # Render the individual tile to catch overflow and empty visual layers before encoding.
                 tile = studio.prep(root, layer)
-                if "movimiento" in layer:
-                    import didactic_motion as dm
-                    start,end,_=studio.interval(layer,n)
-                    dm.check_bounds(tile,layer["movimiento"],end-start)
+                prepared.append((layer,tile))
                 if t in ("imagen", "lupa", "texto", "tarjeta") and tile.getchannel("A").getextrema()[1] == 0:
                     add("CAPA_INVISIBLE", "BLOQUEANTE", "Capa completamente transparente", sid, lid)
                 if t in ("imagen", "lupa"):
@@ -68,6 +66,8 @@ def evaluate(root):
                             im = im.crop((x, y, x+w, y+h))
                         if im.convert("RGBA").getchannel("A").getextrema()[1] == 0:
                             add("RECURSO_INVISIBLE", "BLOQUEANTE", "Imagen o recorte completamente transparente", sid, lid)
+            import didactic_motion as dm
+            dm.check_scene_bounds(prepared,n,studio.interval)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             add("COMPOSICION_INVALIDA", "BLOQUEANTE", str(exc), sid)
     for r in resources:
