@@ -9,7 +9,7 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 REPORT = "output/quality_gate.json"
 
 
@@ -47,6 +47,12 @@ def evaluate(root):
                     if editorial:
                         status,hits=editorial
                         add("AM-TEXT-03",status,"Texto editorial: "+", ".join(hits)+"; revisar necesidad y conservar avisos obligatorios",sid,lid)
+                if layer.get("rol")=="apoyo_didactico":
+                    import preproduce as pre
+                    fragment=pre.words(layer["fragmento_narrado"])
+                    script=pre.words(pre.clean(a.path(root,project["guion"]).read_text(encoding="utf-8-sig")))
+                    if not fragment or not any(script[i:i+len(fragment)]==fragment for i in range(len(script)-len(fragment)+1)):
+                        add("APOYO_SIN_FRAGMENTO","BLOQUEANTE","El fragmento del apoyo no coincide con el guion definitivo",sid,lid)
                 # Render the individual tile to catch overflow and empty visual layers before encoding.
                 tile = studio.prep(root, layer)
                 if t in ("imagen", "lupa", "texto", "tarjeta") and tile.getchannel("A").getextrema()[1] == 0:
