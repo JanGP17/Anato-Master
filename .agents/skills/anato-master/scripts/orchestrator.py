@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.12'
+VERSION='0.6.13'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
