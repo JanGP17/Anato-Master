@@ -19,11 +19,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install numpy
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg python3-numpy
       - run: python .agents/skills/anato-master/tests/demo_clinical_reach.py "$RUNNER_TEMP/staging"
       - run: |
           mkdir -p "$RUNNER_TEMP/staging/frames"
-          blender -b -t 4 --python-exit-code 1 --python .agents/skills/anato-master/tests/render_clinical_reach_blender.py -- "$RUNNER_TEMP/staging"
+          blender -b --python-use-system-env -t 4 --python-exit-code 1 --python .agents/skills/anato-master/tests/render_clinical_reach_blender.py -- "$RUNNER_TEMP/staging"
           ffmpeg -v error -y -framerate 24 -start_number 1 -i "$RUNNER_TEMP/staging/frames/frame_%04d.png" -frames:v 84 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart "$RUNNER_TEMP/staging/escena_clinica.mp4"
           ffmpeg -v error -xerror -i "$RUNNER_TEMP/staging/escena_clinica.mp4" -f null -
           test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of default=nw=1:nk=1 "$RUNNER_TEMP/staging/escena_clinica.mp4")" = 84
