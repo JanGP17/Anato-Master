@@ -9,13 +9,14 @@ import studio
 import visual_text
 from PIL import Image
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 REPORT = "output/quality_gate.json"
 
 
 def evaluate(root):
     project, resources, scenes, cues = [a.load(root / f) for f in a.MANIFESTS]
     findings = []
+    support_reports=[]
     def add(code, status, detail, scene=None, layer=None):
         findings.append(dict(codigo=code, estado=status, escena=scene,
                              capa=layer, detalle=detail))
@@ -35,6 +36,11 @@ def evaluate(root):
             for warning in warnings:
                 # Existing heuristics are not objective failures in all identities.
                 add("GEOMETRIA_ADVERTENCIA", "REVISION_MANUAL", warning, sid)
+            import didactic_direction as dd
+            load=dd.support_load(layout["capas"],n,a.project_fps(project),studio.interval,a.project_canvas(project))
+            support_reports.append(dict(escena=sid,**load))
+            for warning in load["hallazgos"]:
+                add(warning["codigo"],"REVISION_MANUAL",warning["detalle"],sid)
             prepared=[]
             for layer in layout["capas"]:
                 lid = layer["id"]
@@ -90,7 +96,7 @@ def evaluate(root):
     blockers = sum(f["estado"] == "BLOQUEANTE" for f in findings)
     review = len(findings) - blockers
     return dict(version=VERSION, estado="BLOQUEADO" if blockers else "SIN_BLOQUEOS_AUTOMATICOS",
-                bloqueantes=blockers, revision_manual=review, hallazgos=findings,
+                bloqueantes=blockers, revision_manual=review, hallazgos=findings,apoyos=support_reports,
                 limite="No certifica anatomía, anclas, contraste real, persistencia, movimiento, textos incrustados ni escucha. QA integral sigue siendo obligatoria.")
 
 
