@@ -55,7 +55,7 @@
   },
   {
     "id": "Q10",
-    "criterio": "Entradas, ampliaciones, rutas, efectos y transiciones profesionales; continuidad, cadencia y propósito didáctico; seleccionar apoyos por valor explicativo, preservar anatomía principal y verificar mecanismo, sincronía y fuentes",
+    "criterio": "Diseño de animación específico del contenido, sin efectos forzados ni catálogo cerrado; verificar pertinencia, movimiento, continuidad, precisión, acabado, mecanismo, sincronía y fuentes; justificar composición estática cuando sea preferible",
     "scope": "scene",
     "na_permitido": false
   },
@@ -79,7 +79,7 @@
   },
   {
     "id": "Q14",
-    "criterio": "Caso clínico progresivo sin inventar hallazgos",
+    "criterio": "Escenificación clínica pertinente: actuación y movimientos humanos naturales, personaje y entorno coherentes, contactos, continuidad, iluminación, encuadre y transición anatómica; no inventar hallazgos",
     "scope": "scene",
     "na_permitido": true
   },
