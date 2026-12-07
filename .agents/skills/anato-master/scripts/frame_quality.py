@@ -19,7 +19,7 @@ EXTRA_SAMPLES = 8
 COLOR_TOLERANCE = 48
 
 
-def sample_indices(scene, layers):
+def sample_indices(scene, layers, camera=None):
     n = scene["fin"] - scene["inicio"]
     if n <= 0:
         raise ValueError("escena vacía")
@@ -41,6 +41,9 @@ def sample_indices(scene, layers):
                 settled.add(s+(akey["frame"]+bkey["frame"])//2); settled.add(s+bkey["frame"])
         if "movimiento" in l:
             keys=l["movimiento"]["claves"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
+    if camera:
+        for akey,bkey in zip(camera['claves'],camera['claves'][1:]):
+            settled.add(bkey['frame']); settled.add((akey['frame']+bkey['frame'])//2)
     extra = sorted(settled - basic)
     if len(extra) > EXTRA_SAMPLES:
         extra = [extra[i] for i in np.linspace(0, len(extra)-1, EXTRA_SAMPLES, dtype=int)]
@@ -105,6 +108,20 @@ def layer_probe(root, layer,progress=1):
     return x,y,mask,fg[:3]
 
 
+def camera_probe(probe,camera,local,canvas):
+    import scene_camera as sc
+    x,y,mask,color=probe
+    h,w=mask.shape
+    full=Image.new("L",canvas)
+    full.paste(Image.fromarray(mask.astype(np.uint8)*255),(x,y))
+    transformed=sc.render(full,sc.pose(camera,local))
+    bbox=transformed.getbbox()
+    if bbox is None: return None
+    X,Y,U,V=bbox
+    core=np.asarray(transformed.crop(bbox))>=224
+    if not core.any(): return None
+    return X,Y,core,color
+
 def measure_core(frame, x, y, mask, color):
     h,w = mask.shape
     crop = frame[y:y+h,x:x+w]
@@ -136,9 +153,10 @@ def evaluate(root):
     plan = {}
     by_scene = {}
     for s in scenes:
-        layers = a.load(a.path(root,s["composicion"]))["capas"] if s.get("composicion") else []
-        by_scene[s["id"]] = (s,layers)
-        for f in sample_indices(s,layers):
+        layout = a.load(a.path(root,s["composicion"])) if s.get("composicion") else {"capas":[]}
+        layers=layout["capas"]; camera=layout.get("camara")
+        by_scene[s["id"]] = (s,layers,camera)
+        for f in sample_indices(s,layers,camera):
             index = s["inicio"]+f
             if index in plan:
                 raise ValueError("escenas solapadas")
@@ -147,7 +165,7 @@ def evaluate(root):
     active_id, probes, previous = None, {}, None
     for index, frame in decoded_frames(candidate, sorted(plan),canvas):
         sid, local = plan[index]
-        s,layers = by_scene[sid]
+        s,layers,camera = by_scene[sid]
         n = s["fin"]-s["inicio"]
         if sid != active_id:
             active_id, previous = sid, None
@@ -178,6 +196,11 @@ def evaluate(root):
                 row["capas"].append(dict(capa=l["id"],estado="NO_MEDIBLE"))
                 flag("CAPA_NO_MEDIBLE","Núcleo opaco no medible; inspeccionar manualmente",l["id"])
                 continue
+            if camera:
+                probe = camera_probe(probe,camera,local,canvas)
+                if probe is None:
+                    flag("CAMARA_NUCLEO_NO_MEDIBLE","Núcleo transformado no medible; revisar fotograma",l["id"])
+                    continue
             match,ratio = measure_core(frame,*probe)
             row["capas"].append(dict(capa=l["id"],coincidencia_color=round(match,4),
                                      contraste_local=None if ratio is None else round(ratio,3)))
