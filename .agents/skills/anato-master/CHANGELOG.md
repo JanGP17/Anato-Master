@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata operativa asistida (7 de diciembre de 2026)
+- Bloque 1: Animation Needs 0.2, preproducción 0.9 y orquestador 0.6.18. Contexto entre escenas, referencias y contraste/condición, índices globales de palabras, contraste independiente de prioridades y decisiones abierto-v2, informe previo a composición. Seis pruebas nuevas y regresión integral ampliada pendientes; base 238 pruebas superadas (47756517480). No constituye comprensión semántica autónoma.
+- Pilotos verificados: respiración FHD/24, 294 frames, 12,25 s, dos momentos esenciales con cambio visible, SHA 405805e0b50d3147741f11a81f26c4633c40380dba56b23d6803496e9ace9b6d (47757155544); escenificación Blender FHD/24, 96 frames, 4 s, SHA 0632d191a75b3dbf6d3e90b0c62bb42e34ca4a9960ee4a224ae7bb6680fe7f12 (47755238325). Ambos decodificados íntegramente, no aprobados. Escenificación: recorte de pies y cabeza, personaje proxy, sin certificación perceptiva o clínica.
+
 - Animation Needs 0.1, Animation Design 0.2, preproducción 0.8 y orquestador 0.6.17: barrido completo de guion, decisiones contextuales abierto-v2, intervenciones imprescindibles obligatorias, muestras de cambio del MP4. 237 pruebas confirmadas en CI 47755876047; base 4df4182d63195293dd6dd4d83f676b8a3d2d1281. Guía de arranque y recuperación persistente. Primera producción real abierta-v2 pendiente; no promover versión final. Mantener rama independiente y archivos de clientes privados.
 
 ## 0.10.2 — historial de desarrollo de la candidata
