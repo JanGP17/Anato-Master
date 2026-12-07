@@ -4,7 +4,7 @@ import argparse, contextlib, datetime, json, os, shutil, subprocess, sys, tempfi
 from pathlib import Path
 import anato as a
 
-VERSION='0.6.17'
+VERSION='0.6.18'
 RENDER_OUTPUTS=('output/candidato.mp4','output/render.json','output/mezcla.aac.m4a')
 STATE='output/orquestador.json'
 
@@ -229,6 +229,8 @@ def advance(w,apply_plans,archive_stale,compress,mb,words,catalog):
         archive(root); valid=False
     inputs=rels(root,p,r,s)
     if w.step('preflight',inputs,'anato.py',['preflight',root],lambda:['output/preflight.json']): return 2
+    if p.get('protocolo_animacion')=='abierto-v2':
+        if w.step('contraste_contextual',inputs,'animation_needs.py',[root],lambda:['output/contraste_contextual.json']): return 2
     if (root/'planes.json').exists():
         import planner
         try:
