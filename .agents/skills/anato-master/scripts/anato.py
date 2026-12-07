@@ -133,6 +133,13 @@ def inspect(root,clips=False):
             if not nonempty(r.get(k)): closing.append(f'{i}: {k} pendiente')
         if r.get('derechos')=='NO_AUTORIZADO': errors.append(f'{i}: uso no autorizado; sustituir')
         elif r.get('derechos')!='AUTORIZADO': closing.append(f'{i}: derechos pendientes')
+    protocol=p.get('protocolo_animacion'); animation_script=None
+    if protocol is not None and protocol!='abierto-v1': errors.append('protocolo de animación desconocido')
+    if protocol=='abierto-v1' or any('direccion_animacion' in scene for scene in scenes):
+        try:
+            import preproduce as pre
+            animation_script=pre.clean(path(root,p['guion']).read_text(encoding='utf-8-sig'))
+        except (ValueError,KeyError,TypeError,OSError) as e: errors.append(f'dirección de animación: {e}')
     end=0; sid={}
     if not scenes: errors.append('timeline vacío')
     for s in scenes:
@@ -143,6 +150,11 @@ def inspect(root,clips=False):
         if integer(fin): end=fin
         rr=s.get('recursos',[])
         if not rr or any(x not in ids for x in rr): errors.append(f'{i}: recursos inexistentes o vacíos')
+        if animation_script is not None and (protocol=='abierto-v1' or 'direccion_animacion' in s):
+            try:
+                import animation_design as ad
+                ad.validate(s,animation_script)
+            except (ValueError,KeyError,TypeError) as e: errors.append(f'{i}: dirección de animación: {e}')
         for dep in s.get('dependencias',[]): need(dep,f'{i} dependencia')
         if clips and s.get('composicion'):
             try:
