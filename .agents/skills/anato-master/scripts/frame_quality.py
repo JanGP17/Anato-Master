@@ -26,10 +26,13 @@ def sample_indices(scene, layers):
     basic = {0, (n-1)//2, n-1}
     settled = set()
     for l in layers:
-        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco"):
+        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l:
             continue
         s, e, d = studio.interval(l, n)
         settled.add(min(e-1, s+max(0,d-1)))
+        if l.get("marcador")=="pulso" and d>1: settled.add(s+(d-1)//2)
+        if "movimiento" in l:
+            keys=l["movimiento"]["claves"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
     extra = sorted(settled - basic)
     if len(extra) > EXTRA_SAMPLES:
         extra = [extra[i] for i in np.linspace(0, len(extra)-1, EXTRA_SAMPLES, dtype=int)]
@@ -64,7 +67,7 @@ def decoded_frames(candidate, indices, canvas=(a.W,a.H)):
             proc.stdout.close()
 
 
-def layer_probe(root, layer):
+def layer_probe(root, layer,progress=1):
     canvas=a.root_canvas(root)
     """Expected opaque glyph/connector core, not the full bounding box."""
     t = layer["tipo"]
@@ -76,7 +79,7 @@ def layer_probe(root, layer):
     probe = dict(layer, color="#FFFFFFFF", color_contorno="#00000000")
     if t == "conector":
         tile = Image.new("RGBA", canvas)
-        studio.draw_connector(tile, probe, 1)
+        studio.draw_connector(tile, probe, progress)
         bbox = tile.getbbox()
         if not bbox:
             return None
@@ -155,9 +158,10 @@ def evaluate(root):
             if l["tipo"] not in ("texto","tarjeta","conector"):
                 continue
             start,end,d = studio.interval(l,n)
-            if not start <= local < end or local < start+max(0,d-1) or (l.get('salida_frames',0) and local>=end-l['salida_frames']):
+            pulse=l.get("marcador")=="pulso"
+            if not start <= local < end or (not pulse and local < start+max(0,d-1)) or (l.get('salida_frames',0) and local>=end-l['salida_frames']):
                 continue
-            probe = probes[l["id"]]
+            probe = layer_probe(root,l,studio.ease(min(1,(local-start+1)/d))) if pulse else probes[l["id"]]
             if probe is None:
                 row["capas"].append(dict(capa=l["id"],estado="NO_MEDIBLE"))
                 flag("CAPA_NO_MEDIBLE","Núcleo opaco no medible; inspeccionar manualmente",l["id"])
