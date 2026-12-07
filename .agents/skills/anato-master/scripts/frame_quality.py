@@ -26,7 +26,7 @@ def sample_indices(scene, layers):
     basic = {0, (n-1)//2, n-1}
     settled = set()
     for l in layers:
-        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l:
+        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l and "deformacion" not in l:
             continue
         s, e, d = studio.interval(l, n)
         settled.add(min(e-1, s+max(0,d-1)))
@@ -35,6 +35,10 @@ def sample_indices(scene, layers):
             flow=l["flujo"]; settled.add(s+flow["transito_frames"]//2); settled.add(s+(flow["cantidad"]-1)*flow["intervalo_frames"]+flow["transito_frames"]//2)
         if "estado_opacidad" in l:
             keys=l["estado_opacidad"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
+        if "deformacion" in l:
+            keys=l["deformacion"]["claves"]
+            for akey,bkey in zip(keys,keys[1:]):
+                settled.add(s+(akey["frame"]+bkey["frame"])//2); settled.add(s+bkey["frame"])
         if "movimiento" in l:
             keys=l["movimiento"]["claves"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
     extra = sorted(settled - basic)
