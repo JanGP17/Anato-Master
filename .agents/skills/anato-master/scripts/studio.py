@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import numpy as np
 import cv2
 
-VERSION='0.9.3'
+VERSION='0.9.4'
 W,H,FPS=a.W,a.H,a.FPS
 
 def rect(v,canvas=(W,H)):
@@ -47,6 +47,10 @@ def inspect_layout(layout,n,canvas=(W,H)):
         ids.add(i)
         if t in ('imagen','texto','tarjeta','lupa','foco'): r=rect(l['rect'],canvas)
         if t in ('imagen','lupa') and not a.nonempty(l.get('archivo')): raise ValueError('imagen sin archivo')
+        if 'estado_opacidad' in l:
+            import didactic_effects as de
+            if t not in ('imagen','foco') or l.get('rol')!='apoyo_didactico': raise ValueError('estado solo en imagen/foco de apoyo')
+            de.validate_visibility(l['estado_opacidad'],e-s)
         if 'movimiento' in l:
             import didactic_motion as dm
             if t!='imagen' or l.get('rol')!='apoyo_didactico' or l.get('entrada','fade') not in ('fade','none'): raise ValueError('movimiento solo en imagen de apoyo con entrada fade/none')
@@ -67,8 +71,12 @@ def inspect_layout(layout,n,canvas=(W,H)):
         if t=='conector':
             g=l.get('grosor',6)
             if type(g) is not int or not 1<=g<=32: raise ValueError('grosor de conector inválido')
-            if l.get('ancla_extremo','fin') not in ('inicio','fin') or l.get('marcador','punto') not in ('punto','flecha','ninguno','pulso'): raise ValueError('estilo de conector inválido')
+            if l.get('ancla_extremo','fin') not in ('inicio','fin') or l.get('marcador','punto') not in ('punto','flecha','ninguno','pulso','flujo'): raise ValueError('estilo de conector inválido')
             if l.get('marcador')=='pulso' and (d<2 or l.get('rol')!='apoyo_didactico'): raise ValueError('pulso requiere entrada progresiva y rol de apoyo didáctico')
+            if l.get('marcador')=='flujo':
+                import didactic_effects as de
+                if l.get('rol')!='apoyo_didactico' or not l.get('salida_frames'): raise ValueError('flujo requiere apoyo didáctico y salida gradual')
+                de.validate_flow(l.get('flujo'),e-s,d,l['salida_frames'])
             pts=[point(x,canvas) for x in l['puntos']];
             if len(pts)<2 or any(x==y for x,y in zip(pts,pts[1:])): raise ValueError('conector degenerado')
             connectors.append((i,s,e,pts))
@@ -248,13 +256,18 @@ def draw_connector(im,l,k,opacity=1):
 def frame(bg,layers,n,f,copy_background=True):
     im=bg.copy() if copy_background else bg
     import didactic_motion as dm
+    import didactic_effects as de
     transforms=dm.scene_matrices([l for l,_ in layers],n,f,interval) if any('movimiento' in l for l,_ in layers) else {}
     for l,tile in layers:
         s,e,d=interval(l,n)
         if not s<=f<e: continue
         k=ease(min(1,(f-s+1)/d)) if d else 1
         out=l.get('salida_frames',0); opacity=ease(min(1,(e-f-1)/out)) if out else 1
-        if l['tipo']=='conector': draw_connector(im,l,k,opacity); continue
+        if l['tipo']=='conector':
+            if l.get('marcador')=='flujo': de.draw_flow(im,l,f-s,k*opacity)
+            else: draw_connector(im,l,k,opacity)
+            continue
+        if 'estado_opacidad' in l: opacity*=de.visibility(l['estado_opacidad'],f-s)
         x,y,w,h=rect(l['rect'],im.size); mode=l.get('entrada','fade'); part=tile
         if 'movimiento' in l:
             part=dm.render_matrix(tile,transforms[l['id']])
@@ -289,7 +302,9 @@ class FrameReuse:
         # Cache distinguishes entry, steady and exit states; never reuse a changing fade.
         key=tuple((-1,0) if not s<=f<e else (f-s+1 if d and f-s+1<d else 0,
                   e-f if l.get('salida_frames',0) and e-f<=l['salida_frames'] else 0,
-                  min(f-s,l['movimiento']['claves'][-1]['frame']) if 'movimiento' in l else 0)
+                  min(f-s,l['movimiento']['claves'][-1]['frame']) if 'movimiento' in l else 0,
+                  f-s if l.get('marcador')=='flujo' else 0,
+                  min(f-s,l['estado_opacidad'][-1]['frame']) if 'estado_opacidad' in l else 0)
                   for (l,_),(s,e,d) in zip(self.layers,self.intervals))
         if self.previous_rgb is not None and key==self.previous_key and raw==self.previous_raw:
             self.reused+=1; return self.previous_rgb
