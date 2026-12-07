@@ -13,7 +13,7 @@ import anato as a
 import studio
 import visual_quality as v
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 REPORT = "output/frame_quality.json"
 EXTRA_SAMPLES = 8
 COLOR_TOLERANCE = 48
@@ -26,7 +26,7 @@ def sample_indices(scene, layers, camera=None):
     basic = {0, (n-1)//2, n-1}
     settled = set()
     for l in layers:
-        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l and "deformacion" not in l:
+        if l["tipo"] not in ("texto", "tarjeta", "conector", "foco") and "movimiento" not in l and "estado_opacidad" not in l and "deformacion" not in l and "redistribucion" not in l:
             continue
         s, e, d = studio.interval(l, n)
         settled.add(min(e-1, s+max(0,d-1)))
@@ -35,6 +35,9 @@ def sample_indices(scene, layers, camera=None):
             flow=l["flujo"]; settled.add(s+flow["transito_frames"]//2); settled.add(s+(flow["cantidad"]-1)*flow["intervalo_frames"]+flow["transito_frames"]//2)
         if "estado_opacidad" in l:
             keys=l["estado_opacidad"]; settled.add(s+keys[-1]["frame"]); settled.add(s+keys[-1]["frame"]//2)
+        if "redistribucion" in l:
+            for akey,bkey in zip(l["redistribucion"]["claves"],l["redistribucion"]["claves"][1:]):
+                settled.add(bkey["frame"]); settled.add((akey["frame"]+bkey["frame"])//2)
         if "deformacion" in l:
             keys=l["deformacion"]["claves"]
             for akey,bkey in zip(keys,keys[1:]):
@@ -196,6 +199,10 @@ def evaluate(root):
                 row["capas"].append(dict(capa=l["id"],estado="NO_MEDIBLE"))
                 flag("CAPA_NO_MEDIBLE","Núcleo opaco no medible; inspeccionar manualmente",l["id"])
                 continue
+            if l.get("redistribucion"):
+                import scene_reflow as sr
+                dx,dy=sr.offset(l,local); X,Y,mask,color=probe
+                probe=(X+dx,Y+dy,mask,color)
             if camera:
                 probe = camera_probe(probe,camera,local,canvas)
                 if probe is None:
