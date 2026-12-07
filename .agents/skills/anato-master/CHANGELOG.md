@@ -1,6 +1,9 @@
 # Cambios
 
 ## 0.10.2 — candidata de frecuencia configurable
+- Studio 0.9.5, Didactic Deform 0.1 y Quality Gate 0.6: malla triangular de bordes fijos, claves explícitas, validación continua de áreas orientadas y remuestreo con alfa premultiplicado; caché por pose y hashes de motores auxiliares, muestras de claves/intermedios. Siete pruebas y muestra sintética de cambio de forma; CI pendiente. No certifica física, volumen ni anatomía.
+- CI de efectos: 162 pruebas superadas (47741822105). Muestra 47741774868: hash y decodificación de 144 frames verificados, cero bloqueos Quality Gate, cero hallazgos Frame Quality; QA y escucha pendientes.
+
 - Studio 0.9.4 y Didactic Effects 0.1: flujo finito de partículas sobre trayectoria definida, emisión y densidad limitadas, opacidad gradual por claves en apoyos, caché temporal, muestreo dinámico y región de compresión ampliada por grosor. Siete pruebas nuevas y muestra funcional; CI pendiente. No es simulación fisiológica cuantitativa ni deformación de tejidos.
 - CI de cadenas: 155 pruebas superadas (47741009559); muestra nativa (47740962074) de 6 s FHD/24, 144 frames, SHA-256 y decodificación verificados; cuatro advertencias de contraste del pulso, QA pendiente.
 
