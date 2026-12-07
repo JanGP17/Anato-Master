@@ -1,0 +1,36 @@
+name: Scene continuity demo
+on:
+  push:
+    branches: [anato-master-stable]
+    paths:
+      - '.github/workflows/scene-continuity-demo.yml'
+      - '.agents/skills/anato-master/tests/demo_scene_continuity.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install pillow numpy opencv-python-headless
+      - run: python .agents/skills/anato-master/tests/demo_scene_continuity.py "$RUNNER_TEMP/continuity-demo"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anato-master-scene-continuity
+          path: |
+            ${{ runner.temp }}/continuity-demo/output/candidato.mp4
+            ${{ runner.temp }}/continuity-demo/output/demo_resultado.json
+            ${{ runner.temp }}/continuity-demo/output/quality_gate.json
+            ${{ runner.temp }}/continuity-demo/output/frame_quality.json
+            ${{ runner.temp }}/continuity-demo/output/visual_quality.json
+            ${{ runner.temp }}/continuity-demo/originales/layout.json
+            ${{ runner.temp }}/continuity-demo/originales/layout_b.json
+            ${{ runner.temp }}/continuity-demo/originales/deformacion.txt
+          if-no-files-found: error
+          retention-days: 14
