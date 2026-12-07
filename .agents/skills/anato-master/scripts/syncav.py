@@ -7,7 +7,7 @@ import anato as a
 import preproduce as pre
 import studio as st
 
-VERSION='0.7.0'
+VERSION='0.8.0'
 SPEC='sincronizacion.json'
 REPORT='output/sincronizacion.json'
 MIX='output/mezcla_sync.wav'
@@ -70,10 +70,16 @@ def analyze(root):
             layer.update(inicio=f,fin=n,entrada_frames=d)
             if layer.get('entrada')=='none': layer['entrada']='fade'
     for sid,l in layouts.items():
-        errs,findings=st.inspect_layout(l,by[sid]['fin']-by[sid]['inicio']); errors.extend(f'{sid}: {e}' for e in errs+findings if e in errs or 'solape' in e)
+        errs,findings=st.inspect_layout(l,by[sid]['fin']-by[sid]['inicio'],a.project_canvas(p)); errors.extend(f'{sid}: {e}' for e in errs+findings if e in errs or 'solape' in e)
     # Validate scheduled sounds even when no mix is requested.
-    sound_events(root,p,scenes,cues,spec,events)
-    report={'version':VERSION,'estado':'BLOQUEADO' if errors else ('AJUSTES_PENDIENTES' if changes else 'COHERENTE_CON_MARCAS'),'eventos':events,'cambios':changes,'errores':errors,'nota':'Marcas externas; no demuestra correspondencia fonética ni ancla anatómica. Inspeccionar imagen y escuchar. Persistencia hasta fin de escena.'}
+    sounds=sound_events(root,p,scenes,cues,spec,events)
+    import sync_interventions as si
+    for item in spec.get('intervenciones',[]):
+        sid=item['escena']; scene=by[sid]
+        if scene.get('composicion') and sid not in layouts: layouts[sid]=a.load(a.path(root,scene['composicion']))
+    interventions,issues=si.evaluate(scenes,layouts,marks,spec.get('intervenciones',[]),{i:f for i,_,f,_ in sounds},fps,occurrence)
+    errors.extend(issues)
+    report={'version':VERSION,'estado':'BLOQUEADO' if errors else ('AJUSTES_PENDIENTES' if changes else 'COHERENTE_CON_MARCAS'),'eventos':events,'intervenciones':interventions,'cambios':changes,'errores':errors,'nota':'Marcas externas; no demuestra correspondencia fonética ni ancla anatómica. Inspeccionar imagen y escuchar. Persistencia hasta fin de escena. Intervenciones evaluadas sobre composición propuesta; no retima automáticamente sus claves ni certifica SFX.'}
     return report,proposed,layouts
 
 
