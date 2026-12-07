@@ -1,6 +1,6 @@
-# Anato Master · 0.10.2 candidata operativa asistida
+# Anato Master · 0.10.2 R2 — producción asistida
 
-**Inicio inmediato:** [Guía de arranque y recuperación](.agents/skills/anato-master/references/arranque-produccion.md). Base validada con [237 pruebas](https://github.com/JanGP17/Anato-Master/actions/runs/47755876047). El protocolo `abierto-v2` dirige la producción desde el significado del guion: detectar y crear animaciones imprescindibles, complementarias o decidir una vista estática, sin catálogo cerrado. Usar con un agente de IA y herramientas de producción; no es generación autónoma universal. Primera producción real supervisada pendiente. No promover aún a versión estable final.
+**Inicio inmediato:** [Guía de arranque y recuperación](.agents/skills/anato-master/references/arranque-produccion.md). Base validada con [262 pruebas](https://github.com/JanGP17/Anato-Master/actions/runs/47765655504). Punto de recuperación: `produccion-asistida-0.10.2-r2`. Los protocolos `abierto-v2` y `trazable-v1` dirige la producción desde el significado del guion: detectar y crear animaciones imprescindibles, complementarias o decidir una vista estática, sin catálogo cerrado. Usar con un agente de IA y herramientas de producción; no es generación autónoma universal. Piloto integrado de tres escenas renderizado y verificado ([ejecución](https://github.com/JanGP17/Anato-Master/actions/runs/47765598009)). Producción de cliente y validación artística final pendientes; utilizar como candidata asistida, no versión definitiva.
 
 Esta rama de recuperación no depende de Anato Motion. Instalar en un entorno exclusivo, seguir `AGENTS.md` y usar el orquestador para producciones completas. No fusionar ramas experimentales sin revisión selectiva. La prueba de aislamiento estático se ejecuta con la suite; la estabilidad audiovisual y el endurecimiento del orquestador aún requieren validación.
 
@@ -15,7 +15,7 @@ La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/an
 ## 1. Clonar e instalar dependencias
 
 ```bash
-git clone --single-branch --branch anato-master-stable https://github.com/JanGP17/Anato-Master.git
+git clone --single-branch --branch produccion-asistida-0.10.2-r2 https://github.com/JanGP17/Anato-Master.git
 cd Anato-Master
 python -m pip install -r .agents/skills/anato-master/requirements.txt
 ```
@@ -26,7 +26,7 @@ Requisitos: Python 3.10+, FFmpeg/FFprobe con libx264 y AAC disponibles en PATH. 
 
 Abrir una sesión de Codex en la raíz del repositorio clonado e invocar:
 
-> Ejecuta $anato-master con los archivos reales del video. Lee la guía de arranque, aplica abierto-v2 y el perfil vigente. Detecta, diseña y crea por iniciativa propia las animaciones necesarias según el contenido. Continúa hasta el candidato completo y su auditoría; no me pidas elegir efectos rutinarios.
+> Ejecuta $anato-master con los archivos reales del video. Lee la guía de arranque, aplica abierto-v2, trazable-v1 y el perfil vigente. Detecta, diseña y crea por iniciativa propia las animaciones necesarias según el contenido. Continúa hasta el candidato completo y su auditoría; no me pidas elegir efectos rutinarios.
 
 Para usarla en otro proyecto, copiar la carpeta completa `.agents/skills/anato-master` al directorio de habilidades de ese proyecto, o a `~/.agents/skills/` para el usuario. Reiniciar o recargar la sesión si es necesario. No copiar solo SKILL.md. La disponibilidad en ChatGPT ordinario depende de las habilidades y herramientas de su entorno; un enlace no instala la skill automáticamente. Referencia: https://developers.openai.com/api/reference/cli .
 
@@ -36,7 +36,7 @@ Para usarla en otro proyecto, copiar la carpeta completa `.agents/skills/anato-m
 python .agents/skills/anato-master/scripts/anato.py init proyectos/Joemi_V01 --cliente joemi --tema "Tracto iliotibial"
 ```
 
-Completar proyecto.json con las rutas de guion y narración reales. Ejecutar el nuevo módulo de preproducción si aún no existe timeline; revisar su propuesta, aplicar explícitamente a un proyecto vacío y completar recursos.json, escenas.json y cues.json con datos reales. Opcionalmente definir planes.json con anclas anatómicas revisadas; consultar [Planificador v0.3](.agents/skills/anato-master/references/planner-v03.md). Preparar una mezcla separada cuando existan efectos. Declarar capas por escena. No inventar permisos, aprobaciones ni anclas. Ver [CLI](.agents/skills/anato-master/references/uso-cli.md) y [Studio](.agents/skills/anato-master/references/studio-v02.md).
+Completar proyecto.json con rutas reales de guion y narración y activar protocolo_animacion: abierto-v2 y produccion_animacion: trazable-v1. Para producción normal, usar el orquestador y la guía de arranque; los comandos de bajo nivel siguientes son referencia histórica y diagnóstico, no una ruta alternativa de aprobación. Ejecutar el nuevo módulo de preproducción si aún no existe timeline; revisar su propuesta, aplicar explícitamente a un proyecto vacío y completar recursos.json, escenas.json y cues.json con datos reales. Opcionalmente definir planes.json con anclas anatómicas revisadas; consultar [Planificador v0.3](.agents/skills/anato-master/references/planner-v03.md). Preparar una mezcla separada cuando existan efectos. Declarar capas por escena. No inventar permisos, aprobaciones ni anclas. Ver [CLI](.agents/skills/anato-master/references/uso-cli.md) y [Studio](.agents/skills/anato-master/references/studio-v02.md).
 
 ```bash
 python .agents/skills/anato-master/scripts/anato.py preflight proyectos/Joemi_V01
