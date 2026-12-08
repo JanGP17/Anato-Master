@@ -1,4 +1,6 @@
-# Anato Master · 0.10.2 R2 — producción asistida
+# Anato Master · 0.10.2 R3 — producción asistida
+
+**Actualización editorial R3:** [protocolo de cierre y prevención de retrabajo](.agents/skills/anato-master/references/cierre-produccion-r3.md), [prioridad de láminas](.agents/skills/anato-master/references/prioridad-laminas.md) y [escenificación narrativa](.agents/skills/anato-master/references/escenificacion-narrativa.md). Motor R2 preservado; sin nueva certificación de código. Usar esta rama para nuevas producciones; no migrar candidatos en curso ni reabrir entregas aceptadas.
 
 **Inicio inmediato:** [Guía de arranque y recuperación](.agents/skills/anato-master/references/arranque-produccion.md). Base validada con [262 pruebas](https://github.com/JanGP17/Anato-Master/actions/runs/47765655504). Punto de recuperación: `produccion-asistida-0.10.2-r2`. Los protocolos `abierto-v2` y `trazable-v1` dirige la producción desde el significado del guion: detectar y crear animaciones imprescindibles, complementarias o decidir una vista estática, sin catálogo cerrado. Usar con un agente de IA y herramientas de producción; no es generación autónoma universal. Piloto integrado de tres escenas renderizado y verificado ([ejecución](https://github.com/JanGP17/Anato-Master/actions/runs/47765598009)). Producción de cliente y validación artística final pendientes; utilizar como candidata asistida, no versión definitiva.
 
@@ -15,7 +17,7 @@ La habilidad está en [`.agents/skills/anato-master/SKILL.md`](.agents/skills/an
 ## 1. Clonar e instalar dependencias
 
 ```bash
-git clone --single-branch --branch produccion-asistida-0.10.2-r2 https://github.com/JanGP17/Anato-Master.git
+git clone --single-branch --branch produccion-asistida-0.10.2-r3-protocolo https://github.com/JanGP17/Anato-Master.git
 cd Anato-Master
 python -m pip install -r .agents/skills/anato-master/requirements.txt
 ```
