@@ -1,3 +1,7 @@
+# 0.10.2 R3 — consolidación editorial (2026-12-08)
+- Incorporadas prioridad de láminas, escenificación narrativa contextual, sincronización antes de composición, producción por lotes amplios y recuperación privada multicliente.
+- Lecciones de la primera prueba integral: distinguir aceptación editorial, verificaciones técnicas y auditoría completa. Sin cambios del motor, sin nueva certificación CI.
+
 # Cambios
 
 ## 0.10.2 R2 — consolidación operativa asistida (7 de diciembre de 2026)
