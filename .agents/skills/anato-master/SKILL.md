@@ -2,7 +2,9 @@
 name: anato-master
 description: Produce, edita, audita y exporta videos educativos de anatomía y biomecánica por cliente y tema. Úsala al iniciar o continuar un video anatómico, aplicar una ficha de identidad, preparar recursos, sincronizar rótulos, animar señalización, renderizar por bloques o verificar una entrega final. Ejecuta los controles y corrige fallos previsibles antes de entregar; conserva las versiones aprobadas.
 ---
-# Anato Master · 0.10.2 R2 — candidata operativa asistida
+# Anato Master · 0.10.2 R3 — protocolo editorial consolidado
+
+**Protocolo R3 obligatorio (8 de diciembre de 2026):** leer `references/cierre-produccion-r3.md`, `references/prioridad-laminas.md` y `references/escenificacion-narrativa.md` desde la raíz de la habilidad antes de preparar o continuar una producción. Resolver las puertas de preproducción, alineación, recursos y calidad desde el primer montaje. R3 es una consolidación editorial sobre el motor R2; no certifica una nueva versión de código ni reduce controles.
 
 **Procedimiento vinculante:** leer `references/procedimiento-obligatorio.md` completo antes de preparar, editar o continuar un video. Aplicar las puertas secuenciales y conservar todas las reglas R02/R03 compatibles. No basta un render por bloques ni cero advertencias geométricas.
 
